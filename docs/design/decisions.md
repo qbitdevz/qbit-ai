@@ -1,0 +1,310 @@
+# qbit-ai design decisions
+
+One entry per decision taken by the project owner. Newest last. A decision is recorded here only
+after the owner states it; proposals and open questions stay out until then.
+
+Background for every entry is in [../README.md](../README.md) and `../reference/`.
+
+## D1. Memory is a Go binary with a single database file
+
+Date: 2026-11-20. Status: decided by the owner.
+
+- Memory is provided by a compiled binary written in Go.
+- Everything is stored in one database file.
+- The working model of Engram is the starting point: the owner likes how it works.
+- The part to improve is how information is saved and how it is retrieved. The owner considers
+  that this can be much better than it is today. What "better" means is not defined yet.
+
+Alternatives considered and not chosen: depending on the Engram binary as is, bundling the Engram
+binary, and plain files as memory (recommended by the assistant, declined by the owner).
+
+Consequences to carry into later decisions:
+
+- qbit-ai is not a single Pi package. It is at least two artifacts: a Go binary and a Pi package.
+  "One package" therefore means one install command for the user, not one file.
+- A Pi package cannot bundle a binary (`../reference/pi.md`). Something has to install and update
+  the binary on each operating system.
+- Two known weaknesses of Engram should not be inherited without a deliberate choice: a session
+  that owns exactly one project, and project identity taken from where the process was launched
+  (`../reference/engram.md`, section 4).
+
+## D2. The ecosystem has nine parts
+
+Date: 2026-11-20. Status: map accepted by the owner as complete. Each part is defined separately.
+
+| # | Part | What it is | Status |
+|---|---|---|---|
+| 1 | Base | Pi, at a pinned version | Pi decided; the rest open |
+| 2 | Installer | Installs, updates, backs up and diagnoses everything with one command | Open |
+| 3 | Rules | The text the agent always loads: the Working Agreement and the core rules, each stated once | Open |
+| 4 | Workflow | How a task is tracked, when work is delegated to another agent, how it is checked | Open |
+| 5 | Business layer | BCDD: the contract, the status brief, the walkthrough, the delivery message | Designed, not built |
+| 6 | Memory | The Go binary with its database file | Form decided (D1) |
+| 7 | Review | An outside look at the code before delivery | Open |
+| 8 | Tools | Bundled servers and utilities, including the owner's QBit-Vault for credentials | Open |
+| 9 | Compatibility | The minimum for other agents: `AGENTS.md`, `CLAUDE.md`, skills | Open |
+
+Noted as a possibility, not decided: parts 2 and 6 could be the same Go binary, which would leave
+exactly two artifacts (one binary, one Pi package).
+
+Part 5 is the differentiator. The other eight exist in gentle-ai in some form; validating what was
+built against the business rules is the gap none of the studied tools cover (`../README.md`,
+section 4).
+
+## D3. qbit-ai runs in its own Pi home
+
+Date: 2026-11-20. Status: decided by the owner. Part 1 (Base).
+
+- qbit-ai is started with its own launcher command and uses its own configuration directory,
+  separate from `~/.pi/agent`, which Pi and gentle-shell share today.
+- Pi supports this through the `PI_CODING_AGENT_DIR` environment variable
+  (`../reference/gentle-shell.md`).
+
+Reasons: two orchestrators in the same Pi home would both inject rules and agents into one
+session; a separate home lets the current setup keep working while qbit-ai is built, allows
+side-by-side comparison, and makes removal a matter of deleting one directory.
+
+Costs accepted: a launcher is required, and provider sign-ins have to be repeated or linked once.
+
+## D4. qbit-ai uses the globally installed Pi
+
+Date: 2026-11-20. Status: decided by the owner. Part 1 (Base). Closes part 1.
+
+- qbit-ai does not ship or pin its own copy of Pi. It runs on whatever `pi` is installed globally.
+
+Alternative considered and not chosen: a private pinned copy of Pi (recommended by the assistant,
+declined by the owner).
+
+Risk accepted: Pi ships breaking changes in minor and patch releases, about one release every one
+or two days (`../reference/pi.md`). A global update, including one triggered by another tool, can
+break qbit-ai without warning.
+
+Policy stated by the owner: when a global Pi update breaks qbit-ai, qbit-ai is fixed afterwards.
+No attempt is made to prevent the break in advance.
+
+Mitigations that would make that fix faster. None is decided yet:
+
+- Record the Pi versions qbit-ai was tested with, and have the launcher compare the installed
+  version at start and warn when it is outside that set.
+- Keep every call into Pi's API behind one thin module, so a breaking change is fixed in one place.
+- Use only documented Pi APIs. gentle-pi relies on unexported internals, which the research lists
+  as a weakness (`../reference/gentle-shell.md`).
+
+## D5. Rules always live in two layers
+
+Date: 2026-11-20. Status: decided by the owner. Part 2 (Rules).
+
+- **qbit-ai layer**: how the agent works. Shipped with qbit-ai and replaced on update.
+- **Personal layer**: each person's own rules. Written by that person, in their own file, and never
+  touched by an update.
+
+The owner's wording was "las personales de cada persona": qbit-ai is meant to be usable by people
+other than its author. Consequence: nothing specific to the author belongs in the qbit-ai layer.
+His Working Agreement, his deployment infrastructure and his cost rules are personal-layer content.
+
+Alternative considered and not chosen: a single layer mixing both, which is how gentle-ai's managed
+blocks inside the user's `CLAUDE.md` work today.
+
+## D6. Personal rules win, and only a small core is always loaded
+
+Date: 2026-11-20. Status: decided by the owner. Part 2 (Rules). Closes part 2.
+
+- **Precedence**: when the two layers contradict each other, the personal layer wins.
+- **Loading**: a small core is always loaded. Everything else is loaded only when its topic comes
+  up (for example review, delivery, memory).
+
+Consequences:
+
+- The core must contain every rule that can never be absent, such as "people approve". A rule
+  that is loaded on demand can fail to load when it was needed.
+- A badly written personal rule can silently switch off something useful in the qbit-ai layer.
+  The diagnostic command can report personal rules that contradict qbit-ai rules. Not decided.
+- Each rule is stated once. The studied rule set repeats several rules two to four times and
+  contains 36 recorded contradictions (`../reference/methodologies.md`).
+
+Implementation default proposed by the assistant, not an owner decision: the qbit-ai layer is
+injected by the package's extension at session start; the personal layer is a plain file in the
+qbit-ai home that Pi loads by itself, and it is the source the compatibility part copies to other
+agents.
+
+## D7. qbit-ai does not include a Claude subscription bridge
+
+Date: 2026-11-25. Status: decided by the owner. Parts 1 (Base) and 8 (Tools).
+
+- qbit-ai does not ship, install or configure a bridge that runs Claude models in Pi through a
+  Claude subscription. Anyone who wants one installs it themselves, under their own
+  responsibility.
+- The owner will use his own subscription in Pi through a bridge he installs himself.
+
+Reason: Anthropic's published terms do not permit third-party developers to offer Claude.ai
+sign-in in their applications or to route requests through plan credentials on behalf of their
+users, and the owner does not want accounts suspended for using qbit-ai
+(`../reference/claude-bridge.md`, section 8).
+
+Consequences:
+
+- qbit-ai must still behave well when a user runs it through such a bridge: the model then
+  receives Claude Code's own system prompt before qbit-ai's rules
+  (`../reference/claude-bridge.md`, sections 7 and 9).
+- qbit-ai's documentation may say that a bridge exists; it does not recommend or automate one.
+
+## D8. Three layers: portable rules, enforcement in Pi, memory apart
+
+Date: 2026-11-25. Status: decided by the owner. Parts 1, 3, 6 and 9.
+
+- **Portable layer**: core rules, skills, the business layer and the task-document format, as
+  plain Markdown from one source. Usable in any agent.
+- **Enforcement layer**: prompt injection, tool-call guards, subagents and resume, as one Pi
+  package. Pi only.
+- **Memory**: the binary of D1, usable from any agent.
+
+Alternatives considered and not chosen: Pi only; enforcement adapters for several agents from the
+start.
+
+Cost accepted: outside Pi the rules are text only and hold less reliably. Enforcement is possible
+in Claude Code, Codex and OpenCode (`../reference/assembly.md`, section 6.3) but is not built.
+
+## D9. The first version has both working modes: organic and full delegation
+
+Date: 2026-11-25. Status: decided by the owner. Part 4 (Workflow).
+
+- Organic: the main agent does understood work itself and delegates only in defined cases.
+- Full delegation: a strong main agent gives instructions and lighter agents execute.
+- Both are designed and built in the first version.
+
+Alternative considered and not chosen: organic only, with full delegation added after a
+measurement (recommended by the assistant, declined by the owner).
+
+Known evidence to design against: in upstream's only published measurement, full delegation
+took 3.4 to 3.9 times the wall time of bare Pi against 1.2 for organic, and the main agent was
+about 90% of the cost because it carries the always-loaded prompt on every turn
+(`gentle-shell/docs/readme-reference.md:1279`). The design of this mode therefore has to keep the
+main agent's prompt and turn count small, and the two modes must share one rule set and differ
+in as little text as possible.
+
+## D10. Review in the first version is one independent reviewer for sensitive work
+
+Date: 2026-11-25. Status: decided by the owner. Part 7 (Review).
+
+- Review is an independent reviewer that runs only for sensitive work or on request.
+- No transaction lifecycle (frozen candidates, consent envelopes, tokens) in the first version.
+
+Alternatives considered and not chosen: depending on gentle-ai's review engine; no review in the
+first version.
+
+## D11. The design is complete before anything is built, and every methodology is in the first stage
+
+Date: 2026-11-25. Status: decided by the owner. All parts.
+
+The owner's words: "necesito diseñarlo de entrada completo para saber si realmente va a
+funcionar bien".
+
+- All methodologies are designed together as one system before construction: workflow (ODD),
+  test-first (TDD), verification, review (RDD), the business layer (BCDD), the Working Agreement,
+  delegation, and memory with learning from corrections. SDD is not included; upstream retired it.
+- All of them are in the first construction stage in a light form. What is postponed is heavy
+  machinery: the Go memory binary (Engram is used meanwhile), a review transaction engine, the
+  installer, and other agents.
+- The design is checked on paper before construction: a walk-through of a fixed set of tasks, a
+  contradiction check of every rule against the others and against the host agent's own prompt,
+  and a count of what the owner must read and decide per task.
+
+## D12. The rule classification is the base of the design, with seven answers
+
+Date: 2026-11-25. Status: decided by the owner. Parts 3, 4, 5 and 7.
+
+The owner approved `rules-classification.md` as the base for the complete design: of the 50
+existing rules, 6 kept, 18 merged, 15 changed, 11 dropped, and 13 added. Rules can still be
+adjusted while the design is written.
+
+Answers given by the owner:
+
+1. **Extras.** "No approved requirement, no build" stays. What the agent adds inside an approved
+   feature is named afterwards as a candidate assumption for the owner to declare.
+2. **Re-approval.** A detail change inside an approved requirement needs one line of approval. A
+   new or changed requirement needs the full approval.
+3. **Unclear risk.** When the level cannot be determined after one bounded look, it is treated as
+   Sensitive.
+4. **Client change mid-feature.** Order: the contract first, then the log entry, then the task
+   reopens.
+5. **Deployment.** It stays a personal rule. The workflow has no deployment step; a delivery rule
+   loads only when the owner asks to deploy.
+6. **Review.** One setting switches it off, on by default. Judgment Day is not in the first
+   version.
+7. **Test-first.** It is in the always-loaded core, not on demand.
+
+## D13. A business rule at stake triggers a verdict per rule, not a code review
+
+Date: 2026-11-25. Status: decided by the owner. Parts 4, 5 and 7.
+
+- When a change touches a business rule, an independent verifier states whether each rule
+  involved is respected.
+- The code reviewer of D10 runs only when there is technical risk as well.
+
+Alternative considered and not chosen: verifier and reviewer on every change that touches a
+business rule.
+
+Reason: the paper check of the first design draft showed that treating "a business rule is at
+stake" as sensitive work made verifier and reviewer run on nearly every feature bound to a
+contract (`rules-design-checks.md`, findings 6 and 14), against the owner's requirement that
+bureaucracy be used only where it is needed.
+
+Consequence: "business rule at stake" is a separate fact from the technical risk level. The
+design has to carry both without turning them into two decisions that can disagree.
+
+## D14. Three changes to the BCDD skill are approved, to be made later
+
+Date: 2026-11-25. Status: decided by the owner. Part 5 (Business layer).
+
+So that a detail change inside an approved requirement needs one line of approval (D12, answer 2),
+the BCDD skill gets, at a later time and not as part of the design work:
+
+1. A "detail" path in its update and approval modes that keeps the contract's state, both
+   approvals and the version, and adds one line to the change list.
+2. Its linter accepts that line.
+3. Its build mode records the confirmation for a detail.
+
+Until these exist, every update returns the contract to draft and the agent asks for the one line
+each time (`rules-design.md`, section 4).
+
+## D15. Personal rules win over text, not over protections
+
+Date: 2026-11-25. Status: decided by the owner. Part 3 (Rules). Narrows D6.
+
+- A personal rule wins over a qbit-ai text rule without a question.
+- A protection enforced in code (credential paths, destructive commands and the like) is switched
+  off only by an explicit named setting, never by a sentence in the personal file.
+- "People approve" and "read-only unless a change was asked" are protected the same way: a
+  personal rule cannot weaken them; only an explicit setting can.
+
+Alternative considered and not chosen: personal rules win over everything, code included.
+
+## D16. A small fix that touches a business rule is tracked
+
+Date: 2026-11-25. Status: decided by the owner. Parts 4 and 5.
+
+- Work that touches a business rule is at least at the tracked level, however small: it gets a
+  task file that names the rule, and the verifier's verdict per rule is recorded there.
+
+Alternative considered and not chosen: keep it routine, with the verdict only in the closing
+report.
+
+## D17. Git, the requirement base, and changed specifications
+
+Date: 2026-11-25. Status: decided by the owner.
+
+- **Git.** The folder becomes a local git repository. The existing documentation is the first
+  commit; construction happens on a separate branch. Nothing is published until the owner says so.
+- **Requirement base.** qbit-ai has no BCDD contract. The decisions in this file are the approved
+  requirements for building it: each task document cites the decision it implements. This is how
+  rule 1 of the owner's Working Agreement is met for this project.
+- **A specification changed by the client.** The original is marked as superseded and the new one
+  is added in the client's words. The original is not edited.
+
+Alternatives considered and not chosen: no git for now; writing a BCDD contract for qbit-ai before
+building; rewriting the original specification in place.
+
+## Process
+
+The owner asked to go slowly and define every part of the ecosystem before designing any of them.
+Parts are defined one at a time, each closed by an entry in this file.
