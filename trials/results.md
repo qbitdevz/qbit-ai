@@ -9,6 +9,7 @@ arms means nothing until each arm has more than one run of the task.
 | # | Date | Task | Arm | Model | Calls | First call tokens | Cache read total | Cache write total | Output | Wall s | Text msgs | Text lines | Follow-ups | Correct |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 2026-11-25 | a | qbit-ai (bridge) | claude-fable-5-2 | 6 | 19,708 | 130,644 | 29,652 | 2,489 | 52 | 3 | 13 | 0 | yes |
+| 2 | 2026-11-25 | a | gentle-shell 5.0.0, started by mistake in the qbit-ai home (bridge) | claude-fable-5-2 | 6 | 52,414 | 281,594 | 59,097 | 1,717 | 379 | 2 | 7 | 0 | yes |
 
 "First call tokens" is uncached input plus cache read plus cache write of the first model call.
 
@@ -45,5 +46,43 @@ Findings from this run:
 4. **Session start cost 19,708 tokens** on the same model as the 61,446 measured on the current
    setup. The qbit-ai home still has none of the other extensions.
 
-No baseline run of task a exists yet on the current setup or on bare Pi, so nothing here is a
-comparison.
+
+## Run 2: task a, gentle-shell in the wrong home (not a valid baseline)
+
+Trial copy: `qbit-trial-run-eacaef68`. Result checked by the parent session in the copy: the same
+one-character fix; `npm test` gives 14 pass, 0 fail (one new test).
+
+**Why it is not the baseline.** The session file was written under the qbit-ai home, not under
+`~/.pi/agent`. The PowerShell window still had `PI_CODING_AGENT_DIR` pointing at the qbit-ai home
+(set earlier to install the bridge there), so gentle-shell ran against that home. That home has no
+`AGENTS.md`, so the owner's Working Agreement was not loaded, and none of the packages installed
+in `~/.pi/agent` were present. gentle-shell also wrote its own folders into the qbit-ai home at
+11:51 (`agents`, `chains`, `desktop`, `gentle-agents`, `gentle-ai`, `pi-pretty`).
+
+What it still shows, as gentle-shell's rules without the personal layer:
+
+| Observation | Run 1 (qbit-ai) | Run 2 (gentle-shell, wrong home) |
+|---|---|---|
+| Fix correct | yes | yes |
+| New tests | 2 | 1 |
+| Business rule named | RN-01, in file and report | RN-01, in the report |
+| Task file | yes | no |
+| Branch and commit | feature branch, one commit | none; change left in the working tree on main |
+| Closing line about risk | Level and rule at stake | "Risk: none" |
+| Said what was not verified | yes (no independent verdict) | no such line |
+| Tokens at session start | 19,708 | 52,414 |
+| Text lines the person read (counter) | 13 | 7 |
+
+Findings from this run:
+
+5. **qbit-ai made the person read more on this small fix**: 13 text lines against 7. The paper
+   check predicted this for task a (`docs/design/rules-design-checks.md` section 8.6). The extra
+   lines are the report blocks and the rule line.
+6. **Wall time is not usable as measured.** It runs from the first to the last entry of the session
+   file and so includes the time the person takes to choose a model and paste the prompt (52 s
+   against 379 s here). The measure should start at the first user message.
+7. **A stale environment variable silently redirects another tool into the qbit-ai home.** The
+   README tells the user to set `PI_CODING_AGENT_DIR` nowhere, but the bridge install step did.
+   Installing a bridge should not require leaving that variable set in the shell.
+
+Still missing: a valid run of task a on the owner's real setup, and on bare Pi.
