@@ -28,11 +28,16 @@ Assumptions (not requested by the user):
 
 ## Tasks
 
-- T1 S2,S3,S4,S6 delegated — rule files, the Pi package manifest, the extension that injects the core and one mode paragraph, tests — pending
-- T2 S5,S7 delegated — launcher for qbit-ai's own Pi home, README with how to try it — pending
+- T1 S2,S3,S4,S6 delegated — rule files, the Pi package manifest, the extension that injects the core and one mode paragraph, tests — done, commit 3365941
+- T2 S5,S7 delegated — launcher for qbit-ai's own Pi home, README with how to try it — done, commit 3365941
 - T3 S1 — the eight trial tasks in a real session, against bare Pi and the current setup — pending (needs the owner)
 
 ## Log
 
 - L1 (2026-11-25) User: "vamos con lo siguiente pero antes quiero aclarar sobre el tema del diseño ux/ui. [...]" The UX/UI part is recorded in docs/design/pending.md (P1) and is not part of this feature.
 - L2 (2026-11-25) The owner decided D17: local git repository with the documentation as first commit (844d193) and construction on a branch; decisions D1 to D17 are the requirement base; a changed specification is superseded, not edited.
+- L3 T1 and T2 built by one writer, test-first. RED observed per test file (module not found; 11 of 12 failing on a stub), then GREEN. Parent re-ran the suite: 20 tests, 20 pass, exit 0. Core 5,814 bytes; injected text 6,029 bytes in organic and 6,157 in full delegation (includes resolved paths).
+- L4 Slice boundary: commit 3365941 holds T1 and T2, 545 authored lines in 17 files (past the 400-line guide; one unit of behaviour with its tests and README). Native assess over main..HEAD: tier medium, review not due.
+- L5 Not verified, because no Pi session was started: that Pi loads the extension and its relative import, that the appended text reaches the model, that `pi -e <package directory>` follows the manifest (`pi --help` describes `-e` as an extension file), and that the launcher starts `pi.cmd` on Windows. These are the first checks of T3.
+- L6 Difference to resolve in the design: `docs/design/rules-design.md` section 11 and rule A11 name `systemPromptOptions.sections`; the code appends to `appendSystemPrompt`, the mechanism the bridge is known to forward (`docs/reference/claude-bridge.md` section 1). `{P}` resolves to `<agent home>/AGENTS.md`, an assumption: the design says only "the personal file". `rules/test.md` has no step-by-step differential method because the design has none.
+- L7 `.gitattributes` added by the parent so rule files keep LF line endings; the byte-for-byte test against the design would fail with CRLF.
