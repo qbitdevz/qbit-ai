@@ -15,6 +15,7 @@ per spec. Test runner: `node --test` (Node 26 runs TypeScript directly; no depen
 - S5 (D3, D4) qbit-ai starts with its own launcher in its own Pi home, on the globally installed Pi.
 - S6 (D5, D15) The personal layer is the user's own file and is never touched by an update; a protection is switched off only by an explicit named setting.
 - S7 (D7) No Claude subscription bridge is shipped, installed or configured.
+- S8 The assistant: "Armar los casos lo puedo hacer yo; correrlos gasta cuota de tu suscripción, así que el cuándo lo decidís vos." The owner: "ok". The eight tasks are those of `docs/design/rules-design-checks.md` section 2 (a to h); the measures are those of `docs/design/proposal-rules-and-harness.md` section 9.2.
 
 Assumptions (not requested by the user):
 
@@ -30,7 +31,8 @@ Assumptions (not requested by the user):
 
 - T1 S2,S3,S4,S6 delegated — rule files, the Pi package manifest, the extension that injects the core and one mode paragraph, tests — done, commit 3365941
 - T2 S5,S7 delegated — launcher for qbit-ai's own Pi home, README with how to try it — done, commit 3365941
-- T3 S1 — the eight trial tasks in a real session, against bare Pi and the current setup — pending (needs the owner)
+- T3 S1,S8 delegated — the trial kit: a sample project, the eight task prompts with what to observe, a setup script and a script that measures a session file — done, commit recorded in L13
+- T4 S1 — run the trials in real sessions, against bare Pi and the current setup — pending (the owner decides when; it spends subscription quota)
 
 ## Log
 
@@ -44,3 +46,6 @@ Assumptions (not requested by the user):
 - L8 (2026-11-25) First real session, run by the owner with `node bin/qbit.mjs` after installing a Claude bridge himself in the qbit-ai home (D7). He pasted the model's own account of its rules: it named R01, R02, R26, R42, A01, A02, R13, R19, R25, A10, A07, A13, the situation table and the organic mode, and listed `rules/task.md`, `rules/test.md` and the personal file as not yet read. This settles the four points of L5: the extension loads, the appended text reaches the model, `pi -e <package directory>` works, and the launcher starts Pi on Windows.
 - L9 Measured from that session's file, with the owner's permission (counters only): provider claude-bridge, model claude-opus-5-5, one model call; first request 16,533 tokens written to cache, 1,757 read from cache, 2 uncached, about 18,300 in total. The same measure on the current setup was 61,446 (`docs/reference/claude-bridge.md` section 7.6). Not like for like: a different model (claude-fable-5-2 there), one call only, and the qbit-ai home has none of the other extensions and their tools.
 - L10 Seen in that session and to follow up: (a) the model ranks the qbit-ai core above Pi's and Claude Code's own rules, which comes from the A13 clause on host built-ins; a stated ranking is not observed behaviour. (b) About 70 skills are still listed, so Pi reads skills from outside its home. (c) The qbit-ai home has no `AGENTS.md`, so the owner's Working Agreement is not loaded there. (d) The model wrote "contrato bcdd: 1", a sign that the wording of A01 about the contract is unclear.
+- L11 (2026-11-25) User: "ok", accepting that the assistant builds the trial cases and that running them waits for the owner.
+- L12 T3 built by one writer, test-first: RED was module-not-found for both scripts; GREEN after. Parent re-ran the suite: 56 tests, 56 pass, exit 0 (includes the fixture's own 13). Parent ran `trials/measure.mjs` on the real session file of L9 and got the same counters (16,533 cache write, 1,757 cache read, 1 call). Parent translated the task prompts to Spanish, the language the owner writes in.
+- L13 Runnable today: tasks a, c, d fully; b, f, g, h partly; e only as a simulated interruption. The checklist marks each check yes, partly or no. Not verified: the sample contract was not passed through the BCDD linter; no trial has been run.
