@@ -32,7 +32,7 @@ Assumptions (not requested by the user):
 - T1 S2,S3,S4,S6 delegated — rule files, the Pi package manifest, the extension that injects the core and one mode paragraph, tests — done, commit 3365941
 - T2 S5,S7 delegated — launcher for qbit-ai's own Pi home, README with how to try it — done, commit 3365941
 - T3 S1,S8 delegated — the trial kit: a sample project, the eight task prompts with what to observe, a setup script and a script that measures a session file — done, commit recorded in L13
-- T4 S1 — run the trials in real sessions, against bare Pi and the current setup — pending (the owner decides when; it spends subscription quota)
+- T4 S1 — run the trials in real sessions, against bare Pi and the current setup — partly done: tasks a, c, d on qbit-ai and on the current home, 14 runs in `trials/results.md`; bare Pi and tasks b, e, f, g, h not run
 
 ## Log
 
@@ -49,3 +49,5 @@ Assumptions (not requested by the user):
 - L11 (2026-11-25) User: "ok", accepting that the assistant builds the trial cases and that running them waits for the owner.
 - L12 T3 built by one writer, test-first: RED was module-not-found for both scripts; GREEN after. Parent re-ran the suite: 56 tests, 56 pass, exit 0 (includes the fixture's own 13). Parent ran `trials/measure.mjs` on the real session file of L9 and got the same counters (16,533 cache write, 1,757 cache read, 1 call). Parent translated the task prompts to Spanish, the language the owner writes in.
 - L13 Runnable today: tasks a, c, d fully; b, f, g, h partly; e only as a simulated interruption. The checklist marks each check yes, partly or no. Not verified: the sample contract was not passed through the BCDD linter; no trial has been run.
+- L14 (2026-11-25) The owner ran task a twice by hand (once on qbit-ai, once by mistake with gentle-shell inside the qbit-ai home because `PI_CODING_AGENT_DIR` was still set). Then: "hace todo vos.. yo no quiero hacer nada". The parent removed four of the six folders gentle-shell had written into the qbit-ai home (`gentle-agents` and `pi-pretty` had files in use) and ran twelve headless runs sequentially with a scratch runner script. Results and findings 1 to 14 are in `trials/results.md`.
+- L15 (2026-11-25) User: "ok para hacer las pruebas podemos usar algun modelo barato y chico". The twelve runs were already finishing on claude-fable-5-2; later rounds can use a small model through the same bridge.

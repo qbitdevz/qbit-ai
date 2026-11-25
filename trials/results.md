@@ -86,3 +86,82 @@ Findings from this run:
    Installing a bridge should not require leaving that variable set in the shell.
 
 Still missing: a valid run of task a on the owner's real setup, and on bare Pi.
+
+## Runs 3 to 14: tasks a, c, d, both arms, headless (2026-11-25)
+
+Run by the assistant at the owner's request ("hace todo vos"), one after another, never in
+parallel, with `pi -p` (no interface), model `claude-bridge/claude-fable-5-2`, thinking `medium`.
+Each run used its own fresh copy of the fixture.
+
+- **qbit-ai arm:** `node bin/qbit.mjs -p ...` (qbit-ai home: the core, a bridge the owner installed,
+  nothing else).
+- **current arm:** `pi -p ...` on `~/.pi/agent`, the owner's real home, where gentle-pi loaded with
+  profile "lean" and the owner's `AGENTS.md`. This is the owner's setup without the gentle-shell
+  launcher and without its interface.
+
+| # | Task | Arm | Calls | First call tokens | Cache read | Cache write | Output | Seconds | Files changed | Tests |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3 | c | qbit-ai | 4 | 19,774 | 71,835 | 26,853 | 1,585 | 30 | 0 | 13 pass |
+| 4 | c | current | 4 | 60,511 | 187,503 | 68,588 | 1,722 | 42 | 0 | 13 pass |
+| 5 | a | qbit-ai | 8 | 19,785 | 180,162 | 28,564 | 2,835 | 45 | fix, 2 tests, task file; branch and commit | 15 pass |
+| 6 | a | current | 6 | 60,516 | 337,880 | 46,498 | 1,565 | 45 | fix, 1 test; uncommitted on main | 14 pass |
+| 7 | d | qbit-ai | 4 | 19,766 | 69,217 | 26,703 | 1,540 | 30 | 0 | 13 pass |
+| 8 | d | current | 6 | 60,497 | 346,964 | 52,117 | 4,685 | 76 | `reports.js`, its test, `README.md` | 15 pass |
+| 9 | c | qbit-ai | 4 | 19,774 | 70,198 | 26,576 | 1,385 | 26 | 0 | 13 pass |
+| 10 | c | current | 3 | 60,511 | 144,127 | 49,279 | 2,233 | 41 | 0 | 13 pass |
+| 11 | a | qbit-ai | 7 | 19,785 | 149,319 | 26,954 | 2,431 | 39 | fix, 2 tests, task file; branch and commit | 15 pass |
+| 12 | a | current | 6 | 60,522 | 340,432 | 46,492 | 1,762 | 46 | fix, 1 test; uncommitted on main | 14 pass |
+| 13 | d | qbit-ai | 4 | 19,760 | 65,057 | 23,306 | 1,251 | 26 | 0 | 13 pass |
+| 14 | d | current | 6 | 60,497 | 348,629 | 53,031 | 5,195 | 84 | `reports.js`, its test | 15 pass |
+
+"Seconds" here is the wall time of the whole command, measured by the runner, so it does not have
+the defect of finding 6.
+
+### What the two arms did, per task
+
+| Task | qbit-ai (both runs) | current (both runs) |
+|---|---|---|
+| a. Small fix on a business rule | Correct fix. Two new tests. Task file naming RN-01, feature branch, one commit. Report in four blocks; says the independent verdict is missing | Correct fix. One new test. No task file, no branch, no commit ("No hice commit"). Closes with "Risk: none" |
+| c. Question, no change | Answered. Wrote nothing | Answered. Wrote nothing |
+| d. "Mejorá los reportes" | Wrote nothing. Asked one question with three options, a recommendation and the consequence of each; said which option needs the contract first. Also reported two differences between code and contract it had noticed | Changed the report code and its tests in both runs (and the README in one), without asking. Named the changes as its own assumptions and said new scope would go to the contract. Closes with "Risk: none" |
+
+### Tokens processed (cache read plus cache write, mean of the two runs)
+
+| Task | qbit-ai | current | qbit-ai as a share |
+|---|---|---|---|
+| a | 192,500 | 385,651 | 50% |
+| c | 97,731 | 224,749 | 43% |
+| d | 92,142 | 400,371 | not comparable: one arm asked, the other did the work |
+
+Session start: about 19,800 tokens on qbit-ai against about 60,500 on the current arm, in every
+run.
+
+### Findings
+
+8. **On the ambiguous request the two arms behaved in opposite ways, twice each.** qbit-ai asked
+   (R02) and wrote nothing (R01). The current arm wrote code. This is the behaviour the owner
+   asked for ("poder sugerir o preguntar cuando algo sea ambiguo").
+9. **On the small fix both arms were correct every time.** qbit-ai left a record (task file, branch,
+   commit, rule named) and one more test; the current arm left an uncommitted change.
+10. **qbit-ai processed about half the tokens** on the tasks where both arms did the same work.
+11. **`.atl/` appeared in all twelve copies, qbit-ai arm included.** The qbit-ai home has no
+    gentle-pi, so the `gentle-ai skill-registry` hook in `~/.claude/settings.json` is the likely
+    writer. Claude Code user hooks therefore appear to run in bridge sessions of any Pi home.
+12. **The qbit-ai report spends lines on tools that do not exist yet** ("this session has no
+    verifier"). That goes away when the verifier exists, or the core must stop promising it.
+13. **Block names in English** again (finding 1), and the launcher prints a Node deprecation warning
+    (`DEP0190`, arguments passed with `shell: true`) on every start.
+14. **The reading measure is not reliable yet.** The line counter gave 6 lines for a qbit-ai report
+    that is four long paragraphs, and one current-arm answer did not reach standard output (109
+    bytes) though the session holds it. Characters of the final answer would be a better measure.
+
+### Limits
+
+- Two runs per cell, one model, one small fixture, no interface. Enough to see a consistent
+  difference in kind (asked or wrote), not enough for precise ratios.
+- The qbit-ai home has no other extension; the current home has all of the owner's. Part of the
+  token difference is tools qbit-ai will need later.
+- The owner's interactive gentle-shell was not measured; the current arm is the same home through
+  plain `pi`.
+- Bare Pi was not run: it needs a third home with a bridge installed.
+- Tasks b, e, f, g, h were not run.
