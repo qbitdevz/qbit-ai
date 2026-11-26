@@ -1,0 +1,77 @@
+# State of qbit-ai and how to resume
+
+Written on 2026-11-26 at the owner's request, to start the next session clean. Read this file
+first; it points to everything else. Nothing here is a new decision.
+
+## 1. Where things stand
+
+The owner's position, in his words: "lo que yo necesito es que tengamos en claro todo antes de
+construir". **Construction is paused.** What exists in code is a probe built to test the design in
+a real session, not the first stage of the product.
+
+| Area | State |
+|---|---|
+| Research | Done. `docs/reference/` (start with `assembly.md`) |
+| Owner decisions | D1 to D17 in `docs/design/decisions.md` |
+| Rules design | `docs/design/rules-design.md`, revision 3. Checked on paper twice (`rules-design-checks.md`); revision 3 itself was not re-checked by an independent reader |
+| Probe | Branch `feat/core-package`, 9 commits over `main` (844d193), not merged. A Pi package that injects the core (5,878 bytes), a launcher, a trial kit. 67 tests pass |
+| Trials | 26 runs in `trials/results.md`, findings 1 to 19 |
+
+## 2. What the trials showed
+
+- Session start: about 19,800 tokens on qbit-ai against about 60,500 on the owner's current home,
+  same model. The qbit-ai home has no other extension yet, so part of that gap will close.
+- On an ambiguous request, the current setup wrote code without asking in 4 of 4 runs. qbit-ai on
+  Fable 5.2 asked in 2 of 2.
+- On Haiku 5.5 the core alone is not reliable: a fix on a business rule was raised to Tracked in
+  0 of 2 runs, and the ambiguous request was asked about in 1 of 2.
+- Two runs per case, one small fixture, no interface. Tasks b, e, f, g, h and bare Pi were not run.
+
+## 3. What is not clear yet (to settle before building)
+
+Design, not decided or not designed:
+
+1. **UX/UI design in the flow** (`docs/design/pending.md`, P1). The owner wants a dedicated session.
+   `gentle-design` and the repository he named have not been studied.
+2. **Full delegation** (D9). Decided to exist; its instructions to workers, its cost controls and
+   the subagent runner it needs are only sketched. Not tested at all.
+3. **Memory** (D1). A Go binary with one database file; what "better saving and retrieval" means
+   is still undefined. The learning loop of the design depends on it.
+4. **Installer and tools** (parts 2 and 8 of D2): open.
+5. **Which rules become code, and in what order.** The trials point to the first one (a contract
+   exists, a write is about to happen, no task file). The full list of guards is in the design but
+   not prioritized or agreed.
+6. **The ambiguity rule** cannot be enforced in code and failed once on the small model. No
+   mechanism is designed for it.
+7. **Skills and hooks qbit-ai does not control.** Pi lists about 70 skills from global folders in
+   the qbit-ai home, and Claude Code user hooks appear to run in every bridge session (`.atl/`
+   appeared in every trial copy). Neither is addressed by the design.
+8. **The personal layer in practice.** The qbit-ai home has no `AGENTS.md`; the owner's Working
+   Agreement is not loaded there. How a user's existing rules get there is not designed.
+
+Loose ends:
+
+9. The design names `systemPromptOptions.sections`; the probe uses `appendSystemPrompt`. `{P}` is
+   assumed to be `<home>/AGENTS.md`. The design needs correcting.
+10. D14: three changes to the BCDD skill are approved and not made.
+11. The `qbit-vault` hooks in Claude Code match Claude Code tool names and probably do not cover Pi
+    sessions. Not confirmed. This is about the owner's machine, not qbit-ai.
+12. Whether to merge `feat/core-package` into `main`: the owner's decision.
+
+## 4. Suggested order for the next session
+
+One topic at a time, each closed with an entry in `decisions.md`, as agreed in its "Process"
+section. Proposed order: 5 and 6 (they decide what the harness is), 2, 7 and 8, 3, 1, 4. No code
+until the owner says the picture is clear.
+
+## 5. Practical notes
+
+- Try the probe: `node bin/qbit.mjs` from any folder. Its home is `~/.qbit-ai/agent`; the owner
+  installed a Claude bridge there himself (D7). Do not leave `PI_CODING_AGENT_DIR` set in a shell.
+- Run a trial: `bash trials/run.sh <qbit|current> <task> "<prompt>"`. Every run spends quota.
+  `QBIT_TRIAL_MODEL` selects the model; the current arm ignores it (its profile forces a model).
+- Two folders written by gentle-shell remain in the qbit-ai home (`gentle-agents`, `pi-pretty`);
+  they were in use and could not be removed.
+- The source clones used for the research lived in a session temp directory and should be assumed
+  gone. Tags are recorded in `odd/tasks/reference-v5.md` and `odd/tasks/reference-agents.md`.
+- Task documents with the full log: `odd/tasks/`.
