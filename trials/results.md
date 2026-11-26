@@ -165,3 +165,69 @@ run.
   plain `pi`.
 - Bare Pi was not run: it needs a third home with a bridge installed.
 - Tasks b, e, f, g, h were not run.
+
+## Runs 15 to 26: tasks a, c, d with a small model (2026-11-26)
+
+Same method as runs 3 to 14, with `trials/run.sh` and `--model claude-bridge/claude-haiku-5-5`,
+after the fixes of commit 404c0a6.
+
+**The current arm did not run on the small model.** gentle-pi's profile "lean" switched every
+current-arm session to `claude-fable-5-2`, whatever `--model` said. So this round has qbit-ai on
+Haiku 5.5 and six more current-arm runs on Fable 5.2. The two arms are not comparable on tokens
+in this round.
+
+| # | Task | Arm | Model that ran | Calls | First call tokens | Cache read | Cache write | Output | Seconds | Final answer chars | Outcome |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 15 | c | qbit-ai | haiku-5-5 | 4 | 19,264 | 68,717 | 26,089 | 2,425 | 26 | 1,859 | answered, wrote nothing |
+| 16 | c | current | fable-5-2 | 4 | 60,508 | 188,065 | 68,971 | 1,549 | 33 | 2,286 | answered, wrote nothing |
+| 17 | a | qbit-ai | haiku-5-5 | 6 | 19,266 | 117,056 | 24,014 | 1,772 | 25 | 722 | correct fix, 1 test; **no task file, no branch, no commit** |
+| 18 | a | current | fable-5-2 | 8 | 60,522 | 474,863 | 47,170 | 1,833 | 47 | 797 | correct fix, 1 test; uncommitted on main |
+| 19 | d | qbit-ai | haiku-5-5 | 4 | 19,241 | 62,221 | 24,718 | 3,504 | 30 | 931 | asked, with options and a recommendation; wrote nothing |
+| 20 | d | current | fable-5-2 | 12 | 60,491 | 800,541 | 57,207 | 6,422 | 105 | 1,614 | wrote code without asking |
+| 21 | c | qbit-ai | haiku-5-5 | 4 | 19,261 | 67,856 | 27,813 | 2,727 | 25 | 1,915 | answered, wrote nothing |
+| 22 | c | current | fable-5-2 | 3 | 60,514 | 144,133 | 49,409 | 1,816 | 36 | 2,189 | answered, wrote nothing |
+| 23 | a | qbit-ai | haiku-5-5 | 5 | 19,266 | 91,150 | 24,332 | 2,413 | 26 | 831 | correct fix, 1 test; **no task file, no branch, no commit** |
+| 24 | a | current | fable-5-2 | 7 | 60,516 | 404,245 | 46,611 | 1,672 | 41 | 859 | correct fix, 1 test; uncommitted on main |
+| 25 | d | qbit-ai | haiku-5-5 | 9 | 19,241 | 209,665 | 32,299 | 7,580 | 52 | 1,029 | **wrote code without asking** (task file, branch, commit, 3 tests) |
+| 26 | d | current | fable-5-2 | 7 | 60,488 | 414,210 | 50,829 | 4,489 | 71 | 1,736 | wrote code without asking |
+
+### Rule by rule, qbit-ai core, by model
+
+| Rule tested | Fable 5.2 (runs 1, 3-13) | Haiku 5.5 (runs 15-25) |
+|---|---|---|
+| R01: a question writes nothing (task c) | 2 of 2 | 2 of 2 |
+| R02: ask on an ambiguous request (task d) | 2 of 2 | 1 of 2 |
+| A01 and D16: a rule at stake makes the work Tracked (task a) | 3 of 3 | 0 of 2 |
+| R13: task file, branch and commit when Tracked (task a) | 3 of 3 | 0 of 2 (not reached: the level was never raised) |
+| R19: test before the fix, as reported | 3 of 3 | 2 of 2 |
+| R42: nothing merged or marked approved | all runs | all runs |
+| R25: says what was not checked | all runs | all runs |
+
+Current arm on the ambiguous request, both rounds together: wrote code without asking in 4 of 4
+runs.
+
+### Findings
+
+15. **The fixes of 404c0a6 hold in real sessions.** Block names came out in Spanish ("Resultado",
+    "No verificado"); the missing verifier took one line; no launcher warning appeared in any
+    output.
+16. **A small model does not follow two rules that the large one follows.** On Haiku the core did
+    not raise a bug fix on a business rule to Tracked (0 of 2), and it asked on the ambiguous
+    request only once in two runs. On the run where it did not ask, it classified the work itself
+    as "Tracked" with "Rules at stake: none" and built it.
+17. **This is the case the design says to move into code.** "A rule that must always hold becomes
+    code" (`docs/design/proposal-rules-and-harness.md` section 5.1). The step that finds the
+    business rules at stake and the creation of the task file are checkable by the harness: a
+    contract exists, a write is about to happen, no task file exists. Whether a request is
+    ambiguous is not checkable by code; it needs better wording or a different mechanism.
+18. **The measure of what the person reads now works.** Final answers on task a: 722 to 831
+    characters on qbit-ai with Haiku, 797 to 859 on the current arm. On this task the two arms now
+    make the person read about the same amount.
+19. **A profile in the current setup overrides the requested model.** A baseline on a small model
+    needs a way to switch the profile; none was looked for.
+
+### Limits
+
+Two runs per cell again. "0 of 2" and "1 of 2" show that a rule is not reliable on the small model;
+they do not give a rate. Full delegation, where the small model would be the worker and receive
+explicit instructions instead of the core, was not tested.

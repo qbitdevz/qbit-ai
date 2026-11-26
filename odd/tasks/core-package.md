@@ -34,7 +34,7 @@ Assumptions (not requested by the user):
 - T3 S1,S8 delegated — the trial kit: a sample project, the eight task prompts with what to observe, a setup script and a script that measures a session file — done, commit recorded in L13
 - T4 S1 — run the trials in real sessions, against bare Pi and the current setup — partly done: tasks a, c, d on qbit-ai and on the current home, 14 runs in `trials/results.md`; bare Pi and tasks b, e, f, g, h not run
 - T5 S1,S3 delegated — fix what the first trials showed: report block names in the owner's language, the unclear contract wording in A01, a short status paragraph for pieces not built yet, the launcher warning, and a reading measure in characters — done, commit recorded in L18 (the A01 contract wording was left as is: it names the contract's front-matter marker)
-- T6 S1 — repeat tasks a, c, d on both arms with a small model — pending
+- T6 S1 — repeat tasks a, c, d on both arms with a small model — done for qbit-ai on Haiku 5.5 (runs 15 to 26 in `trials/results.md`); the current arm ran on Fable 5.2 because its profile overrides the model
 
 ## Log
 
@@ -56,3 +56,4 @@ Assumptions (not requested by the user):
 - L16 (2026-11-25) User: "ok", accepting the stated next step: fix the four defects of `trials/results.md` and repeat the same tasks with Haiku 5.5.
 - L17 (2026-11-25) The T5 writer was cut off by a provider quota limit after finishing item 1. On 2026-11-26 the owner said "continuamos"; the parent continued the same writer session instead of starting a new one, and it finished items 2 to 4.
 - L18 T5 evidence: RED and GREEN reported per item; parent re-ran the suite: 67 tests, 67 pass. Core 5,878 bytes (was 5,814; budget 6,000). `rules/status.md` 265 bytes. Not verified without Pi: the real `pi.cmd` shim, the absence of the warning at start, and that the model follows the two new texts; the next trial round checks these.
+- L19 (2026-11-26) Twelve headless runs with `trials/run.sh` (added to the kit; the first launch failed in one second on a path bug in the script and spent no quota). Fixes of 404c0a6 confirmed in real sessions. On Haiku 5.5 the core raised a business-rule fix to Tracked in 0 of 2 runs and asked on the ambiguous request in 1 of 2; on Fable 5.2 both held in every run. Findings 15 to 19 in `trials/results.md`.
