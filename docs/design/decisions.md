@@ -452,6 +452,24 @@ Alternatives considered and not chosen: each entry waiting for the owner's appro
 explanations and requests as well; leaving saving and reading to the model's judgement, as the
 current memory does.
 
+Consequence of D11: the Go memory binary is postponed and Engram is used meanwhile, so in the
+first version these rules are built over Engram. The harness triggers the moments of saving and
+reading; Engram stores.
+
+## D25. First version: setup on first launch, no bundled tools
+
+Date: 2026-11-26. Status: decided by the owner. Parts 2 and 8 of D2.
+
+- **Installer.** The first version has no separate installer (postponed in D11). The launcher
+  prepares things on its first run: it creates the qbit-ai home, imports the personal layer (D23)
+  and says when the installed Pi version is not one of the tested ones. Updating, backing up and
+  diagnosing wait for the full installer.
+- **Tools.** The first version bundles none. QBit-Vault and the rest stay installed by the user;
+  qbit-ai uses them when they are present.
+
+Alternatives considered and not chosen: a full installer from the start; manual setup from written
+steps, which would leave D23 unbuilt; bundling QBit-Vault in the first launch.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
