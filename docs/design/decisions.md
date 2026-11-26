@@ -390,6 +390,35 @@ Alternatives considered and not chosen: full delegation as default; no default, 
 launch; every role on the main agent's model; the main agent choosing the model per task; one
 automatic continuation at a cap; a silence timeout only.
 
+## D22. Skills and hooks that qbit-ai does not control
+
+Date: 2026-11-26. Status: decided by the owner (skills); design choice reported to the owner
+(hooks).
+
+- **Global skills.** Pi always reads `~/.agents/skills`, so a user's global skills are listed in
+  every qbit-ai session. qbit-ai does not touch them: by default all are listed. The configuration
+  has an optional allow-list for a user who wants to trim the listing. How Pi lets a launcher or
+  extension filter the listing is not verified; the build specification must verify it first.
+- **Claude Code user hooks.** They appear to run in sessions that go through a Claude bridge.
+  qbit-ai ships no bridge (D7), so this is outside qbit-ai and is recorded as a note about the
+  owner's machine.
+
+Alternatives considered and not chosen: listing only qbit-ai's own skills by default; documenting
+the cost and building no filter.
+
+## D23. The personal layer is imported once by the installer
+
+Date: 2026-11-26. Status: decided by the owner.
+
+- The installer shows the rule files it finds on the machine, and the user chooses which parts go
+  into the `AGENTS.md` of the qbit-ai home.
+- After that, the file in the qbit-ai home belongs to the user and qbit-ai does not rewrite it.
+- Accepted risk: two copies of the same rules can drift apart.
+
+Alternatives considered and not chosen: pointing to the existing file, which keeps one source but
+also brings in blocks managed by other tools; creating an empty file with a guide for the user to
+fill in by hand.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.

@@ -12,7 +12,7 @@ a real session, not the first stage of the product.
 | Area | State |
 |---|---|
 | Research | Done. `docs/reference/` (start with `assembly.md`) |
-| Owner decisions | D1 to D21 in `docs/design/decisions.md` |
+| Owner decisions | D1 to D23 in `docs/design/decisions.md` |
 | Rules design | `docs/design/rules-design.md`, revision 3. Checked on paper twice (`rules-design-checks.md`); revision 3 itself was not re-checked by an independent reader |
 | Probe | Branch `feat/core-package`, 9 commits over `main` (844d193), not merged. A Pi package that injects the core (5,878 bytes), a launcher, a trial kit. 67 tests pass |
 | Trials | 26 runs in `trials/results.md`, findings 1 to 19 |
@@ -41,10 +41,12 @@ Design, not decided or not designed:
 5. **Which rules become code, and in what order.** Settled on 2026-11-26: three waves (D19).
 6. **The ambiguity rule.** Settled on 2026-11-26: a required declaration before the first write
    (D20). Not tested; the build specification must include a trial round on Haiku 5.5.
-7. **Skills and hooks qbit-ai does not control.** Pi lists about 70 skills from global folders in
+7. **Skills and hooks qbit-ai does not control.** Settled on 2026-11-26 (D22): global skills are
+   left alone with an optional allow-list; the hooks are outside qbit-ai. Background: Pi lists about 70 skills from global folders in
    the qbit-ai home, and Claude Code user hooks appear to run in every bridge session (`.atl/`
    appeared in every trial copy). Neither is addressed by the design.
-8. **The personal layer in practice.** The qbit-ai home has no `AGENTS.md`; the owner's Working
+8. **The personal layer in practice.** Settled on 2026-11-26 (D23): imported once by the
+   installer. Background: the qbit-ai home has no `AGENTS.md`; the owner's Working
    Agreement is not loaded there. How a user's existing rules get there is not designed.
 
 Loose ends:
@@ -55,7 +57,7 @@ Loose ends:
 11. The `qbit-vault` hooks in Claude Code match Claude Code tool names and probably do not cover Pi
     sessions. Not confirmed. This is about the owner's machine, not qbit-ai.
 12. `rules-design.md` (revision 3) does not yet contain the wave order of D19, the declaration
-    guard of D20 or the delegation choices of D21. It needs a revision 4 before build specifications are written.
+    guard of D20, the delegation choices of D21, or D22 and D23. It needs a revision 4 before build specifications are written.
 13. Whether to merge `feat/core-package` into `main`: the owner's decision.
 
 ## 4. Suggested order for the next session
@@ -65,7 +67,7 @@ later from the documents alone. So each topic below ends in a decision and, once
 closed, in a stand-alone build specification per piece.
 
 One topic at a time, each closed with an entry in `decisions.md`, as agreed in its "Process"
-section. Proposed order: 5 and 6 (done, D19 and D20), 2 (done, D21), 7 and 8, 3, 1, 4. No code
+section. Proposed order: 5 and 6 (done, D19 and D20), 2 (done, D21), 7 and 8 (done, D22 and D23), 3, 1, 4. Next: 3, memory. No code
 until the owner says the picture is clear.
 
 ## 5. Practical notes
