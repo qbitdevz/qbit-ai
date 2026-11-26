@@ -319,6 +319,45 @@ design sessions, so each piece to build needs a written specification that stand
 build, the decisions it implements, its interfaces, its tests and what is out of scope. Nothing is
 built until those specifications exist and the owner says the picture is clear.
 
+## D19. Rules become code in three waves
+
+Date: 2026-11-26. Status: decided by the owner.
+
+Of the 15 rules classified as code, none is built; the probe only injects the core. They are built
+in this order:
+
+1. **Wave 1.** The task-file guard before the first write (R13, A03, A04); confirmation on push
+   and destructive actions (R44); blocking credential paths (A12). The first one failed in 0 of 2
+   runs on Haiku 5.5 with text alone; the other two prevent damage that cannot be undone.
+2. **Wave 2.** The delegation guards (R08, R09, R12, R15, R45, A08). They are specified together
+   with full delegation (D9), not before.
+3. **Wave 3.** Form and comfort (R21, R35, A06, A09). No trial failed because of them; none was
+   tested.
+
+A11 (stable prefix) is already met by the probe's deterministic injection.
+
+Alternatives considered and not chosen: agreeing only wave 1 and leaving the rest unprioritized;
+reviewing the 15 rules one by one before ordering them.
+
+## D20. Ambiguity: a declaration before the first write
+
+Date: 2026-11-26. Status: decided by the owner.
+
+Code cannot tell whether a request is ambiguous, and the text of R02 alone held in 1 of 2 runs on
+Haiku 5.5. The mechanism is a required declaration:
+
+- Before the first write of a task, the model declares in one line what it understood and what it
+  assumed about what was asked.
+- The harness blocks that first write until the declaration exists, and shows it to the user.
+- The harness does not judge the declaration. Its purpose is that a wrong assumption is visible
+  before any code exists. R02 stays in the core as text.
+
+Not tested. The build specification must include a round of trial task d on Haiku 5.5 to confirm
+that the declaration raises the rate of questions on an ambiguous request.
+
+Alternatives considered and not chosen: text only, accepting that small models are unreliable for
+the main agent; a second model call that judges each request, which spends quota on every task.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
