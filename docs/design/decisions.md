@@ -107,7 +107,8 @@ blocks inside the user's `CLAUDE.md` work today.
 
 ## D6. Personal rules win, and only a small core is always loaded
 
-Date: 2026-11-20. Status: decided by the owner. Part 2 (Rules). Closes part 2.
+Date: 2026-11-20. Status: decided by the owner. Part 2 (Rules). Closes part 2. **The precedence
+was reversed by D28 on 2026-11-26; the loading rule stands.**
 
 - **Precedence**: when the two layers contradict each other, the personal layer wins.
 - **Loading**: a small core is always loaded. Everything else is loaded only when its topic comes
@@ -269,7 +270,8 @@ each time (`rules-design.md`, section 4).
 
 ## D15. Personal rules win over text, not over protections
 
-Date: 2026-11-25. Status: decided by the owner. Part 3 (Rules). Narrows D6.
+Date: 2026-11-25. Status: decided by the owner. Part 3 (Rules). Narrows D6. **Its first point
+was replaced by D28 on 2026-11-26; the other two stand.**
 
 - A personal rule wins over a qbit-ai text rule without a question.
 - A protection enforced in code (credential paths, destructive commands and the like) is switched
@@ -552,6 +554,42 @@ Not decided by this entry: the rest of `design-step.md` (what counts as an inter
 a new screen, the sections of `design/system.md`, the guard's trigger by file extension, the
 self-check, the draft of the `interface-design` skill, the trial round). It stays a proposal
 until the owner reads it. Not tested.
+
+## D28. On a contradiction the qbit-ai rule wins, and the user is told
+
+Date: 2026-11-26. Status: decided by the owner. Replaces the precedence of D6 and the first point
+of D15. The two layers of D5 and the small core of D6 stand.
+
+The owner corrected the assistant's account of the project: "con respecto a que hoy usos reglas
+que no defini yo, no esta del todo mal ya que esas reglas fueron escritas por profesionales y
+personas expertas, la idea es armar las reglas mas optimas y eficiente para el desarrollo, buenas
+practicas, seguridad, etc. y tambien poder usar mis reglas siempre que no se contradigan." And:
+"esto debe ser el nucleo y debe ser clave. construir el harness, system prompt, rules, skills,
+etc. para usar con los agentes de codigo".
+
+- **Purpose, restated.** qbit-ai is the core the coding agents work with: harness, system
+  prompt, rules and skills, made as sound and efficient as possible for development, good
+  practice and security. It builds on the rules written by the people who made the existing
+  ecosystems; it does not set them aside. Personal rules are added on top.
+- **Precedence.** When a personal rule contradicts a qbit-ai rule, the qbit-ai rule applies and
+  the personal rule does not. A personal rule that contradicts nothing applies as written.
+- **Notice.** qbit-ai tells the user which personal rule was set aside and which qbit-ai rule it
+  met. Nothing is dropped silently.
+- **Unchanged from D15.** A protection enforced in code is switched off only by an explicit
+  named setting.
+
+Not designed: how a contradiction is found (when the personal layer is imported, D23; at session
+start; or when the model meets it during a task), where the notice appears, and whether the user
+can lift a single qbit-ai text rule by an explicit setting, as with protections. Code cannot
+judge whether two sentences contradict each other, so part of this rests on the model. Not
+tested.
+
+Alternatives considered and not chosen: the qbit-ai rule winning only on a listed set of topics
+(security and good practice), with the personal rule winning on style and way of working; keeping
+D6 and D15 as they were.
+
+Consequence: revision 4 of `rules-design.md` changes every place that says the personal layer
+wins, including the core text and section 11.
 
 ## Process
 

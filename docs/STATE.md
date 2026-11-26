@@ -12,7 +12,7 @@ a real session, not the first stage of the product.
 | Area | State |
 |---|---|
 | Research | Done. `docs/reference/` (start with `assembly.md`) |
-| Owner decisions | D1 to D27 in `docs/design/decisions.md` |
+| Owner decisions | D1 to D28 in `docs/design/decisions.md` |
 | Rules design | `docs/design/rules-design.md`, revision 3. Checked on paper twice (`rules-design-checks.md`); revision 3 itself was not re-checked by an independent reader |
 | Probe | Branch `feat/core-package`, 9 commits over `main` (844d193), not merged. A Pi package that injects the core (5,878 bytes), a launcher, a trial kit. 67 tests pass |
 | Trials | 26 runs in `trials/results.md`, findings 1 to 19 |
@@ -61,7 +61,8 @@ Loose ends:
 11. The `qbit-vault` hooks in Claude Code match Claude Code tool names and probably do not cover Pi
     sessions. Not confirmed. This is about the owner's machine, not qbit-ai.
 12. `rules-design.md` (revision 3) does not yet contain the wave order of D19, the declaration
-    guard of D20, the delegation choices of D21, or D22 to D27 and `design-step.md`. It needs a revision 4 before build specifications are written.
+    guard of D20, the delegation choices of D21, or D22 to D28 and `design-step.md`. D28 reverses the precedence between layers that revision 3
+    applies throughout (the qbit-ai rule now wins on a contradiction, with a notice). It needs a revision 4 before build specifications are written.
 13. Whether to merge `feat/core-package` into `main`: the owner's decision.
 
 ## 4. Suggested order for the next session
