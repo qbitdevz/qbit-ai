@@ -419,6 +419,39 @@ Alternatives considered and not chosen: pointing to the existing file, which kee
 also brings in blocks managed by other tools; creating an empty file with a guide for the user to
 fill in by hand.
 
+## D24. Memory is automatic: what is saved, when it is saved and when it is read
+
+Date: 2026-11-26. Status: decided by the owner.
+
+The owner's words: "deberia ser automatico, el agente debe saber cuando guardar y cuando leer".
+His complaint about the current memory: it does not save important things from conversations and
+answers. His limit: "tampoco quiero que meta ruido". The purpose: "poder optimizar y mejorar las
+decisiones en el desarrollo".
+
+This defines "better saving and retrieval" in D1.
+
+- **What is saved.** Three types only: a preference of the user, a decision with its reason and
+  where its document is, and a correction the user made. Explanations given to the user are not
+  saved to memory; on request, one is kept as a note in a file for the user to read. Requests are
+  not saved to memory: they are already verbatim in the task file.
+- **When it is saved.** At the close of a task the harness requires a declaration: nothing to
+  remember, or at most two items, each with its type. The harness saves them without asking for
+  approval and names them in one line of the closing report. The user approves nothing.
+- **When it is read.** The harness decides the moments, not the model. Preferences are loaded at
+  every session start, as a short list with a size cap. Decisions are searched across projects at
+  the start of a tracked task, returning a small number of short entries.
+- **Against noise.** Nothing outside the three types enters. One entry per topic: a changed
+  decision updates the existing entry instead of adding another.
+
+Known limit: the model still chooses what to declare, so it can declare nothing when there was
+something. The mechanism removes the chance of skipping the step, not the judgement. Not tested.
+The caps (two items per close, the size of the preference list, the number of search results) are
+estimates to adjust with trials.
+
+Alternatives considered and not chosen: each entry waiting for the owner's approval; saving
+explanations and requests as well; leaving saving and reading to the model's judgement, as the
+current memory does.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
