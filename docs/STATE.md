@@ -12,7 +12,7 @@ a real session, not the first stage of the product.
 | Area | State |
 |---|---|
 | Research | Done. `docs/reference/` (start with `assembly.md`) |
-| Owner decisions | D1 to D20 in `docs/design/decisions.md` |
+| Owner decisions | D1 to D21 in `docs/design/decisions.md` |
 | Rules design | `docs/design/rules-design.md`, revision 3. Checked on paper twice (`rules-design-checks.md`); revision 3 itself was not re-checked by an independent reader |
 | Probe | Branch `feat/core-package`, 9 commits over `main` (844d193), not merged. A Pi package that injects the core (5,878 bytes), a launcher, a trial kit. 67 tests pass |
 | Trials | 26 runs in `trials/results.md`, findings 1 to 19 |
@@ -33,8 +33,8 @@ Design, not decided or not designed:
 
 1. **UX/UI design in the flow** (`docs/design/pending.md`, P1). The owner wants a dedicated session.
    `gentle-design` and the repository he named have not been studied.
-2. **Full delegation** (D9). Decided to exist; its instructions to workers, its cost controls and
-   the subagent runner it needs are only sketched. Not tested at all.
+2. **Full delegation** (D9). Settled on 2026-11-26 (D21): default mode, model per role, worker
+   limits, own runner. The limit numbers are estimates. Not tested at all.
 3. **Memory** (D1). A Go binary with one database file; what "better saving and retrieval" means
    is still undefined. The learning loop of the design depends on it.
 4. **Installer and tools** (parts 2 and 8 of D2): open.
@@ -54,8 +54,8 @@ Loose ends:
 10. D14: three changes to the BCDD skill are approved and not made.
 11. The `qbit-vault` hooks in Claude Code match Claude Code tool names and probably do not cover Pi
     sessions. Not confirmed. This is about the owner's machine, not qbit-ai.
-12. `rules-design.md` (revision 3) does not yet contain the wave order of D19 or the declaration
-    guard of D20. It needs a revision 4 before build specifications are written.
+12. `rules-design.md` (revision 3) does not yet contain the wave order of D19, the declaration
+    guard of D20 or the delegation choices of D21. It needs a revision 4 before build specifications are written.
 13. Whether to merge `feat/core-package` into `main`: the owner's decision.
 
 ## 4. Suggested order for the next session
@@ -65,7 +65,7 @@ later from the documents alone. So each topic below ends in a decision and, once
 closed, in a stand-alone build specification per piece.
 
 One topic at a time, each closed with an entry in `decisions.md`, as agreed in its "Process"
-section. Proposed order: 5 and 6 (done, D19 and D20), 2, 7 and 8, 3, 1, 4. No code
+section. Proposed order: 5 and 6 (done, D19 and D20), 2 (done, D21), 7 and 8, 3, 1, 4. No code
 until the owner says the picture is clear.
 
 ## 5. Practical notes

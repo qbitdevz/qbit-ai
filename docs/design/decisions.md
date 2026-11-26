@@ -358,6 +358,38 @@ that the declaration raises the rate of questions on an ambiguous request.
 Alternatives considered and not chosen: text only, accepting that small models are unreliable for
 the main agent; a second model call that judges each request, which spends quota on every task.
 
+## D21. Full delegation: default mode, model per role, worker limits, own runner
+
+Date: 2026-11-26. Status: decided by the owner (first three points); design choices reported to
+the owner (the rest).
+
+Decided by the owner:
+
+- **Default mode.** Organic when none is given. Full delegation is chosen with a launcher option.
+- **Model per role.** Configurable, with a default per role: strong for the main agent and the
+  verifier, medium for the writer, small for the explorer.
+- **Worker limits.** Each worker has a cap on turns and on silent minutes, and at most 2 workers
+  run at once. A worker that reaches a cap stops and reports; nothing retries or continues it
+  automatically, and the owner decides. The initial numbers are estimates to adjust with trials.
+
+Design choices, technical:
+
+- **Runner.** qbit-ai writes its own small runner with five operations: run, continue, status,
+  result, cancel. Each worker is a separate `pi` process. Pi has no subagents; gentle-shell's
+  runner (3,728 lines) is not reused.
+- **What a worker receives.** The task, the `Spec:` line pointing to the task file, its allowed
+  edit surfaces and its role body. It does not receive the core (R45).
+- **Report.** Fixed shape: Result / Not checked / Extras / files touched, with a size cap.
+- **Cut-off.** A worker cut off mid-work is continued in the same session, not relaunched (A08),
+  and only after the owner decides, as stated above.
+
+Not tested. The only measurement of full delegation (3.4 to 3.9 times wall time against 1.2 for
+organic) comes from one small fixture that is not qbit-ai.
+
+Alternatives considered and not chosen: full delegation as default; no default, asked at every
+launch; every role on the main agent's model; the main agent choosing the model per task; one
+automatic continuation at a cap; a silence timeout only.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
