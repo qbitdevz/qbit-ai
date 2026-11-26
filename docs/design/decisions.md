@@ -470,6 +470,65 @@ Date: 2026-11-26. Status: decided by the owner. Parts 2 and 8 of D2.
 Alternatives considered and not chosen: a full installer from the start; manual setup from written
 steps, which would leave D23 unbuilt; bundling QBit-Vault in the first launch.
 
+## D26. UX and UI design: a conditional step with a per-project design system
+
+Date: 2026-11-26. Status: decided by the owner. Closes P1 of `pending.md`.
+
+The owner's words when he raised it (2026-11-25): "de que manera va a guiar el diseño UX/UI esto
+es importante tambien ya que hoy las apps que construyo son casi todas genericas y con los mismos
+componentes. estuve viendo que hay varias skills o herramientas como
+https://github.com/egdev6/egdev-design-system/ por ejemplo." And: "debe ser una skill o
+metodologia lo que tu consideres necesario para incluir en el flujo a la hora de diseñar las apps
+ya que hoy no existe nada como claude design que permita prototipar o diseñar de manera organica
+y natural y dinamica. todos los diseños son iguales, aburridos y con componentes viejos sin
+utilizar elementos nuevos, librerias modernas y actualizadas."
+
+Evidence read before deciding:
+
+- `rules-design.md` (revision 3) has no stage or rule for interface design.
+- `gentle-design` in gentle-pi is a 9,733-byte skill text plus code: it asks for three directions
+  as self-contained HTML files under `design/<slug>/` and a `design/system.md`. Its canvas and
+  tools are code of the gentle-pi extension, which is not in the qbit-ai home.
+- `egdev-design-system` (README only, read on 2026-11-26) is not a methodology. It is one team's
+  own design system: tokens, components on Radix UI with a Tailwind v4 theme, a data-only
+  `design-system.json`, a read-only MCP server over it, and a `doctor` command that checks the
+  consuming app. Its design is decided in Claude Design and handed over to code. What it shows:
+  the system exists as data and the agent has to consult it.
+- None of the 26 trial runs included an interface task, so the cause of the generic results is
+  not measured. The working explanation is the assistant's: without a design system for the
+  project, the agent starts every screen from its defaults.
+
+The owner answered four questions:
+
+- **Place in the flow.** A conditional step inside stage 2 (Task), not a new stage. It applies
+  only when the task touches the interface; the declaration before the first write (D20) says
+  whether it does.
+- **What it produces.** A design system for the project, written once in `design/system.md`, and
+  directions as HTML files only for screens that are new.
+- **How prototypes are looked at.** In the first version, plain HTML files opened in a browser,
+  with the agent checking them through Playwright screenshots. No canvas.
+- **Where the guidance comes from.** A skill of qbit-ai's own, short and in the portable layer
+  (D8), taking what is useful from `gentle-design` and `frontend-design`. It does not depend on
+  gentle-pi.
+
+Proposed by the assistant together with these and not asked as separate questions; to confirm in
+revision 4 of `rules-design.md`:
+
+- A guard in code: interface code is not written while `design/system.md` does not exist.
+- The design system names the libraries chosen for the project, with versions checked against a
+  live source when it is written.
+
+Not designed yet: the content of `design/system.md`, the text of the skill, what counts as
+"touches the interface" and as a "new screen", which wave of D19 the guard belongs to, and how
+`ux-quality` and `accessibility` relate to the new skill. Not tested: the build specification
+needs a trial round with an interface task, with and without a design system, since nothing
+measures the problem today.
+
+Alternatives considered and not chosen: a ninth stage between Task and Test; a skill used only on
+request, outside the flow; the design system alone, without prototypes; directions for every
+interface change; a canvas of qbit-ai's own from the start; the gentle-pi canvas; `gentle-design`
+as shipped; more study of the egdev repository's internal skills before deciding.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
