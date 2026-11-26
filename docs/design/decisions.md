@@ -575,12 +575,16 @@ etc. para usar con los agentes de codigo".
   the personal rule does not. A personal rule that contradicts nothing applies as written.
 - **Notice.** qbit-ai tells the user which personal rule was set aside and which qbit-ai rule it
   met. Nothing is dropped silently.
+- **No personal override of a text rule.** The owner, the same day: "se supone que la regla del
+  nucleo es optima y es mejor asi que debe avisarme y yo hacer caso y acostumbrarme a trabajar de
+  esta manera". The notice is there so the user adapts, not so the rule can be lifted. A qbit-ai
+  rule that proves wrong is corrected in qbit-ai itself, for everyone, not worked around in a
+  personal file.
 - **Unchanged from D15.** A protection enforced in code is switched off only by an explicit
   named setting.
 
 Not designed: how a contradiction is found (when the personal layer is imported, D23; at session
-start; or when the model meets it during a task), where the notice appears, and whether the user
-can lift a single qbit-ai text rule by an explicit setting, as with protections. Code cannot
+start; or when the model meets it during a task) and where the notice appears. Code cannot
 judge whether two sentences contradict each other, so part of this rests on the model. Not
 tested.
 
