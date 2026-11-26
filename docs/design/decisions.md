@@ -304,6 +304,21 @@ Date: 2026-11-25. Status: decided by the owner.
 Alternatives considered and not chosen: no git for now; writing a BCDD contract for qbit-ai before
 building; rewriting the original specification in place.
 
+## D18. Fable designs and documents; Opus and Sonnet build
+
+Date: 2026-11-26. Status: decided by the owner.
+
+The owner's words: "lo que necesito es utilizar fable para investigar, armar, planificar y
+documentar todo lo que necesitemos asi despues construimos con opus y sonnet".
+
+- Research, design, planning and documentation are done with Fable.
+- Construction is done afterwards with Opus and Sonnet.
+
+Consequence: the documents are the hand-off. A builder model starts without the context of the
+design sessions, so each piece to build needs a written specification that stands alone: what to
+build, the decisions it implements, its interfaces, its tests and what is out of scope. Nothing is
+built until those specifications exist and the owner says the picture is clear.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
