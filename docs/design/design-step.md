@@ -338,7 +338,7 @@ Two more runs for the guard: an interface write without the system file is refus
 
 ## 11. What revision 4 of `rules-design.md` takes from here
 
-- A rule with its own ID (A14, proposed) and its row in the rule set: text in the skill, guard
+- A rule with its own ID (A15 in revision 4; A14 is the declaration of D20) and its row in the rule set: text in the skill, guard
   in the enforcement layer.
 - The `Interface:` field in the declaration of D20 and in the task file header.
 - The step in the description of stage 2, and the self-check in stage 5 (Verification).

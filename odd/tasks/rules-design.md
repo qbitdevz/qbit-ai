@@ -15,6 +15,8 @@ technical work on the owner's own product, no client requirement applies. Test r
 - S5 "no debe perder la simpleza, piensa que hoy una persona tiene muchas cosas que revisar y somos el cuello de botella mas grande (ESTO ES SUPER IMPORTANTE)"
 - S6 "quiero optimizar y mejorar las reglas pero tampoco sacar cosas que son importantes en el harness"
 - S7 "que la burocracia valga o se la use donde se necesite"
+- S8 (2026-11-26, D28) "la idea es armar las reglas mas optimas y eficiente para el desarrollo, buenas practicas, seguridad, etc. y tambien poder usar mis reglas siempre que no se contradigan" and "se supone que la regla del nucleo es optima y es mejor asi que debe avisarme y yo hacer caso y acostumbrarme a trabajar de esta manera"
+- S9 (2026-11-26, D24) "deberia ser automatico, el agente debe saber cuando guardar y cuando leer" and "tampoco quiero que meta ruido"
 
 Decisions that bind this design: `docs/design/decisions.md` D1 to D16. In particular D5 and D6
 (two layers of rules, personal layer wins, small core always loaded), D8 (three layers: portable
@@ -33,12 +35,95 @@ is the essential versus accidental assessment), `docs/reference/claude-bridge.md
 host agent's own prompt, item by item), `docs/reference/assembly.md`,
 `docs/reference/gentle-shell.md`, `docs/reference/codex.md`, `docs/reference/opencode.md`.
 
+### Revision 4 (T5): what changes, decided by the parent as design proposals unless a D# is named
+
+Binding decisions now run D1 to D28 (read D19 to D28 in full in `docs/design/decisions.md`) plus
+`docs/design/design-step.md` (its section 11 lists what the rules design takes). Revision 4 edits
+revision 3 in place; it is not a rewrite. Sections, numbering, tags and tone stay. Every choice
+below that names no D# is tagged `proposed` in the document.
+
+1. **Header and section 1.** "Revision 4" with one line per decision applied; built on D1-D28;
+   the Decided paragraph gains D19-D28; D6's precedence and D15's first point are replaced by D28.
+2. **D28, everywhere the personal layer wins** (sections 1, 6 Personal, 7 A13, 9 row h, 10, 11.1
+   item 11, 12). A personal rule that contradicts a qbit-ai rule does not apply; the qbit-ai rule
+   applies and the user is told which P# was set aside and which rule it met; no setting lifts a
+   text rule. `guards.<ID>` settings for code guards stay (D15). `protect.R01` and `protect.R42`
+   are removed as a consequence, marked proposed and listed under "For the owner" in section 13,
+   because D15's third point named them. A personal rule against a host built-in instruction
+   still wins (proposed, D28 does not cover it). Detection (proposed): when the personal file is
+   imported (D23) or its hash changed since the last session, one harness notice asks the agent
+   to compare it with the core once and list contradictions to the user; during a task A13 says
+   to follow the qbit-ai rule and say so. The person reads one line, `Set aside: P<n> (meets
+   <ID>)`, at most once per session per rule. Promotion of a lesson to the personal file (section
+   10) stays, subject to D28.
+3. **D20, the declaration (new rule A14, code, wave 1).** Tool `qbit_declare` (`to build`) with
+   fields: understood, assumed (or nothing), level, rules at stake, interface (none, existing
+   screen, new screen), task file (required when the level is not Routine). A `tool_call` guard
+   refuses the first `write` or `edit` after each user message until a declaration exists; the
+   harness shows it. Shown shape: one line `Understood: ... Assumed: ...` plus `Interface: ...`
+   when not none; at Tracked and Sensitive a second line, the start line, which the harness now
+   renders (`Level <v> | RN <ids or none> | <reason>`), so the agent no longer prints it. The
+   harness does not judge the text. It does refuse three mechanical cases: rules at stake with
+   level Routine (D16); interface "new screen" with level Routine; level Tracked or Sensitive
+   and the named task file missing when a write outside `odd/` is tried (this is the task-file
+   guard of D19 wave 1). Limits to state plainly: the model still chooses the level; writes by
+   `bash` are unseen; a declaration per user message may be too frequent (new open point, with
+   the Haiku 5.5 trial of task d that D20 requires).
+4. **D26, D27, design-step.md (new rule A15, code guard in wave 1, text in the on-demand skill
+   `interface-design`).** Stage 2 gains the conditional step; stage 5 the self-check; the task
+   file header gains `Interface:`; A05 gains one row (task touches the interface: design system
+   first, directions for a new screen; skill `interface-design`). Do not copy design-step.md;
+   point to it.
+5. **D19, waves.** A wave column or table for the code rules: wave 1 A03, A04, R44, A12, the
+   R13 task-file guard, A14, A15; wave 2 R08, R09, R12, R15, R45, A08 and the memory hooks of
+   A07 (proposed); wave 3 R21, R35, A06, A09; A11 already met by the probe.
+6. **D21, section 5.** Organic is the default, full delegation by a launcher option; a model per
+   role, configurable (strong: main agent, verifier, and reviewer as proposed; medium: writer;
+   small: explorer); caps per worker on turns and on silent minutes, at most 2 workers at once,
+   numbers left as settings whose values are estimates; a worker at a cap stops and reports;
+   nothing retries or continues automatically; the owner decides, then the same session is
+   continued (A08). Consequence: the automatic fallback chain of revision 3 is removed for
+   workers and, as proposed, for the main session; every cut-off is one question. Own runner with
+   five operations; each worker a separate `pi` process.
+7. **D24, memory (section 10, core A07, A10).** Three types only: preference, decision (with
+   reason and document pointer), correction. At task close the harness requires a declaration
+   (nothing, or at most two items with type) and saves without approval; the closing report
+   names them in one line (`Memory 1`, only if any). Read by the harness, not the model:
+   preferences at every session start as a capped list sent as a message, never in the prefix
+   (A11); decisions searched across projects at the start of a Tracked or Sensitive task.
+   One entry per topic. The repeat count and the promotion offer of revision 3 stay for
+   corrections. Built over Engram (D11). State the known limit of D24.
+8. **D22, D23, D25 (sections 11, 12).** Global skills listed as they are, optional allow-list
+   (Pi filtering `unverified`, new open point); Claude Code hooks outside qbit-ai. `{P}` is
+   `<qbit-ai home>/AGENTS.md`, imported once on the launcher's first run, which also creates the
+   home and prints the Pi version line; no installer, no bundled tools.
+9. **Loose end 9 of STATE.md.** The probe appends the core in `before_agent_start` through
+   `event.systemPromptOptions.appendSystemPrompt` (`extensions/qbit-core-lib.ts:65-69`), not
+   `systemPromptOptions.sections`. Correct sections 6, 11 and 11.3.
+10. **Core text (section 7).** Rewrite only what the above changes: A01 (declare with
+    `qbit_declare`), A07, A10 (start line rendered by the harness; `Memory 1` and `Set aside 1`
+    blocks; totals recomputed), A13, the A05 row. Keep 13 core rules and the 6,000-byte budget;
+    measure with the same `awk` and `wc -c` method and write the real number. If it does not
+    fit, say so and say what was cut; never report an unmeasured size. Note that `rules/core.md`
+    in the probe still carries revision 3's text and is not changed by this task.
+11. **Section 9.** Recount every row. State plainly where the person now reads more than in
+    revision 3 (the declaration line, the memory line, the set-aside line) and which decision
+    asked for each.
+12. **Rule count.** 36 rules: core 13, code 17 (A14, A15 added), on-demand 4, personal 2.
+13. **Section 13.** New open points, each with its test: declaration frequency and the Haiku
+    trial (D20); interface step trial (design-step.md section 9); memory caps (D24);
+    contradiction detection (D28); skill allow-list (D22); worker cap numbers (D21). Point 8
+    loses "and the chain". Point 17 is rewritten for D28.
+
 ## Tasks
 
 - T1 S3,S6,S7 delegated — classify the 50 existing rules → docs/design/rules-classification.md — done (143 lines; approved by the owner, D12; no commit: not a git repository)
 - T2 S1,S2,S4,S5 — the complete design of all methodologies as one system → docs/design/rules-design.md — written (445 lines), revision pending after T3 (no commit: not a git repository)
 - T3 S1,S5 — paper checks of T2: task walk-through, contradiction check, reading count → docs/design/rules-design-checks.md — done (231 lines; no commit)
 - T4 S1,S5 — revise the design against the T3 findings, then re-check the changed parts → docs/design/rules-design.md (revision 3, 567 lines), docs/design/rules-design-checks.md (section 8) — done; revision 3 was not re-checked by an independent reader (no commit: not a git repository)
+
+- T5 S1,S5,S8,S9 delegated — revision 4 of the design: D19 to D28 and design-step.md applied → docs/design/rules-design.md (revision 4, 651 lines; core 5,976 bytes, 35 lines, re-measured by the parent) — written; re-check pending (T6)
+- T6 S1,S5 delegated — independent paper re-check of revision 4 → docs/design/rules-design-checks.md (new section 9) — pending
 
 ## Log
 
@@ -56,3 +141,6 @@ host agent's own prompt, item by item), `docs/reference/assembly.md`,
 - L12 T4 revision 3 written by a fifth writer: 567 lines; core draft 5,814 bytes by the writer's measurement, re-measured by the parent (see L13). It applies D14 to D16, the eight corrections of checks 8.7 item 5, and the steps listed in checks 8.2. Not done: no independent re-check of revision 3; the remaining tensions with the host prompt need a real session.
 - L13 One confirmation left for the owner: the `[superseded by S<n>]` marker for a spec changed by the client (D12 answer 4 fixes only the order).
 - L14 (2026-11-25) The owner asked to note UX/UI design guidance for later; recorded in docs/design/pending.md as P1. Not part of this feature.
+- L15 (2026-11-26) The owner settled D19 to D28 in one day (decisions.md). User, starting this unit: "continuamos desde aca". Revision 4 becomes T5; its independent re-check, T6. The folder is now a git repository (branch feat/core-package), so units are committed.
+- L16 (2026-11-26) Parent design choices for T5 are listed above under "Revision 4 (T5)". Two of them touch owner decisions and need his confirmation: removing protect.R01 and protect.R42 (D15, third point) as a consequence of D28, and the superseded marker of L13.
+- L17 T5 revision 4 written by one writer: 651 lines; core 5,976 bytes, 35 lines (budget 6,000), measured by the writer and again by the parent. 36 rules. The writer did not re-read its prose for contradictions between sections. Its own choices, to check in T6: a reason field in the declaration; the start-of-task recall of corrections of revision 3 dropped because D24 reads only preferences and decisions; "tracked task" in D24 read as Tracked or Sensitive; owner items 26 (protect.* removed) and 27 (personal rule against a host built-in still wins).
