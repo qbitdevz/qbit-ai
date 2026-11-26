@@ -511,12 +511,14 @@ The owner answered four questions:
   (D8), taking what is useful from `gentle-design` and `frontend-design`. It does not depend on
   gentle-pi.
 
-Proposed by the assistant together with these and not asked as separate questions; to confirm in
-revision 4 of `rules-design.md`:
+Confirmed by the owner in two further questions, the same day:
 
-- A guard in code: interface code is not written while `design/system.md` does not exist.
-- The design system names the libraries chosen for the project, with versions checked against a
-  live source when it is written.
+- **A guard that blocks.** The harness stops the first write of interface code while
+  `design/system.md` does not exist. A notice without blocking and a text-only rule were the
+  alternatives.
+- **Libraries checked live, always.** The design system names the libraries chosen for the
+  project, with versions checked against a live source when it is written. Checking only when the
+  project has no interface stack was the alternative.
 
 Not designed yet: the content of `design/system.md`, the text of the skill, what counts as
 "touches the interface" and as a "new screen", which wave of D19 the guard belongs to, and how
@@ -528,6 +530,28 @@ Alternatives considered and not chosen: a ninth stage between Task and Test; a s
 request, outside the flow; the design system alone, without prototypes; directions for every
 interface change; a canvas of qbit-ai's own from the start; the gentle-pi canvas; `gentle-design`
 as shipped; more study of the egdev repository's internal skills before deciding.
+
+## D27. Interface design step: four points of its detail
+
+Date: 2026-11-26. Status: decided by the owner. Detail of D26, written in
+[design-step.md](design-step.md).
+
+- **Prototypes load the real fonts and libraries.** Only those named in `design/system.md`, at
+  the versions written there. The prototype needs a connection when opened.
+- **Number of directions.** Three when the design system is being chosen, two for a new screen,
+  another number on request.
+- **The interface guard is built in wave 1** (D19), with the task-file guard.
+- **A project may state it has no design system.** One line by the owner in `design/system.md`
+  lets the guard pass.
+
+Alternatives considered and not chosen: fully self-contained prototypes with system fonts, as
+`gentle-design` requires; three directions always; one direction per new screen; the guard in
+wave 3; a design system required for every interface.
+
+Not decided by this entry: the rest of `design-step.md` (what counts as an interface task and as
+a new screen, the sections of `design/system.md`, the guard's trigger by file extension, the
+self-check, the draft of the `interface-design` skill, the trial round). It stays a proposal
+until the owner reads it. Not tested.
 
 ## Process
 
