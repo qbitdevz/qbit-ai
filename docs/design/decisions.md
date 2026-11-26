@@ -617,6 +617,27 @@ Alternatives considered and not chosen: corrections loaded at every session star
 preferences; corrections never read by themselves; keeping the setting of D15; the host's
 instruction winning; editing the original request.
 
+## D30. A direct request against a rule, and the host's security policy
+
+Date: 2026-11-26. Status: decided by the owner. Asked after the second re-check of revision 4
+(`rules-design-checks.md`, section 10).
+
+- **A request in the user's own message against a qbit-ai rule** (for example "skip the test this
+  time"). The owner's words: "avisa pero de manera practica y sencilla y pide confirmacion para
+  hacerlo de todas maneras asumiendo riesgos". The agent says in one plain line which rule the
+  request goes against and what the risk is, and asks for confirmation. On a yes it does it that
+  once, and the closing report says so. This is different from D28: a rule written in the
+  personal file never wins; a request made in the moment, confirmed knowing the risk, does, once.
+- **The host's security policy stays fixed.** It is the one exception to "a personal rule wins
+  over an instruction of the host agent" (D29).
+
+Proposed detail, not asked: the confirmation is not remembered, so the same request asks again
+next time; a protection enforced in code keeps its own confirmation or setting (D15).
+
+Alternatives considered and not chosen: following the qbit-ai rule with no exception even when
+asked in the moment; doing what the message asks without a question; no exception for the host's
+security policy.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.

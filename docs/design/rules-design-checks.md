@@ -715,3 +715,169 @@ Wrong or mixed: the comparison at D:489 ("Sensitive is 14 lines at most (12 in r
 - The section 8 marks for older steps are taken as given; only the 80 steps were re-marked for revision 4.
 - Path lengths in finding 7 are examples, not the launcher's real paths.
 - The effect of D28 on the owner's own `AGENTS.md` (9.4) is an observation, not a check.
+
+## 10. Re-check of the correction (T8)
+Task T8 of `odd/tasks/rules-design.md` (S1, S5). Checked: commit 6790bd8 (`git diff d38a048 6790bd8 -- docs/design/rules-design.md`, 79 lines added, 70 removed) and the changed parts of the current `rules-design.md` (D), against section 9, `decisions.md` D29 and D1-D28, by a reader who did not write the correction. Nothing else was edited. Same marks and conventions as section 9; `D:<n>` are lines of the current `rules-design.md`; (unsure) marks a finding I am not sure of. Not a real session: every verdict is on paper.
+### 10.1 Verdict
+1. **The design holds on paper with named reservations.** No blocker is left. Both section 9 blockers are resolved (findings 1 and 2). Two majors remain, both new, both introduced by the correction (findings 26 and 27); six minors are new.
+2. **Of the 25 findings of section 9: 23 resolved, 2 partly (3 and 21), 0 open.** 18 left as a note is accepted: my fix contradicted D19, which fixes A09 in wave 3. 21a turned into owner item 26 is accepted as the right place, with the cost that the core stays silent on it until the owner chooses (step j7 stays a GAP by choice).
+3. **D29:** points 1, 2 and 4 are applied; point 3 is applied with a security-policy exception that D29 does not state (10.4).
+4. **The correction broke one thing that worked:** the detail test (no RN text, no "Listo cuando", no state change) left the core and D:126 still says it is there (finding 26). It also left D29's recall without a way to select (finding 27).
+5. **Core:** 5,866 bytes, 35 lines unfilled; 5,965 bytes filled with `~/.qbit-ai/agent/rules` and `~/.qbit-ai/agent/AGENTS.md`. Both equal the document. Spare 35. Pairs: 0 conflicts, 16 tensions, 4 duplicates (section 9: 2, 17, 5).
+6. **Walk-through (the same 115 steps as section 9):** O and F both 109 OK / 5 GAP / 1 OVERLAP (section 9: O 90/18/7, F 88/19/8).
+7. **What only a real session or an owner decision can settle:** whether a model follows the four pointers into on-demand files (`{R}/contract.md`, `{R}/report.md`, `task.md`, `test.md`); the Haiku trial of the declaration and of the recall; every host-item tension (T-H) and whether a `session_start` message starts a turn; owner item 26 (an instruction in the message against a core rule); owner confirmation of the security-policy exception.
+### 10.2 The 25 findings of section 9
+| # | Status | Where now | Note |
+|---|---|---|---|
+| 1 | resolved | D:200, 368, 376, 605 | A14 is for the primary session; a worker is exempt by the R45 marker; the guard sits on `subagent_run` for a writer, so the main agent declares before the first launch. A15 and A12 still apply to workers (D:377) |
+| 2 | resolved | D:506, 261, 413 | `qbit_remember` with its parameter, close = the turn that delivers the report, call first then report, the `Memory` line copies the result, enforcement at settle. Residual (minor, in 30): the enforcement fallback runs after the report was written |
+| 3 | partly | D:53, 200, 209, 211 | Now tagged `proposed`, made mechanical, level copied from the task file. Left: a Routine task has no task file, so the exemption never applies there and Routine stays per message (finding 30) |
+| 4 | resolved | D:416, 523 | The blanket clause is gone; "A personal rule against a host built-in instruction wins, except its security policy". The exception itself is judged in 10.4 |
+| 5 | resolved | D:319, 474 | The extension prints the stop in code; row added to section 9 |
+| 6 | resolved | D:507, 415 | D29 gives the read moment. The mapping of "what the task is about to touch" is missing (finding 27) |
+| 7 | resolved | D:436 | Both numbers measured and equal to mine; the budget is on the filled text. Misstated: `{R}` appears four times, not twice (finding 33) |
+| 8 | resolved | D:405, 410, 416 | Routine overflow clause, the definition of "unclear" and the `qbit/conflict` search are back |
+| 9 | resolved | D:364, 248 | R15 refuses a launch whose brief lacks `design/system.md` and the skill path; one owner of the self-check |
+| 10 | resolved | D:507 | Trigger is the `qbit_declare` result; resume at the first declaration naming an existing task file; the session-start message is queued, not a turn (`unverified`, open point 7) |
+| 11 | resolved | D:213 | The definition goes in the skill's description line. `design-step.md` was not edited, so its draft description does not carry it yet (unsure whether that matters before the build) |
+| 12 | resolved | D:318, 414, 466 | A cut-off question is outside the 2-message cap |
+| 13 | resolved | D:366, 506 | Memory first, the R35 notice in the same continuation |
+| 14 | resolved | D:411, 465 | A Set aside line may end a plain answer |
+| 15 | resolved | D:390, 535, 543 | The launcher numbers personal rules when it writes the home file |
+| 16 | resolved | D:416, 525 | A13: the answer is a decision, declared at close |
+| 17 | resolved | D:413 | "never an invitation" removed; Next is "what remains; nothing left: one offer" |
+| 18 | resolved (note) | D:385 | A09 stays in wave 3 because D19 says so; the cost is written. My fix was wrong against D19. The prefix then rests on R42's sentence and `qbit_ask` on text, accepted |
+| 19 | resolved | D:497 | Sensitive with rules is 16 and the migration 17, like for like; the rev 3 figures 13 and 14 recompute (9 + 3 + 1, and 9 + 3 + 1 + 1) |
+| 20 | resolved | D:84, 207 | D:84 says no start line at Routine; the fourth refusal is the empty reason |
+| 21 | partly | D:524, 635, 512 | (b) resolved: a disagreement with a core rule is logged as an open point (D:512). (a) is owner item 26: the right place, since D28 is silent and the choice is the owner's; the core is silent until he chooses |
+| 22 | resolved | D:213 | "No second round" when the system is chosen in the same task |
+| 23 | resolved | D:511, 337 | Promotion is "a user act"; `protect.*` removed by D29 |
+| 24 | resolved | D:388, 209 | The skill and template are listed as files that are not rules; existing-screen level follows section 3 |
+| 25 | resolved | D:209 | The guard copies level and rules at stake from the header; the model may only raise |
+Totals: resolved 23, partly 2, open 0.
+### 10.3 New findings
+Severity as in section 9. No blocker.
+| # | Sev | Where | Finding | Smallest change |
+|---|---|---|---|---|
+| 26 | major | D:126, 404, 388 | The detail test left the core. A01 now says "A detail of an approved requirement needs one line from me" and "a feature no approved requirement states, or behavior different from a requirement or RN: stop, contract first", with no way to tell a detail from a change. D:126 still says "(the test is in core A01)". `{R}/contract.md` is described as how to find the RN at stake, not as holding the test. Step d6, OK in section 9, is a GAP again (D12.2 decided the one-line approval; its boundary has no text) | Put the three-item test in `{R}/contract.md` and change D:126 to say so, or restore it in A01 (about 60 bytes, 35 spare) |
+| 27 | major | D:507, 415, 376 | D29: corrections are read "for what the task is about to touch". The design makes the `qbit_declare` result carry them, "for the rules or files named". The declaration has no file field, its rules are business RN, and correction keys are `qbit/learn/<qbit rule ID or A05 row>`; nothing links them. The decisions query ("for what the task is about to touch") has the same hole. As written the harness cannot choose what to return | Say what is matched: a lexical search of `qbit/learn` and the decisions with the `understood` and `assumed` text of the declaration, capped; or add one field "touches" (areas, rule IDs) to `qbit_declare` |
+| 28 | minor | D:404, 410, 388 | D6 warns that a rule loaded on demand can fail to load. Four pointers now sit in the core (`contract.md`, `task.md`, `test.md`, `report.md`). Nothing that must never be absent left the core: R01, R42, R02, R13, A02, the block caps and the RN obligation itself stay. What depends on a read is the method for naming the RN at stake (`contract.md`) and the report formats (`report.md`). If `contract.md` is not read the RN list is `none`; backstops: A04 (cited REQ), the floor notice, the verifier's second read. A report that misses `report.md` keeps its caps. D19 shows text compliance was 0 of 2 on Haiku for a text-only rule; pointer-following is untested (unsure how much it matters) | Add to open point 11 or 16 a test: a session where the pointers are not followed; count RN missed |
+| 29 | minor | D:416, 523, 53, 561 | The security-policy exception to "a personal rule wins over a host instruction" is stated in the core and in section 10 (tagged proposed there) but not in the D29 row or the Proposed list (D:50, 53) and is not an owner item. Judged in 10.4: it narrows D29 | List it at D:50 and as an owner item (confirm or drop) |
+| 30 | minor | D:200, 209, 506 | (a) The exemption needs "a task file that still exists and is not closed"; Routine has none, so a Routine follow-up still costs one line per message. (b) The enforcement at settle checks that a `qbit_remember` call followed "the last declaration"; in a task that spans messages the first call satisfies it for later runs that wrote files. (c) The fallback continuation comes after the report was written, so the `Memory` line cannot precede the save on that path | (a) Accept and say so. (b) Check against the last user message that wrote files. (c) State that on the fallback path the Memory line comes in the next message |
+| 31 | minor | D:494, 506 | Row k: "Follow-up message inside an open Tracked task, report with Rules, 12 lines, declaration 0". A report belongs to task close (D:506), so a mid-task follow-up has no report; 12 applies only to the follow-up that ends the task. The row does not say which | Add "that ends the task"; add a row for a mid-task follow-up (0 lines or the answer) |
+| 32 | minor | D:385, 388, 613-627, 415 | (a) The core tells the agent to call `qbit_remember` (wave 2) from the first build, and wave 1 has `qbit_declare` only; the cost note at D:385 names A09 and A06 but not this tool. (b) Neither `{R}/contract.md` nor `{R}/report.md` appears in section 12 or in any stage row, and no text of either exists (the build specification cannot write them, D18) | (a) One sentence in D:385. (b) List both files in the stage 1 inventory with their content in one line each (the detail test; the report block formats, the question shape and the block-names language) |
+| 33 | minor | D:26, 18, 436 | Stale or wrong: D:26 says "built on owner decisions D1-D28"; D:436 says `{R}` twice and that the filled number moves "twice for `{R}`": it appears four times (A01, R13, R19, A10), so the formula under-states by 2 x (length - 3); the measured numbers are right. The filled core uses a literal `~`: whether the model's `read` tool expands it is unverified (unsure) | Fix D:26 to D1-D29 and D:436 to four; add `~` to open point 6 or 7 |
+Counts: 0 blockers, 2 majors, 6 minors, 8 new findings. Still open from section 9: 2 partly.
+### 10.4 D29, point by point (check 2)
+| Point | D29 says | Revision 4 corrected | Verdict |
+|---|---|---|---|
+| 1 | Corrections "are searched together with the decisions, at the start of a task, for what the task is about to touch". Completes D24 | D:507: trigger is the `qbit_declare` call; its result carries the recall; corrections at every level, decisions also at Tracked and Sensitive; resume at the first declaration naming a task file; A07 core says the same (D:415) | Applied in moment and place. **Not applied** in selection: nothing says what "for what the task is about to touch" matches (finding 27). "Corrections at every level" is tagged proposed |
+| 2 | "No setting switches off 'people approve' or 'read-only unless a change was asked'"; settings for guards in code stay; replaces D15's third point | D:337, 631: `protect.*` removed; `guards.<ID>` stays; no stale mention left (grep of `protect.R` finds none) | Exact |
+| 3 | "A personal rule wins over an instruction of the host agent ... the user's rule applies" (example: cost rule against newest models) | D:416, 523, 561: wins, no question, with the exception "except its security policy" | **Narrows**, see below |
+| 4 | The earlier request is "marked `[superseded by S<n>]` and the new one is added as its own line" | D:153, 631: "confirmed by D29"; the former owner item 2 closed | Exact |
+**The security-policy exception.** D29 states no exception, and its words, "something the host agent brings by itself", include the host's security policy. The exception is not a mere restatement of 11.1 item 2: that row says qbit-ai never contests the host's security policy (qbit-ai writes no rule against it); it says nothing about a personal rule doing so. So the exception is an added limit on the owner's decision. It is tagged `proposed` in section 10 (D:523) but stated as settled in the core text (D:416), left out of the D29 row (D:50) and of the Proposed list (D:53), and not offered to the owner. In practice it only prevents a personal rule from lifting a safety policy, which D28's own reasoning supports; it is the right default and still needs the owner's yes (finding 29). It does not contradict D29 by effect for the example D29 gives (cost against newest models).
+### 10.5 What the correction introduced (check 3)
+- **Between sections 5, 6, 7 and 10:** consistent on the points the correction touched. The cut-off question is main-agent, uncounted, in sections 5 (D:318), 7 (D:414) and 9 (D:466). The R35 and memory continuation order is the same in 6 (D:366) and 10 (D:506). `qbit_remember` is the same in 7 (D:415), 10 (D:506, 510) and 12 (D:623). The A14 exemption and the guard on `subagent_run` agree in 4.2 (D:200), 6 (D:368, 376), 5 and 11.3 (D:605). The launcher numbering is the same at D:390, 535, 543. The contradictions found are findings 26 (D:126 against D:404), 30 and 33.
+- **The new on-demand files.** The core still works if `report.md` is not loaded: the block names, the caps and the totals are in A10, the question limits too; only the formats and the block-names sentence depend on it. If `contract.md` is not loaded the RN obligation stays in the core and degrades to `none` (finding 28). Nothing that D6 requires "can never be absent" (R42, R01, R02, R13, A01, A02, A07, A13) moved out. What did move out with it is the detail test (finding 26), because the test was cut from A01, not moved: it exists in no file.
+- **The fourth refusal (empty reason at Tracked or Sensitive).** Present in the table (D:207) and in the A14 row (D:376); it agrees with A01 "reason unless Routine" and with D:84 (no start line at Routine). One gap: when the declaration names a task file and the guard copies the level, nothing says the copy includes the header's reason, so a copied declaration could be refused for an empty reason (finding 30 covers the exemption; unsure, a small point).
+- **Row k of section 9.** The arithmetic is right (Tracked report 9, plus Rules 3, is 12; declaration 0). It describes only the follow-up that closes the task (finding 31), and sits between h and h' out of order, which is cosmetic.
+### 10.6 The core (check 4)
+**Measured** with the section 8.3 command (`awk '/^# qbit-ai core/{f=1} f{print} f&&/^```$/{exit}' rules-design.md | sed '$d' | wc -c -l`), all ASCII:
+| Text | Bytes | Lines | Document (D:436) |
+|---|---|---|---|
+| Unfilled template | 5,866 | 35 | 5,866, 35: equal |
+| Filled: `{R}` = `~/.qbit-ai/agent/rules` (22), `{P}` = `~/.qbit-ai/agent/AGENTS.md` (26) | 5,965 | 35 | 5,965, 35: equal |
+The difference, 99, is 4 x 19 for `{R}` plus 23 for `{P}`. Spare under 6,000: 35 on the filled text. Section 9: 5,976 unfilled, about 6,056 filled (estimate), so the correction freed about 91 bytes on the filled text by moving method to `contract.md` and `report.md` and restoring three clauses.
+**Pairs** (same method as 8.3 and 9.6: core against core, the mode paragraphs, the 19 host items, and D6).
+| | Conflicts | Tensions | Duplicates | Pairs |
+|---|---|---|---|---|
+| Section 8 | 0 | 18 | 5 | 23 |
+| Section 9 | 2 | 17 | 5 | 24 |
+| Now | 0 | 16 | 4 | 20 |
+Resolved since section 9: C1 (A13 host clause), C2 (Next), T3, T11, T14, T16, T22, D5. Still there: T4, T9, T12, T13, T18, T24, T-H1, T-H2, T-H3, T-H5, T-H6, T-H7, D1, D6, D7, D8 (16 of 24). New: T26 to T29.
+| ID | Kind | Words |
+|---|---|---|
+| T4 | tension | R25 "every check not run, failed or pending" / A10 "Not checked 2" |
+| T9 | tension | A01 "Unclear after one bounded look (you cannot say which of these apply; not merely large): Sensitive" / R02 "an ambiguity in what I asked" (less than before: the definition now separates them) |
+| T12 | tension | A01 "assumed (or nothing)" / R02 "Decide technical choices and report them. Ask me only for a real decision" |
+| T13 | tension | A01 "Before the first write after each message of mine (unless this session's declaration names a task file still open)" / R26 "Authorized work continues until done" (at Routine only) |
+| T18 | tension | A13 "report it as Set aside" / A10 "once per rule per session" |
+| T24 | tension | A01 "interface (none, existing screen, new screen)" / no definition in the core (it goes in the skill's description line, D:213) |
+| T26 new | tension | A01 "A detail of an approved requirement needs one line from me" / "behavior different from a requirement or RN: stop, contract first" (no test between them; finding 26) |
+| T27 new | tension | A01 exemption "names a task file still open" / A07 "in the qbit_declare result, corrections for what you will touch" (a follow-up that touches something new gets no recall) |
+| T28 new | tension | A07 "At task close, before the report, call qbit_remember" / A01 exemption (a task that spans messages has one close; which message closes it is not said) |
+| T29 new | tension | Four pointers (`{R}/contract.md`, `task.md`, `test.md`, `report.md`) / D6 "a rule that is loaded on demand can fail to load when it was needed" (findings 28) |
+| T-H1 | tension | R42 "comes from the harness, not from me" / host items 5, 6 |
+| T-H2 | tension | R13 "I ask for ... per-unit commits" / item 9 |
+| T-H3 | tension | R13 "I ask for a task file" / item 18 |
+| T-H5 | tension | R12 notice (outside the core) / item 12 |
+| T-H6 | tension | row "(D) Map too wide to hold" / item 13 |
+| T-H7 | tension | A07 "offer the rule in Next" / item 15 |
+| D1 | duplicate | R26 "only a real decision (R02) stops it" / R02 |
+| D6 | duplicate | A01 "task file unless Routine" / R13 "create odd/tasks/<feature>.md ... Tracked or Sensitive" |
+| D7 | duplicate | A01 "Any RN at stake makes it at least Tracked" / A01 Level "Routine: no RN at stake" |
+| D8 | duplicate | row "Scope or requirement changed ... contract" / A01 "stop, contract first" |
+"Each rule is stated once" (D:434) now says "with the few cross-references that checks 9.6 lists as duplicates": D1, D6, D7 and D8 are those cross-references; D5 is gone. The statement is now accurate.
+### 10.7 Walk-through (check 5)
+Re-marked: every step that section 9 marked GAP or OVERLAP, and every step the diff touches. The other steps keep their section 9 mark (OK). Mark: OK, GAP, OVERLAP; both modes are the same unless two marks are given (O/F).
+| Step | Section 9 | Now | Why |
+|---|---|---|---|
+| a11 | GAP | OK | Routine overflow clause restored (D:410) |
+| b16 | OVERLAP | OK | "never an invitation" removed (D:413) |
+| d2 | OVERLAP | OK | "unclear" is defined again; it concerns which items apply, not the intent (T9 stays a mild tension) |
+| e3 | OVERLAP | OK | Cut-off question is main-agent and outside the cap (D:318, 414) |
+| e8 | GAP | OK | The extension prints the stop in code (D:319) |
+| g8 | GAP | GAP | Unchanged: the voiding rule is only in 4.1 step 5 and R35 |
+| h1 | GAP | OK | The launcher numbers the personal rules (D:390, 535) |
+| h5 | OVERLAP | OK | A13: "the answer is a decision (declare it at close)" (D:416) |
+| h6 | GAP | OK | A13 searches `qbit/conflict` (D:416, 525) |
+| h7 | OVERLAP | OK | A13 and 11.1 item 11 now agree (D29) |
+| d6 | OK | **GAP** | Touched: the detail test left A01 and exists nowhere (finding 26) |
+| d4, a4, a5, b3 | OK | OK | Touched (A01 reworded, RN method moved to `contract.md`); the obligation and the criteria are in the core. a5 depends on reading `contract.md` (finding 28) |
+| d7, b15, b10 | OK | OK | Touched (question limits, report blocks); caps and the Extras guard are still in A10 |
+| e4, g7 | OK | OK | Touched; the one question and "never lower" (now copied from the header) are in D:318 and D:209 |
+| a-n2, b-n2, f-n2 | GAP | OK | `qbit_remember`, close defined, order set (D:506) |
+| b-n3 | GAP | GAP | The trigger is now the declaration result, but what the search matches is undefined (finding 27) |
+| b-n4 | GAP | OK | Workers exempt; the guard on `subagent_run` (D:200) |
+| c-n1 | GAP | OK | A run that wrote nothing gets no continuation; the tool may still be called (D:506) |
+| d-n1 | OVERLAP | OVERLAP | Unchanged: A01 "assumed" against R02 |
+| g-n1 | GAP | OK | The exemption and the copy of level and rules (D:200, 209) |
+| h-n2 | GAP | OK | A Set aside line may end a plain answer (D:411) |
+| i3 | GAP | OK | The definition goes in the skill's description line (D:213; `design-step.md` not edited, unsure) |
+| i8 | OVERLAP | OK | "No second round" (D:213) |
+| i9 | GAP | GAP | Unchanged: no tool named for the live check |
+| i11 F | GAP | OK | R15 refuses a launch without the system and skill in the brief (D:364) |
+| i12 F | OVERLAP | OK | One owner of the self-check (D:248) |
+| j3 | GAP | OK | The launcher numbers the rules |
+| j7 | GAP | GAP | Owner item 26; the core is silent until the owner chooses |
+| j8 | GAP | OK | Disagreement with a core rule is logged as an open point (D:512) |
+Totals (OK/GAP/OVERLAP), next to section 9:
+| Set (steps) | Sec 9 O | Now O | Sec 9 F | Now F |
+|---|---|---|---|---|
+| The 80 steps | 70/5/5 | 78/2/0 | 70/5/5 | 78/2/0 |
+| New steps (13) | 4/8/1 | 11/1/1 | 4/8/1 | 11/1/1 |
+| i (14) | 11/2/1 | 13/1/0 | 9/3/2 | 13/1/0 |
+| j (8) | 5/3/0 | 7/1/0 | 5/3/0 | 7/1/0 |
+| **All (115)** | **90/18/7** | **109/5/1** | **88/19/8** | **109/5/1** |
+The five GAPs and the one OVERLAP: d6 (new, finding 26), g8 (old), b-n3 (finding 27), i9 (old), j7 (owner item), d-n1 (old). The two modes no longer differ. No step got worse except d6.
+### 10.8 Arithmetic of section 9 of the design (check 6)
+| Total | Computation | Document | Result |
+|---|---|---|---|
+| Routine report | 2 + 2 + 1 + 1 + 1 | 7 | right |
+| Tracked, Sensitive report | 7 + 2, 9 + 2 | 9, 11 | right |
+| With Rules | 9 + 3, 11 + 3 | 12, 14 | right |
+| Question message | 3 x 5 | 15 | right |
+| a, a', b, b', b'' | 1 + 7; 2 + 12; 2 + 12; 2 + 14; 3 + 12 | 8, 14, 14, 16, 15 | right |
+| f, g | 2 + 14 + 1; 10 + 1 + 2 + 12 | 17, 25 | right |
+| Row k | 9 + 3, declaration 0 | 12 | right as a sum; see finding 31 |
+| Revision 3 comparison (D:497) | 5; 1 + 7 + 3; 1 + 9 + 3; 1 + 9 + 3 + 1 | 5, 11, 13, 14 | right (g 21 is 10 + 1 + 10; the +4 at g is the +3 and the one extra declaration line) |
+| Rule count | 13 + 17 + 4 + 2 | 36 | right; the new files are not rules (D:388) |
+| Core, spare | 6,000 - 5,965 | 35 | right |
+| Filled difference | 4 x 19 + 23 | 99 | right; the text says `{R}` twice (finding 33) |
+One mismatch only: the count of `{R}`.
+### 10.9 Not checked
+- No real session: pointer-following, the declaration frequency, the recall, the host-item tensions (T-H) and the bridge are untested.
+- `design-step.md`, `rules/core.md` in the probe and `extensions/` were not compared with the corrected core; `design-step.md` was not edited by the correction.
+- The reference documents (`pi.md`, `gentle-shell.md`, `claude-bridge.md`) were not reopened; whether `~` expands in the model's `read` tool and whether a `session_start` message starts a turn are not checked.
+- The unchanged parts of `rules-design.md` were not re-read, except where a changed line points at them; the older steps keep their section 9 marks.
+- The filled paths are the ones the task gave, not the launcher's real ones.

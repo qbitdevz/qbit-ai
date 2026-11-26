@@ -12,8 +12,8 @@ a real session, not the first stage of the product.
 | Area | State |
 |---|---|
 | Research | Done. `docs/reference/` (start with `assembly.md`) |
-| Owner decisions | D1 to D28 in `docs/design/decisions.md` |
-| Rules design | `docs/design/rules-design.md`, revision 3. Checked on paper twice (`rules-design-checks.md`); revision 3 itself was not re-checked by an independent reader |
+| Owner decisions | D1 to D30 in `docs/design/decisions.md` |
+| Rules design | `docs/design/rules-design.md`, revision 4 (D19 to D30 applied; 36 rules; core 6,000 bytes filled, exactly at its budget). Checked on paper by an independent reader twice (`rules-design-checks.md`, sections 9 and 10): holds on paper with reservations, no blocker. The last small edits (detail test, recall selection, D30) were made after section 10 and not re-checked |
 | Probe | Branch `feat/core-package`, 9 commits over `main` (844d193), not merged. A Pi package that injects the core (5,878 bytes), a launcher, a trial kit. 67 tests pass |
 | Trials | 26 runs in `trials/results.md`, findings 1 to 19 |
 
@@ -55,12 +55,12 @@ Design, not decided or not designed:
 
 Loose ends:
 
-9. The design names `systemPromptOptions.sections`; the probe uses `appendSystemPrompt`. `{P}` is
+9. Done in revision 4 of the rules design. Was: the design names `systemPromptOptions.sections`; the probe uses `appendSystemPrompt`. `{P}` is
    assumed to be `<home>/AGENTS.md`. The design needs correcting.
 10. D14: three changes to the BCDD skill are approved and not made.
 11. The `qbit-vault` hooks in Claude Code match Claude Code tool names and probably do not cover Pi
     sessions. Not confirmed. This is about the owner's machine, not qbit-ai.
-12. `rules-design.md` (revision 3) does not yet contain the wave order of D19, the declaration
+12. Done on 2026-11-26: revision 4 written, re-checked twice, D29 and D30 decided on the way. Was: `rules-design.md` (revision 3) does not yet contain the wave order of D19, the declaration
     guard of D20, the delegation choices of D21, or D22 to D28 and `design-step.md`. D28 reverses the precedence between layers that revision 3
     applies throughout (the qbit-ai rule now wins on a contradiction, with a notice). It needs a revision 4 before build specifications are written.
 13. Whether to merge `feat/core-package` into `main`: the owner's decision.
@@ -73,9 +73,15 @@ closed, in a stand-alone build specification per piece.
 
 One topic at a time, each closed with an entry in `decisions.md`, as agreed in its "Process"
 section. Proposed order: 5 and 6 (done, D19 and D20), 2 (done, D21), 7 and 8 (done, D22 and D23), 3 (done, D24), 4 (done, D25), 1 (done, D26). Every open point of section 3 now has a decision.
-Next: revision 4 of `rules-design.md` (loose ends 9 and 12; `design-step.md` section 11 lists what it takes from the design step),
-an independent re-check of it, then the build specifications (D18). No code
-until the owner says the picture is clear.
+Revision 4 of `rules-design.md` is written and re-checked (done, 2026-11-26).
+Next: the build specifications (D18), one stand-alone document per piece, starting with wave 1
+of D19 (the declaration and task-file guard, push and destructive confirmations, credential
+paths, the interface guard). Before that, two things the re-check left: the owner reads
+`design-step.md` (still a proposal beyond D27), and `rules-design-checks.md` section 10 lists what
+only a real session can settle (whether a model follows the pointers to on-demand files, the
+Haiku 5.5 trial of the declaration, the tensions with the host prompt). The probe's
+`rules/core.md` still carries the core of revision 3. No code until the owner says the picture is
+clear.
 
 ## 5. Practical notes
 
