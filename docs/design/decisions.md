@@ -271,7 +271,7 @@ each time (`rules-design.md`, section 4).
 ## D15. Personal rules win over text, not over protections
 
 Date: 2026-11-25. Status: decided by the owner. Part 3 (Rules). Narrows D6. **Its first point
-was replaced by D28 on 2026-11-26; the other two stand.**
+was replaced by D28 and its third by D29, both on 2026-11-26; the second stands.**
 
 - A personal rule wins over a qbit-ai text rule without a question.
 - A protection enforced in code (credential paths, destructive commands and the like) is switched
@@ -594,6 +594,28 @@ D6 and D15 as they were.
 
 Consequence: revision 4 of `rules-design.md` changes every place that says the personal layer
 wins, including the core text and section 11.
+
+## D29. Four confirmations for revision 4 of the rules design
+
+Date: 2026-11-26. Status: decided by the owner. Asked after the independent re-check of revision 4
+(`rules-design-checks.md`, section 9).
+
+- **Corrections are read at the start of a task.** D24 saved the user's corrections and named no
+  moment to read them. They are searched together with the decisions, at the start of a task,
+  for what the task is about to touch. Completes D24.
+- **No setting switches off "people approve" or "read-only unless a change was asked".** With D28
+  no personal rule wins over a qbit-ai text rule, so the setting D15 gave these two rules is
+  removed. Replaces the third point of D15. The settings for guards in code stay.
+- **A personal rule wins over an instruction of the host agent.** D28 is about qbit-ai's own
+  rules. When a user's rule contradicts something the host agent brings by itself (for example a
+  cost rule against a host's preference for its newest models), the user's rule applies.
+- **The superseded marker.** When the client changes a requirement, the earlier request is not
+  edited: it is marked `[superseded by S<n>]` and the new one is added as its own line. Closes
+  the confirmation left open on 2026-11-25.
+
+Alternatives considered and not chosen: corrections loaded at every session start with the
+preferences; corrections never read by themselves; keeping the setting of D15; the host's
+instruction winning; editing the original request.
 
 ## Process
 

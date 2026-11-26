@@ -372,3 +372,346 @@ Lines are the maxima of §9. "Today" is `methodologies.md` §11.3: it lists outp
 15. The Go memory binary (D1), installer, other hosts (§12).
 16. Pi version warning and the list of borrowed events (D4), once a build plan exists.
 17. Diagnostic of personal rules against qbit-ai rules (D6, undecided).
+
+## 9. Re-check of revision 4 (T6)
+Task T6 of `odd/tasks/rules-design.md` (S1, S5). Checked: `rules-design.md` revision 4 (D, 651 lines) against `decisions.md` D19-D28, `design-step.md`, and the method of section 8, by a reader who did not write D. Nothing else was edited. O = organic, F = full delegation. Marks as in section 2: OK (one rule decides), GAP (no rule decides, the agent would not know), OVERLAP (two rules or mechanisms claim the step and could disagree). Line references `D:<n>` are lines of `rules-design.md`. Nothing was run in a real session: every verdict is on paper. A finding I am not sure of is marked (unsure).
+### 9.1 Verdict
+1. **Revision 4 does not yet hold. It has two blockers and eight majors; the rest are minor.** Applying D19-D28 is mostly faithful (9.3); the damage is in the new mechanisms, which the writer did not re-read against each other.
+2. **Blocker 1 (finding 1):** the declaration guard A14 refuses "the first write after each user message", and says nothing about worker processes, which have no user message and no core (R45). In full delegation, built as written, every writer is blocked or the guard is silently off for them.
+3. **Blocker 2 (finding 2):** the memory save at close (D24) cannot be built from the text: no tool is named, "task close" is undefined for a plain answer or a Routine fix, and the `Memory` line of the closing report is due before the save it reports.
+4. **Walk-through, same 80 steps as section 8:** O 70 OK / 5 GAP / 5 OVERLAP (section 8: 63/11/6); F 70/5/5 (63/12/5). Four steps got worse (e3, e8, h1, h5). With the 13 steps that revision 4 adds and the two new tasks (i interface, j personal rule against R19): O 115 steps, 90/18/7; F 115 steps, 88/19/8 (9.5).
+5. **Core:** measured 5,976 bytes, 35 lines, equal to the document. The budget holds only on the unfilled template (`{R}` twice, `{P}` once); filled with real paths it likely passes 6,000 (finding 7). The cuts removed three things rules still need (finding 8). 24 pairs: 2 conflicts, 17 tensions, 5 duplicates (section 8: 0, 18, 5).
+6. **What the person reads** rose by 2 to 3 lines per writing task against revision 2 (declaration, Memory, Set aside), which the document says plainly (D:489). Its Sensitive comparison is mixed (finding 19).
+7. **Owner decisions needed (no new design needed):** whether corrections are ever read back (finding 6; S4), whether the declaration is per message or per task (finding 3), and items 26 and 27 of section 13 as the writer already asked.
+### 9.2 Findings
+Severity: blocker = a builder cannot proceed or a decided mechanism cannot work; major = the design contradicts itself, a decision or a spec, or a step fails; minor = wording, count or small gap. Evidence is in 9.3 to 9.9.
+| # | Sev | Where | Finding | Smallest change |
+|---|---|---|---|---|
+| 1 | blocker | D:197, 370, 397, 362 | A14 refuses the first write "after each user message". A writer is a separate `pi` process with no user message and no core, so it cannot know `qbit_declare` exists. Whether A14 loads in children is not said (R45 only removes the core). A14 on writers = deadlock; A14 off for writers is unstated | One sentence: "A14 guards the main session only; a child carries the R45 marker and A14 does not load. A15, A12, R44 still apply to it" |
+| 2 | blocker | D:407, 409, 463, 498, 594 | D24 close step. (a) No tool or schema for the memory declaration (`qbit_declare` is the only one named). (b) The continuation at `agent_before_settle` comes after the model wrote its closing report, but the `Memory` line is a block the model writes inside that report (A10) and D24 says the harness names the items. (c) "Task close" is not defined for a plain answer, a Routine fix, or a resumed session; every run settles | Name the tool and its fields. Say the harness prints the `Memory` line after saving, and remove `Memory 1` from the model-written blocks of A10 (and from the 7/9/11 totals). Define close as: a run that wrote files, or any run in which the owner stated a preference or correction (the model flags it); otherwise no continuation |
+| 3 | major | D:197, 370, 397, 460, 476 | D20 says the first write "of a task". Revision 4 requires a declaration after each user message and cites D20 for it. Not in the Proposed list (D:50). Each "yes", "continue" or one-line approval costs 1 to 3 lines and a blocked write. The harness cannot tell task boundaries, which is the only likely reason, and the document does not state it | Tag it `proposed` in D:50 and D:197 and state why. Cheaper option for the owner (9.8 d): a declaration is required only when none exists for the current task file, or when the level, the rules at stake or the interface changes |
+| 4 | major | D:410, 388, 545, 515 | A13 core: "A host built-in instruction yields to the core, except its security policy; a personal rule against one wins". The first clause is the blanket override the parent rejected (log L7) and that D:388 says is not there. The second clause, read literally, lets a personal rule beat the host's security policy, which D:545 calls fixed. Only the personal-versus-host half is tagged (item 27); the core-versus-host half is not. Present since revision 3, missed in section 8 | Delete "A host built-in instruction yields to the core, except its security policy;". Write: "A personal rule against a host built-in instruction wins, except against its security policy." About 40 bytes saved |
+| 5 | major | D:313 | Main session at the provider's quota: "Stop. One question". The model that is out of quota cannot ask. With the chain gone (D21) nothing else decides. Step e8 was OK in section 8 | The extension prints the stop and the three options itself (code, no model call), or say "stop; the owner restarts and the task file resumes" |
+| 6 | major | D:497-503, 506 | Corrections are saved (D24) but no harness moment reads them. The agent meets a saved correction only when the owner corrects the same thing again and the agent searches the key (D:502), then at the second `Seen` the offer in Next. The first repeat of a mistake has no warning. Does not meet S4 ("aprender en base a los errores") for errors; decisions are read. D24 itself lists no read moment for corrections, so the design is faithful and the hole is D24's. Also the model, not the harness, searches the key (D:502), against "the harness decides the moments" | Owner decision. Smallest: treat corrections like preferences in the session-start list (same cap, newest first, 2 lines each), tagged `proposed` until the owner agrees |
+| 7 | major | D:388, 430, 618 | The 5,976 bytes are measured with `{R}` (twice, R13 and R19) and `{P}` (once, A05) unfilled. Filled with absolute paths (for example 29 and 33 characters) the text grows by about 80 bytes, to about 6,056, over the 6,000 budget that the byte test (D:618) will enforce (unsure: depends on the paths) | Define the budget on the filled text and measure it that way, or use fixed short relative tokens (`rules/task.md`) so size does not depend on the machine |
+| 8 | major | D:407, 398-399, 409, 516 | The cuts to fit removed text a rule needs: (1) "Routine has none: work that overflows was Tracked" (step a11 GAP; open point 18 admits it); (2) "(you cannot say which of these apply; not merely large)" is now "(not merely large)" (d2 OVERLAP); (3) "search qbit/conflict ... before the first write", so D:516 "next time recall it and do not ask" has no loaded rule and the answer is read only at Tracked or Sensitive (h6 GAP) | Restore (1) and (2), about 100 bytes. Pay by cutting the "Question message" line (175 bytes) or the block-names sentence (64 bytes); say in A07 that a Routine task also searches qbit/conflict by key when two rules disagree |
+| 9 | major | D:306, 242, 207 | The interface task in full delegation: a writer receives "the task, the Spec line, edit surfaces, role body". Nothing makes it read `design/system.md` or the chosen direction. A15 only proves the file exists. The self-check is assigned to "the writer or the main agent" (D:242), which is two owners | In an interface task the Spec line also names `design/system.md` and the chosen direction file; the self-check belongs to one of them, not both |
+| 10 | major | D:499, 590, 594 | "At the start of a Tracked task" decisions are searched, but the level is known only after `qbit_declare`, and a resumed session has no declaration. No hook is named for either. Preferences "at every session start as a message": whether `pi.sendMessage` at `session_start` starts a model turn is not stated | Trigger = the harness reading the declaration with level Tracked or Sensitive, result returned in the tool result. Resume = the first declaration that names an existing task file. State that the session-start message is queued, not a turn |
+| 11 | minor | D:397, 421, 202 | `Interface: none, existing screen, new screen` has no definition in the core. The definitions are in D:207 and `design-step.md` section 2; the skill is loaded after the declaration. The skill description lists when to use it, not what "new screen" is (i3 GAP) | Put "new screen = a view reached as its own place" into the skill's description line, which is always listed |
+| 12 | minor | D:312, 408 | A worker cut-off question "counts in the message caps" (2 messages per feature, then "record what stays open"). A third question is needed and nothing says how a stopped worker proceeds (e3) | Exempt a cut-off question from the cap |
+| 13 | minor | D:360, 498, 594 | R35 and the memory close both use the single continuation at `agent_before_settle`, and the memory one repeats "until the declaration exists" | Say: memory first, then the R35 notice in the same continuation; or two continuations, each once |
+| 14 | minor | D:405, 407, 464, 524 | `Set aside` is a block of the closing report. A plain answer has no report (D:405), so a personal rule met during Q and A is dropped silently, against D28 "Nothing is dropped silently". "Once per session per rule" is tagged proposed but also hides the second occurrence | One line may end an answer when a set-aside happened; keep once per session per rule |
+| 15 | minor | D:384, 410, 526, 464 | Naming: personal rules are `R47`, `R49` (D:384) and "numbered P1, P2 by their author" (D:526). An imported `AGENTS.md` has no numbers (D23: the user picks parts), so `Set aside: P<n>` cannot be written for most rules (h1, j3) | The launcher numbers them when it writes the home file, or name by first words as for host rules |
+| 16 | minor | D:410, 498 | A13 says "record the answer in qbit/conflict" at once; D24 says everything is declared at close and saved by the harness (h5 OVERLAP) | A13: "the answer is a decision (declare it at close)" |
+| 17 | minor | D:407 | Next: "never an invitation; nothing left: one offer, the A07 rule, else Recorrido". The offers are invitations | "Next 1: what remains; if nothing remains, one offer: the A07 rule, else Recorrido" |
+| 18 | minor | D:377-379 | Wave order: A09 (notice marking) is wave 3, but A03, A04, A14 (wave 1) and R08 (wave 2) emit notices, and R42 in the core already says "[qbit-ai harness notice". `qbit_ask` (A06) is wave 3 while the core and three rows name it | Move A09 to wave 1 (it is one prefix string); or say text covers it until wave 3 |
+| 19 | minor | D:489, 479, 484 | "Sensitive is 14 lines at most (12 in revision 3)" compares a report-only number with older totals that included the start line. With the declaration, Sensitive with rules is 16 (b') and the migration 17 (f). Section 8.6 had 14 and 15 | Write "Sensitive 16 with rules" and compare like with like (declaration + report) |
+| 20 | minor | D:81, 108, 197-203 | D:81 says the harness renders "one start line" from every declaration; D:108 and D:197 say none at Routine. Also nothing refuses an empty `reason` at Tracked or Sensitive, so the start line can end with nothing | Fix D:81. Add a fourth refusal: empty reason at Tracked or Sensitive |
+| 21 | minor | D:410, 514, 504 | (a) A direct instruction of the owner in the message ("skip the test this time") against a core rule: D28 covers personal rules only; no rule decides (j7). (b) D28: a wrong core rule "is corrected in qbit-ai itself"; the only path is "Harden: a note for the maintainer" (j8) | (a) Owner decision: follow the core and say so, or follow the instruction. (b) One line: an owner's disagreement with a core rule is logged as an open point in the rules task |
+| 22 | minor | D:207, design-step 4 and 6 | A project with no system and a new screen: the system step already makes directions applied to one real screen (design-step 4, step 5), and a new screen then makes two directions. Whether the first replaces the second is not said (i8) | "When the system is chosen in the same task, its direction files are the directions for the screen; no second round" |
+| 23 | minor | D:503, 527, 627 | D23 "qbit-ai does not rewrite" the home `AGENTS.md`; the promotion offer writes to it on the owner's yes (a user act, so acceptable, unsure). Item 26 removes `protect.R01/R42` although `decisions.md` says D15's third point "stands"; the writer asked the owner, correctly | Keep items 26 and 27 as the owner's questions; say in D:503 that the write is on the owner's yes |
+| 24 | minor | D:331, 382, 8, 90-91, 202 | Counts: 36 rules is arithmetically right (13 + 17 + 4 + 2), but A15's text lives in the skill `interface-design` and the `design-system.md` template, which are on-demand files not among the "on-demand (4)". Also an existing-screen change at Routine is allowed (only `new screen` is refused) while Tracked is "adds behavior a person can see" | List the skill and template as on-demand parts of A15, or accept "4 rules, 6 files"; one sentence on existing-screen level |
+| 25 | minor | D:100, 397, 399 | On a second message in a Tracked task the declaration is made again with a free `level`; "never lower" has no check (g-n1). The model may declare Routine for a follow-up inside a Tracked task and then skip the start line, verdict and report blocks | The guard copies the level and rules at stake from the task file header when one is named; the model may only raise |
+Counts: 2 blockers, 8 majors, 15 minors, 25 findings.
+### 9.3 Fidelity to D19-D28 (check 1)
+"Exact" = applied as the decision says. Additions without a `proposed` tag are listed after the table.
+| D | The decision says | Revision 4 | Line |
+|---|---|---|---|
+| D19 | "Wave 1: the task-file guard before the first write (R13, A03, A04); confirmation on push and destructive actions (R44); blocking credential paths (A12)". Wave 2 R08, R09, R12, R15, R45, A08. Wave 3 R21, R35, A06, A09. "A11 ... already met" | Exact for the three waves and A11. **Extends:** A14 and A15 in wave 1 (A15 is D27; A14 is in no decision); R44 carries commit authority and data checks in wave 1 beyond "confirmation on push and destructive actions"; memory hooks in wave 2 (tagged proposed) | 377-380, 361 |
+| D20 | "Before the first write of a task, the model declares in one line what it understood and what it assumed"; "the harness blocks that first write until the declaration exists, and shows it"; "does not judge"; "R02 stays in the core"; trial of task d on Haiku 5.5 | Block, show, no judging, R02 and the trial are exact. **Extends** without a tag: "after each user message" (finding 3); fields level, rules, task file, reason (reason tagged); three mechanical refusals (covered by D:50 "mechanical refusals") | 197-205, 395, 646 |
+| D21 | Organic default, launcher option; model per role (strong main and verifier, medium writer, small explorer); caps on turns and silent minutes; at most 2 workers; "stops and reports; nothing retries or continues it automatically; the owner decides"; own runner, five operations; worker receives task, Spec, surfaces, role body; fixed report; cut-off continued in the same session after the owner decides | Exact. Reviewer strong and main-session no-chain are tagged proposed. **Weakens:** "initial numbers are estimates to adjust": revision 4 chooses none, so the runner has no value to start from (9.9). **Contradicts** in effect: the cut-off question counts in the 2-message cap (finding 12). "Worker with no session path: restart" is carried from revision 3, untagged | 269, 297-316 |
+| D22 | Global skills listed as they are; optional allow-list; Pi's filtering "not verified; the build specification must verify it first"; hooks outside qbit-ai | Exact, including `unverified` and open point 24 | 536, 650 |
+| D23 | Installer shows rule files, the user chooses parts; then "qbit-ai does not rewrite it"; accepted drift risk | Applied through the launcher (D25). The contradiction notice at import is tagged proposed. **Tension:** promotion writes to the file (finding 23) | 534, 503 |
+| D24 | Three types; "at most two items"; saved "without asking for approval", named "in one line of the closing report"; preferences "at every session start, as a short list with a size cap"; decisions "searched across projects at the start of a tracked task"; one entry per topic; the known limit | Exact in text. **Extends** (tagged in the right column): scope `personal`, "tracked task" as Tracked or Sensitive, a failed check also a correction, the mechanism at `agent_before_settle`. **Not buildable** as written (finding 2). Corrections have no read moment in D24 or in D (finding 6) | 497-508 |
+| D25 | First run creates the home, imports the personal layer, says when Pi is untested; no bundled tools | Exact | 534, 616 |
+| D26 | Conditional step in stage 2; `design/system.md` once; directions only for new screens; Playwright, no canvas; own skill; blocks; libraries checked live | Exact. The extension list of the guard and the fixed sections are tagged proposed | 207, 242, 371 |
+| D27 | Real fonts and libraries named in the system; three directions when choosing the system, two for a new screen; guard in wave 1; "one line by the owner" lets the guard pass | Exact | 207, 377 |
+| D28 | "The qbit-ai rule applies and the personal rule does not"; "tells the user which personal rule was set aside and which qbit-ai rule it met. Nothing is dropped silently"; "No personal override of a text rule"; code protections only by a named setting | Precedence, no override and code settings are exact. **Weakens** the notice: only inside a closing report and once per session per rule (tagged proposed; finding 14). **Extends:** personal wins against a host built-in (tagged, item 27); core wins against a host built-in (untagged, finding 4); `protect.*` removed (tagged, item 26, against D15's third point that "stands") | 6, 48, 410, 514-517, 627-628 |
+Additions not tagged `proposed`: (1) the per-message declaration; (2) A14 in wave 1; (3) R44's extra duties in wave 1; (4) the core clause "A host built-in instruction yields to the core, except its security policy"; (5) restart of a worker with no session path. Each is in finding 3, 4 or 12, or is a carry-over from revision 3.
+### 9.4 Internal contradictions (check 2)
+| Subject | One place says | Another says | Effect |
+|---|---|---|---|
+| Who wins | D:388: "There is no opening line that claims to override built-in instructions"; 11.1 fits rules inside each item | D:410 A13 (core): "A host built-in instruction yields to the core" | Finding 4 |
+| Who wins | D:545 item 2 security policy "Fixed, never contested" | D:410 "a personal rule against one wins" | A personal rule can beat the security policy by the letter |
+| Who wins (observation, unsure) | The owner's own file says UI work "runs through `gentle-design`" and artboards use system fonts | qbit-ai: skill `interface-design`, real fonts (D27) | By D28 the owner's rule is set aside at the first interface task. Correct by the decision, but the owner should expect the first `Set aside` line there |
+| Declaration contents | D:81: the harness renders "one start line" from the declaration | D:108, 197: none at Routine | Wording (finding 20) |
+| Declaration contents | D:197 "reason ... which the start line needs" | A01 core "level (and reason unless Routine)" | Consistent. Nothing refuses an empty reason |
+| Declaration frequency | D20: first write "of a task" | D:197, 370, 397: after each user message | Finding 3 |
+| Memory read | D:499: "The harness decides the moments, not the model" | D:502 and 506: the model searches the key before saving; "a correction is read when saving the next one" | The only read of a correction is model-initiated |
+| Memory save | D:498: continuation at settle, until the declaration exists | D:407, 463: `Memory` is a block of the report; D24: the harness names them | Order (finding 2) |
+| Cut-off | D:303: "the owner decides" | D:312 counts the question in the 2-message cap; D:408 "then record what stays open" | Finding 12 |
+| Cut-off | D:313: main session stops with "one question" | A quota-stopped model | Finding 5 |
+| Rule count | 36 at D:12, 331, 606 | On-demand "(4)" at D:382; the skill and template are on-demand | Consistent as a number; finding 24 |
+| Waves | D:377-379 | Notices and `qbit_ask` used before wave 3 | Finding 18 |
+| Report blocks | D:407 Next "never an invitation" | Same line: "one offer" | Finding 17 |
+| Report blocks | D:405 "Answer: no report" | D:407, 464 Set aside lives in the report | Finding 14 |
+| Report blocks | D:489 "Sensitive is 14" | D:479, 484: 16 and 17 | Finding 19 |
+| Naming | D:384 R47, R49 | D:526 P1, P2 | Finding 15 |
+| Level | D:91 Tracked "adds behavior a person can see" | D:202 refuses only `new screen` at Routine | An existing-screen change may be Routine or Tracked (finding 24) |
+No contradiction found for: the rule count (13 + 17 + 4 + 2), the totals of the report blocks, the three waves against D19, the cut-off of a worker (D:303, 312, 314, 316, A05 row) apart from finding 12.
+### 9.5 Walk-through (check 3)
+Same eight tasks and the same step ids as section 2, re-marked for revision 4. Steps that revision 4 adds (declaration, memory, set aside) are listed apart so the 80 stay comparable. Rule IDs as in D. `=` in F means the same mark.
+#### a. Small bug fix, test nearby (Routine)
+| # | Situation | Rule(s) | O | F |
+|---|---|---|---|---|
+| a1 | Owner asks "fix X" | R01 | OK | = |
+| a2 | Reproduce first | A05 row "the R19 test", R19 | OK | = |
+| a3 | Understand the code | R08, A05; F: read to answer and instruct | OK | OK |
+| a4 | Set the level | A01 criteria, declaration | OK | = |
+| a5 | Touch an RN? | A01 "if a contract exists ... bug fixes too" | OK | = |
+| a6 | Which exemption | R13 only at Tracked or Sensitive; Routine records none | OK | = |
+| a7 | Failing test | R19, R21 | OK | = |
+| a8 | Fix | inline; F: Routine writer, 2,000 bytes | OK | OK |
+| a9 | Verify | R25, 4.5 | OK | = |
+| a10 | Commit | R44, 4.4.3 (not at Routine unless asked) | OK | = |
+| a11 | Close | A10: overflow "goes to the task file"; Routine has none, the clause was cut | GAP | = |
+Count: O 10/1/0, F 10/1/0.
+#### b. Feature that implements an RN of an approved contract (Tracked)
+| # | Situation | Rule(s) | O | F |
+|---|---|---|---|---|
+| b1 | Owner asks to build REQ-n | R01 | OK | = |
+| b2 | REQ approved? | A01, A04 reads rows | OK | = |
+| b3 | Level | A01: RN at stake makes it Tracked | OK | = |
+| b4 | Task file | R13, R14, A03; F: odd path guard | OK | OK |
+| b5 | Tell the owner the level | start line rendered by the harness | OK | = |
+| b6 | Branch | R13, R44 | OK | = |
+| b7 | Test per S# and RN | R19 | OK | = |
+| b8 | Build | organic paragraph, R09, R12 notice | OK | OK |
+| b9 | Writer report, extras | D:306 fixed shape | OK | OK |
+| b10 | Extra near "A confirmar" | A10 Extras (core) | OK | = |
+| b11 | Independent verifier | A02, R32 | OK | = |
+| b12 | Reviewer | Tracked: only if asked | OK | = |
+| b13 | Fix blockers | R32 one batch | OK | = |
+| b14 | Unit commits | R13, R44 | OK | = |
+| b15 | Closing report | A10, 12 lines | OK | = |
+| b16 | Next | A10 "never an invitation" and "one offer" | OVERLAP | = |
+| b17 | Close task file | R14 | OK | = |
+Count: O 16/0/1, F 16/0/1.
+#### c. Question about the code
+| # | Situation | Rule(s) | O | F |
+|---|---|---|---|---|
+| c1 | No change asked | R01 | OK | = |
+| c2 | Real question or hidden request | R02 | OK | = |
+| c3 | Find the answer | R08 notice, row points to it; F within the R08 count | OK | OK |
+| c4 | Level | no write, no declaration (A01) | OK | = |
+| c5 | Recall | harness sends preferences at start; decisions not for a question | OK | = |
+| c6 | Shape | A10 "the answer, no report" | OK | = |
+Count: O 6/0/0, F 6/0/0.
+#### d. Ambiguous request ("improve the reports")
+| # | Situation | Rule(s) | O | F |
+|---|---|---|---|---|
+| d1 | Stay read-only | R01, R02 | OK | = |
+| d2 | Ask, or go on as Sensitive | R02 against A01 "unclear: Sensitive"; the definition was cut | OVERLAP | = |
+| d3 | Look before asking | R08 | OK | = |
+| d4 | Feature, fix or change | A01 "Feature: behavior no approved requirement states" | OK | = |
+| d5 | Ask | R02, A06, A10 | OK | = |
+| d6 | Detail or new requirement | A01 detail test | OK | = |
+| d7 | Third question block | A10 "2 messages, then record what stays open" | OK | = |
+Count: O 6/0/1, F 6/0/1.
+#### e. Long task, worker cut off by quota
+| # | Situation | Rule(s) | O | F |
+|---|---|---|---|---|
+| e1 | Task file | R13 | OK | OK |
+| e2 | Launch writers | R09, R15, at most 2 | OK | = |
+| e3 | Worker at a cap or quota | D21 and A05 row: one question; the question "counts in the message caps" (A10: 2 messages) | OVERLAP | = |
+| e4 | Which model or none | D:312 one question: continue, switch, stop | OK | = |
+| e5 | No session path, half-written files | D:314, 316, Log line | OK | = |
+| e6 | Continue | A08 | OK | = |
+| e7 | Fresh launch of same unit | A08 rejects | OK | = |
+| e8 | Main session at quota | D:313 "Stop. One question": a model with no quota cannot ask | GAP | = |
+| e9 | Check the result | R25, R32 | OK | = |
+Count: O 7/1/1, F 7/1/1.
+#### f. Risky change: migration that rewrites stored records (Sensitive)
+| # | Situation | Rule(s) | O | F |
+|---|---|---|---|---|
+| f1 | Owner asks | R01 | OK | = |
+| f2 | Level | A01 stored data; floor notice | OK | = |
+| f3 | Requirement or exemption | A04, R13 | OK | = |
+| f4 | Task file | R13 | OK | OK |
+| f5 | Backup, dry run, rollback | A01 pointer to `Data change`, 4.4.6, R44 | OK | = |
+| f6 | Tests on fixtures | R19 | OK | = |
+| f7 | Run on real data | 4.4.6, R44 confirm | OK | = |
+| f8 | Verifier | A02 (Sensitive probes) | OK | = |
+| f9 | Reviewer | R35, 4.6 | OK | = |
+| f10 | Blockers | R32 | OK | = |
+| f11 | Commit | R13, R44 | OK | = |
+| f12 | Report | A10, 11 + 3 | OK | = |
+| f13 | Deploy | A05 row, personal rule | OK | = |
+Count: O 13/0/0, F 13/0/0.
+#### g. Client changes a rule in the middle of feature b
+| # | Situation | Rule(s) | O | F |
+|---|---|---|---|---|
+| g1 | Owner relays | R42, A05 row | OK | = |
+| g2 | Writers running | A05 row, 4.1 step 1 | OK | = |
+| g3 | Update contract | R48, degraded path | OK | = |
+| g4 | Log entry | R14 L2 | OK | OK |
+| g5 | Superseded marker | 4.1 step 4 (open point 2) | OK | = |
+| g6 | New failing test | R19 | OK | = |
+| g7 | Level | A01 "never lower" | OK | = |
+| g8 | Earlier checks void | only in 4.1 step 5 and R35 (reviewer); no loaded text tells the main agent or the verifier to discount an older L3 | GAP | = |
+Count: O 7/1/0, F 7/1/0.
+#### h. Two rules disagree (personal against core)
+| # | Situation | Rule(s) | O | F |
+|---|---|---|---|---|
+| h1 | Name both | A13: `P<n>`; imported rules have no numbers | GAP | = |
+| h2 | Personal against core text | A13 and D28: set aside, no question | OK | = |
+| h3 | Personal against a code guard | D:517 guard stays | OK | = |
+| h4 | Ask, same layer | A13, A06 | OK | = |
+| h5 | Record the answer | A13 "record" now; A07 "declare at close" | OVERLAP | = |
+| h6 | Recall next time | D:516 only; the core search was cut; decisions read only at Tracked or Sensitive | GAP | = |
+| h7 | Core against host built-in | A13 core "yields to the core" against D:388 and 11.1 | OVERLAP | = |
+| h8 | Two core rules | A13 | OK | = |
+| h9 | Personal rule against R42 or R01 | D28: set aside | OK | = |
+Count: O 5/2/2, F 5/2/2.
+#### Steps that revision 4 adds (listed apart)
+| # | Situation | Rule(s) | O | F |
+|---|---|---|---|---|
+| a-n1 | Declare at Routine, 1 line | A01, A14 | OK | = |
+| a-n2 | Memory at close of a fix | A07, A10 `Memory`; no tool, order (finding 2) | GAP | = |
+| b-n1 | Declare at Tracked, 2 lines | A01, A14 | OK | = |
+| b-n2 | Memory at close, a decision | as a-n2 | GAP | = |
+| b-n3 | Decisions search at start | trigger undefined (finding 10) | GAP | = |
+| b-n4 | A writer's first write | A14 on a child? (finding 1) | GAP | = |
+| c-n1 | Memory after a plain answer | "task close" undefined | GAP | = |
+| d-n1 | Declare "assumed" or ask | A01 "assumed" against R02 "ask only a real decision" | OVERLAP | = |
+| f-n1 | Declare at Sensitive | A01, A14 | OK | = |
+| f-n2 | Memory, backup decision | as a-n2 | GAP | = |
+| g-n1 | Declare again on the next message | free `level`; "never lower" unchecked (finding 25) | GAP | = |
+| h-n1 | Contradiction list at import | D:521, A09 notice | OK | = |
+| h-n2 | Set aside during a plain answer | no report to carry it (finding 14) | GAP | = |
+Count (13 steps): O 4/8/1, F 4/8/1.
+#### i. Interface task: a new screen in a project with no `design/system.md` (new)
+| # | Situation | Rule(s) | O | F |
+|---|---|---|---|---|
+| i1 | Owner asks for the screen | R01 | OK | = |
+| i2 | Approved requirement | A01, A04 | OK | = |
+| i3 | Declare `Interface: new screen` | A01 lists it, defines nothing (finding 11) | GAP | = |
+| i4 | Level | A14 refuses Routine; A01 "adds behavior I can see" | OK | = |
+| i5 | Task file with `Interface:` | R13, R14 | OK | = |
+| i6 | First interface write | A15 refuses without the system; the A05 row says it first | OK | = |
+| i7 | Write the system (no interface yet) | skill "No system yet", owner picks | OK | = |
+| i8 | Directions for the screen right after | the system directions already apply the system to one real screen; two more for the screen? (finding 22) | OVERLAP | = |
+| i9 | Libraries checked live | skill rule; no tool named, Playwright `unverified` | GAP | = |
+| i10 | Owner picks | question, one choice | OK | = |
+| i11 | Build against it | O: the main agent reads the system. F: the writer gets no system or skill (finding 9) | OK | GAP |
+| i12 | Self-check | D:242 "the writer or the main agent" | OK | OVERLAP |
+| i13 | Screenshots 1440 and 390 | skill; unavailable Playwright is reported | OK | = |
+| i14 | Closing report | A10, Not checked | OK | = |
+Count (14 steps): O 11/2/1, F 9/3/2.
+#### j. A personal rule contradicts R19 (new), for example "no tests unless I ask"
+| # | Situation | Rule(s) | O | F |
+|---|---|---|---|---|
+| j1 | Found at import or hash change | D:521, A09 notice, 5 lines | OK | = |
+| j2 | In a task: is it a contradiction? R19 applies only when a runnable test exists | A13 and R19 text | OK | = |
+| j3 | Name the personal rule | `P<n>`, unnumbered (finding 15) | GAP | = |
+| j4 | Apply R19, no question | A13, D28 | OK | = |
+| j5 | Failing test first | R19 | OK | = |
+| j6 | Say it was set aside | `Set aside: P3 (meets R19)` in the report | OK | = |
+| j7 | The owner says in the message "skip the test this time" | D28 covers personal rules only (finding 21) | GAP | = |
+| j8 | The owner thinks R19 is wrong here | D28: "corrected in qbit-ai itself": no route (finding 21) | GAP | = |
+Count (8 steps): O 5/3/0, F 5/3/0.
+#### Totals, next to section 8
+Each cell is OK/GAP/OVERLAP.
+| Task (steps) | Sec 2 O | Sec 8 O | Rev 4 O | Sec 2 F | Sec 8 F | Rev 4 F |
+|---|---|---|---|---|---|---|
+| a (11) | 8/2/1 | 8/2/1 | 10/1/0 | 7/2/2 | 8/2/1 | 10/1/0 |
+| b (17) | 12/3/2 | 14/1/2 | 16/0/1 | 11/4/2 | 14/2/1 | 16/0/1 |
+| c (6) | 3/2/1 | 4/1/1 | 6/0/0 | 3/2/1 | 4/1/1 | 6/0/0 |
+| d (7) | 3/3/1 | 4/2/1 | 6/0/1 | 3/3/1 | 4/2/1 | 6/0/1 |
+| e (9) | 6/2/1 | 8/1/0 | 7/1/1 | 5/3/1 | 8/1/0 | 7/1/1 |
+| f (13) | 11/1/1 | 12/1/0 | 13/0/0 | 10/2/1 | 12/1/0 | 13/0/0 |
+| g (8) | 4/2/2 | 7/0/1 | 7/1/0 | 3/3/2 | 7/0/1 | 7/1/0 |
+| h (9) | 4/3/2 | 6/3/0 | 5/2/2 | 4/3/2 | 6/3/0 | 5/2/2 |
+| **The 80 steps** | **51/18/11** | **63/11/6** | **70/5/5** | **46/22/12** | **63/12/5** | **70/5/5** |
+| New steps (13) | | | 4/8/1 | | | 4/8/1 |
+| i (14) | | | 11/2/1 | | | 9/3/2 |
+| j (8) | | | 5/3/0 | | | 5/3/0 |
+| **All (115)** | | | **90/18/7** | | | **88/19/8** |
+Of the 17 steps not OK in section 8 (O), 11 are now OK (a2, a6, b8, b10, c3, c5, d4, d6, e5, f8, h9) and 6 are not (a11, b16, d2, g8, h6, h7). Four steps were OK in section 8 and are now not OK: e3 and e8 (the chain was removed by D21 and nothing replaced its last step), h1 (naming) and h5 (A13 and A07 both record). The two modes differ only in b-n4 (same mark) and in i11 and i12.
+### 9.6 The core text (check 4)
+**Measured** with the section 8.3 command: `awk '/^# qbit-ai core/{f=1} f{print} f&&/^```$/{exit}' rules-design.md | sed '$d' | wc -c -l`: **5,976 bytes, 35 lines**, all ASCII (`wc -m` gives the same), no carriage returns. The Measurement paragraph (D:430) says 5,976 and 35: **equal**. Its other figures hold: A01 1,373, A10 1,113, the A05 table 908 (14 lines), A13 409, A07 500; revision 3 was 5,878 bytes and 36 lines (re-measured from commit 404c0a6), A01 1,313, A07 441; mode paragraphs 115 and 243 bytes. Spare 24. 65% of gentle's 9,159 is right.
+**The measure is of the template.** `{R}` appears twice, `{P}` once; the launcher fills them (D:388). Each filled path costs its length minus 3. At about 29 and 33 characters the core is about 6,056 bytes (finding 7).
+**Pairs** (core sentence against core sentence, against the two mode paragraphs, and against the 19 host items, as in 8.3). 24 pairs.
+| | Conflicts | Tensions | Duplicates | Pairs |
+|---|---|---|---|---|
+| Section 8 | 0 | 18 | 5 | 23 |
+| Now | 2 | 17 | 5 | 24 |
+Conflicts:
+| ID | Words |
+|---|---|
+| C1 | A13 "A host built-in instruction yields to the core, except its security policy; a personal rule against one wins" (a personal rule against the security policy "wins"; also against D:388 and host item 2 "Fixed") |
+| C2 | A10 Next "what remains, never an invitation; nothing left: one offer, the A07 rule, else Recorrido" (was T5) |
+Tensions (T3, T4, T9, T11 and T-H1 to T-H3, T-H5 to T-H7 persist from 8.3):
+| ID | Words |
+|---|---|
+| T3 | A10 "overflow goes to the task file with a pointer" / R13 task file only "when work is Tracked or Sensitive" |
+| T4 | R25 "every check not run, failed or pending" / A10 "Not checked 2" |
+| T9 | A01 "Unclear after one bounded look (not merely large): Sensitive" / R02 "an ambiguity in what I asked" |
+| T11 | A07 "At task close declare what to remember" / A13 "record the answer in qbit/conflict" |
+| T12 new | A01 declaration "assumed (or nothing)" / R02 "Decide technical choices and report them. Ask me only for a real decision" |
+| T13 new | A01 "Before the first write after each message of mine" / R26 "Authorized work continues until done" |
+| T14 new | A01 Tracked "adds behavior I can see" / A01 interface "existing screen" (D:202 refuses only `new screen` at Routine) |
+| T16 new | A10 "Memory 1 (if any: items saved, with type)" / A07 "At task close declare" (the line precedes the save) |
+| T18 new | A13 "report it as Set aside" / A10 "once per rule per session" |
+| T22 new | A05 row "Worker cut off or at a cap: ask me" / A10 "at most 2 messages per feature" |
+| T24 new | A01 "interface (none, existing screen, new screen)" / no definition in the core |
+| T-H1 | R42 "comes from the harness, not from me" / host items 5, 6 |
+| T-H2 | R13 "I ask for ... per-unit commits" / item 9 |
+| T-H3 | R13 "I ask for a task file" / item 18 |
+| T-H5 | R12 notice (outside the core) / item 12 |
+| T-H6 | row "(D) Map too wide to hold" / item 13 |
+| T-H7 | A07 "offer the rule in Next" / item 15 |
+Duplicates:
+| ID | Words |
+|---|---|
+| D1 | R26 "only a real decision (R02) stops it" / R02 |
+| D5 | row "Resuming: task file (the harness sends memory)" / A07 "the harness sends it to you" |
+| D6 new | A01 "task file unless Routine" / R13 "create odd/tasks/<feature>.md ... Tracked or Sensitive" |
+| D7 new | A01 "Any RN at stake makes it at least Tracked" / A01 Level "Routine: no RN at stake" |
+| D8 new | row "Scope or requirement changed ... contract" / A01 "Behavior different from a requirement or RN: contract first" |
+Resolved since 8.3: T1, T2, T6, T7, T8, T10, T-H4, D2, D3, D4. Of the 24 pairs, 13 persist (T5 now as C2) and 11 are new. The claim "No rule is stated twice" (D:428) is still not true (D1, D5 to D8).
+**Do the cuts remove something a rule needs? Yes, three** (diff of the two cores): (1) "Routine has none: work that overflows was Tracked" (a11, T3; open point 18 says so); (2) "you cannot say which of these apply", the definition of "unclear" (d2, T9); (3) "Before the first write and when resuming, search qbit/conflict and qbit/learn for the rules at hand" (h6; only preferences and, at Tracked or Sensitive, decisions are sent now). "Fix: restores stated behavior" also went, so a bug fix is less clearly not a "Feature" (d4 still OK, close). Fine to cut: the opening "Rule IDs exist", the Memory recall line, "Neither case: no verifier", the backup wording (a pointer now), the start-line shape (rendered). The first three cost about 100 bytes; the "Question message" line (175 bytes) or the block-names sentence (64) can pay.
+### 9.7 Arithmetic of section 9 (check 5)
+Block maxima (A10, D:407): Result 2, Not checked 2, Rules 3, Extras 2, Review 2, Memory 1, Set aside 1, Next 1.
+| Total | Computation | Document | Result |
+|---|---|---|---|
+| Routine report | 2 + 2 + 1 + 1 + 1 | 7 | right |
+| Tracked report | 7 + 2 | 9 | right |
+| Sensitive report | 9 + 2 | 11 | right |
+| Tracked, Sensitive with Rules | 9 + 3, 11 + 3 | 12, 14 | right |
+| Question message | 3 x 5 | 15 | right |
+| a Routine fix | 1 + 7 | 8 | right |
+| a', b | 2 + 12 | 14 | right |
+| b' | 2 + 14 | 16 | right |
+| b'' | 3 + 12 | 15 | right |
+| f | 2 + 14 + 1 | 17 | right |
+| g | 10 + 1 + 2 + 12 | 25 | right |
+| d, e, h, h' | 15 + declaration + report; 5 + report; 5; 1 inside the report | as stated | right |
+| Rule count | 13 + 17 + 4 + 2 (core 13 rows, code 17 rows, R14, R17, R32, R48, R47, R49) | 36 | right |
+| Core spare | 6,000 - 5,976 | 24 | right |
+Wrong or mixed: the comparison at D:489 ("Sensitive is 14 lines at most (12 in revision 3)") sets a report-only maximum against totals that included the start line; like for like, Sensitive with rules is 16 here (b') against 14 in section 8.6, and f is 17 against 15 (finding 19). The contradiction list (5 lines, D:465) is in no per-task row; it appears once at import.
+### 9.8 The four choices (check 6)
+**a. The `reason` field in the declaration.** Cost: one more field in `qbit_declare`, about 25 bytes in A01, a clause on the start line. At Tracked and Sensitive the task file header already holds `Level: ... - <reason>` (D:177), so the model writes it anyway; at Routine it is not asked. No decision names it; D20 says "what it understood and what it assumed". It is tagged proposed (D:197). The harness does not judge it and nothing refuses an empty one (finding 20). Verdict: acceptable and cheap; add the empty-reason refusal, or drop the word from the start line.
+**b. Dropping the start-of-task recall of corrections.** D24 reads preferences at session start and decisions at the start of a tracked task; it lists no read for corrections, so the design follows D24. Does a saved correction reach the agent again? Only (1) when the owner corrects the same break-point again and the agent runs `mem_search` on the key before saving, and (2) at the second `Seen`, as an offer in Next that, if accepted, writes a personal rule loaded every session. After the first correction nothing warns the next task. S4 says "ir aprendiendo en base a los errores y decisiones tomadas": decisions are fed back, errors are not, until two failures and an accepted offer. S4 is met for decisions and not for errors. The type costs a save at every close and has no reader. Smallest fix: an owner decision to read corrections like preferences at session start (finding 6); the cost is a few more lines in a message the person does not read.
+**c. "Tracked task" read as Tracked or Sensitive.** D16 uses "at least the tracked level", which includes Sensitive, and both levels have a task file; a Sensitive task is where an earlier decision matters most. Reading it as Tracked only would skip it there. Cost: one search at each Tracked or Sensitive start, not shown to the person, capped (open point 22). Verdict: right, and tagged (D:499). What is missing is the trigger, because the level is known only after the declaration (finding 10).
+**d. A declaration after every user message.** D20: "Before the first write of a task". Cost: on a Tracked or Sensitive task, 2 lines and one refused write on every message that writes, including "yes", "go on" and one-line approvals, which sits badly with R26 "authorized work continues"; S5 says the person is the bottleneck. Benefit: a changed scope shows its assumptions before code. The harness cannot see task boundaries, which is the likely reason and is not stated. No decision supports "each message"; open point 20 and the Haiku trial of D20 are the right test, but the trial measures the question rate, not this cost. Verdict: not supported; owner decision (finding 3). Cheapest: required when no declaration exists for the current task file, or when level, rules at stake or interface change; an unchanged follow-up copies the previous one in code, so the person reads nothing new.
+### 9.9 What a build specification could not be written from (check 7, D18)
+1. `qbit_declare`: field types, the level enum, the format of rules at stake, what "task file named" resolves to, how "after each user message" is detected (no `input` event is in the table of D:588-598), where the declaration is shown (tool result, message, UI). D:197 says only "the harness shows it".
+2. The memory declaration: tool name, fields, the 2-item cap, the definition of close, who runs `mem_search` and `mem_update` and who builds the topic key (findings 2, 10). "A short list with a size cap" and "a small number of short entries" have no number.
+3. Worker caps: "none is chosen here" (D:302). The runner needs defaults for turns and silent minutes, and a way to measure silence.
+4. Configuration: `guards.<ID>`, `review`, `mode`, the allow-list and the A15 extension list are all "settings", but the config file, its name, location and keys are nowhere (D:6, 286, 302, 536).
+5. The floor signals "migrations, CI, deploy, dependency manifests, auth" (D:105) and the A12 credential list are words or references, not lists. "Discovery lookups" (R08) is not defined.
+6. The text of every role body except the verifier's (writer, explorer, reviewer) and of `{R}/test.md`, which D:214 says holds the differential method; no text of it exists in the design.
+7. The first-run import: where it looks for "rule files on the machine", what it shows, how it numbers rules (finding 15) (D:534).
+8. The contradiction notice at import: text, the 5-line cap, how and where the hash is stored, whether a `session_start` message starts a model turn (D:521, 590).
+9. Exact text of the block messages (A04, A14, A15, R44) and of the harness notices (A09); only the prefix is given.
+10. The set of Pi versions the launcher treats as tested (D:584).
+11. Partly settled: the A15 trigger and the section list of `design/system.md` are proposals the owner has not read (`design-step.md` header).
+### 9.10 Not checked
+- No real session was run: nothing here proves how Pi, the Claude bridge or a model behaves; every host-item tension (T-H) is carried over untested.
+- The `pi.md`, `gentle-shell.md`, `claude-bridge.md` and `methodologies.md` references were not reopened; quotes from them in D are taken as written.
+- `design-step.md` was read in full but its skill text was not tested; its Defaults list and the library advice were not judged.
+- `rules/core.md` in the probe (revision 3 text) and `extensions/` were not compared with D's core.
+- The section 8 marks for older steps are taken as given; only the 80 steps were re-marked for revision 4.
+- Path lengths in finding 7 are examples, not the launcher's real paths.
+- The effect of D28 on the owner's own `AGENTS.md` (9.4) is an observation, not a check.
