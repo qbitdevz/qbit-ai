@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
-import { buildLaunch, quoteForCmd, resolveHome } from "../bin/launch.mjs";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { buildLaunch, buildSpawn, resolveHome } from "../bin/launch.mjs";
 
 const userHome = resolve("/users/someone");
 const pkg = resolve("/opt/qbit-ai");
@@ -39,9 +42,43 @@ test("S7 no Claude bridge is mentioned or enabled by the launcher", () => {
   assert.doesNotMatch(JSON.stringify(l), /claude|bridge/i);
 });
 
-test("S5 quoteForCmd quotes only what cmd.exe would split", () => {
-  assert.equal(quoteForCmd("plain"), "plain");
-  assert.equal(quoteForCmd("a b"), '"a b"');
-  assert.equal(quoteForCmd('say "hi"'), '"say \\"hi\\""');
-  assert.equal(quoteForCmd(""), '""');
+// Prompts like the trial ones: Spanish, accents, commas, inverted question mark, quotes, cmd metacharacters.
+const NASTY = [
+  "plain",
+  "",
+  "a b",
+  'say "hi" now',
+  "¿Qué hace esta función, y por qué falla con acentos: á é í ó ú ñ?",
+  "100% & más | menos > nada < algo ^ (x) !y!",
+  "trailing backslash \\",
+  "quote then backslash \\\" end",
+  "C:\\Users\\nombre apellido\\proyecto",
+];
+
+test("S5 on Windows the launch is one command string, with no argument array (no DEP0190)", () => {
+  const l = buildLaunch({ env: {}, argv: NASTY, userHome, packageRoot: pkg });
+  const s = buildSpawn(l, "win32");
+  assert.equal(s.shell, true);
+  assert.deepEqual(s.args, []);
+  assert.equal(typeof s.command, "string");
+  assert.ok(s.command.startsWith("pi "));
+  assert.ok(s.command.includes("¿Qué"));
+  assert.ok(!/[\r\n]/.test(s.command));
+});
+
+test("S5 elsewhere the launch passes the array as is and uses no shell", () => {
+  const l = buildLaunch({ env: {}, argv: ["-p", "¿Qué tal?"], userHome, packageRoot: pkg });
+  assert.deepEqual(buildSpawn(l, "linux"), { command: "pi", args: l.args, shell: false });
+});
+
+test("S5 on Windows every argument reaches a .cmd shim unchanged", { skip: process.platform !== "win32" }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "qbit-shim-test-"));
+  writeFileSync(join(dir, "dump.mjs"), "process.stdout.write(JSON.stringify(process.argv.slice(2)));");
+  // Same shape as npm's shim: forwards %* to node.
+  writeFileSync(join(dir, "fakepi.cmd"), ["@echo off", `"${process.execPath}" "%~dp0dump.mjs" %*`, ""].join("\r\n"));
+  const args = NASTY.filter((a) => a !== "");
+  const s = buildSpawn({ command: "fakepi", args }, "win32");
+  const r = spawnSync(s.command, { shell: true, encoding: "utf8", env: { ...process.env, PATH: dir + ";" + process.env.PATH } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), args);
 });

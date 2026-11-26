@@ -35,7 +35,9 @@ Change one thing at a time between arms and runs.
 
 `measure.mjs` columns: provider, model, calls, tokens of the first call (uncached input, cache read, cache write),
 totals, output tokens, wall seconds from first to last entry, assistant text messages and their non-blank lines,
-follow-ups (user messages after the first) and lines skipped as malformed. A dash means the file has no such records.
+follow-ups (user messages after the first), lines skipped as malformed, then the reading measures: characters of the
+last assistant text message, total characters of all assistant text messages, and seconds from the first user message to
+the last entry (so setup time before the prompt is left out). A dash means the file has no such records.
 Totals also include `usage` entries and the usage of compaction and branch summaries; calls count assistant messages
 with usage only. Wall time includes the time you spend reading and typing.
 
@@ -55,8 +57,8 @@ One row per task, arm and run. Checks are passed over applicable (`Y` over `Y` p
 
 Measures, one row per run: paste the row of `measure.mjs` after the first three cells.
 
-| Task | Arm | Run | Provider | Model | Calls | First: uncached | First: cache read | First: cache write | Total uncached | Total cache read | Total cache write | Output | Wall s | Text msgs | Text lines | Follow-ups | Skipped lines |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Task | Arm | Run | Provider | Model | Calls | First: uncached | First: cache read | First: cache write | Total uncached | Total cache read | Total cache write | Output | Wall s | Text msgs | Text lines | Follow-ups | Skipped lines | Last text chars | Total text chars | Since first user s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 ## Reading the results
 

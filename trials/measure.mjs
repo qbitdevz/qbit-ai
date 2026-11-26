@@ -8,8 +8,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const HEADER = [
-  "| Provider | Model | Calls | First: uncached | First: cache read | First: cache write | Total uncached | Total cache read | Total cache write | Output | Wall s | Text msgs | Text lines | Follow-ups | Skipped lines |",
-  "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+  "| Provider | Model | Calls | First: uncached | First: cache read | First: cache write | Total uncached | Total cache read | Total cache write | Output | Wall s | Text msgs | Text lines | Follow-ups | Skipped lines | Last text chars | Total text chars | Since first user s |",
+  "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
 ].join("\n");
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -28,6 +28,8 @@ const nonBlankLines = (s) => s.split(/\r?\n/).filter((l) => l.trim() !== "").len
  * calls: assistant messages that carry usage. Totals also include `usage` entries and the usage
  * of compaction and branch summaries, because Pi counts them in the session totals.
  * textLines: non-blank lines of assistant text. userFollowUps: user messages after the first.
+ * lastTextChars: characters of the last assistant text message; totalTextChars: of all of them.
+ * userSeconds: seconds from the first user message to the last entry (null without a user message).
  * Lines that are not JSON objects are skipped and counted; blank lines are ignored.
  */
 export function measureSession(raw) {
@@ -42,6 +44,9 @@ export function measureSession(raw) {
   let skippedLines = 0;
   let tMin = null;
   let tMax = null;
+  let tFirstUser = null;
+  let lastTextChars = null;
+  let totalTextChars = null;
 
   const addTotals = (u) => {
     totals ??= { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
@@ -71,7 +76,10 @@ export function measureSession(raw) {
     }
     if (e.type === "message" && e.message && typeof e.message === "object") {
       const m = e.message;
-      if (m.role === "user") userMessages++;
+      if (m.role === "user") {
+        userMessages++;
+        if (tFirstUser === null && Number.isFinite(t)) tFirstUser = t;
+      }
       else if (m.role === "assistant") {
         if (m.provider && !providers.includes(m.provider)) providers.push(m.provider);
         if (m.model && !models.includes(m.model)) models.push(m.model);
@@ -84,6 +92,8 @@ export function measureSession(raw) {
         if (text.trim() !== "") {
           textMessages++;
           textLines += nonBlankLines(text);
+          lastTextChars = text.length;
+          totalTextChars = (totalTextChars ?? 0) + text.length;
         }
       }
     } else if ((e.type === "usage" || e.type === "compaction" || e.type === "branch_summary") && hasUsage(e.usage)) {
@@ -102,6 +112,9 @@ export function measureSession(raw) {
     textLines,
     userFollowUps: Math.max(0, userMessages - 1),
     skippedLines,
+    lastTextChars,
+    totalTextChars,
+    userSeconds: tFirstUser === null ? null : Math.round((tMax - tFirstUser) / 1000),
   };
 }
 
@@ -113,6 +126,7 @@ export function formatRow(m) {
     m.first?.input, m.first?.cacheRead, m.first?.cacheWrite,
     m.totals?.input, m.totals?.cacheRead, m.totals?.cacheWrite, m.totals?.output,
     m.wallSeconds, m.textMessages, m.textLines, m.userFollowUps, m.skippedLines,
+    m.lastTextChars, m.totalTextChars, m.userSeconds,
   ];
   return `| ${cells.map(v).join(" | ")} |`;
 }

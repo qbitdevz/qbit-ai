@@ -135,3 +135,56 @@ test("S6 the personal rules file is AGENTS.md in the agent directory", () => {
   assert.equal(personalRulesPath({ PI_CODING_AGENT_DIR: join(root, "h") }, "/home/x"), join(root, "h", "AGENTS.md"));
   assert.equal(personalRulesPath({}, "/home/x"), join("/home/x", ".pi", "agent", "AGENTS.md"));
 });
+
+test("S1 A10 says the report block names follow the language the user writes in", () => {
+  const core = loadCore(rulesDir);
+  const a10 = core.slice(core.indexOf("\nA10 "), core.indexOf("\nA07 "));
+  assert.match(a10, /The names of the blocks are written in the language I write in\./);
+  assert.equal(count(core, "language I write in"), 1);
+});
+
+// --- status paragraph (temporary by design: no file, no paragraph) ---
+import { mkdtempSync, writeFileSync, cpSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { hasStatusParagraph, loadStatusParagraph } from "../extensions/qbit-core-lib.ts";
+
+function rulesCopy(status?: string): string {
+  const dir = mkdtempSync(join(tmpdir(), "qbit-rules-test-"));
+  cpSync(rulesDir, dir, { recursive: true });
+  rmSync(join(dir, "status.md"), { force: true });
+  if (status !== undefined) writeFileSync(join(dir, "status.md"), status);
+  return dir;
+}
+
+test("S1 the status paragraph is included by default, after the mode paragraph, and stays under 500 bytes", () => {
+  const status = loadStatusParagraph(rulesDir);
+  assert.ok(hasStatusParagraph(rulesDir));
+  assert.ok(status.length > 0 && Buffer.byteLength(status) < 500, `status is ${Buffer.byteLength(status)} bytes`);
+  for (const piece of ["verifier", "reviewer", "memory", "question tool", "Not checked"]) assert.match(status, new RegExp(piece));
+  const text = buildInjection({ rulesDir, personalPath: personal, mode: "organic" });
+  assert.equal(count(text, status), 1);
+  assert.ok(text.indexOf(status) > text.indexOf(loadModeParagraph(rulesDir, "organic")));
+  assert.ok(text.endsWith(status));
+});
+
+test("S1 an empty or missing status file means nothing is appended", () => {
+  for (const content of ["", "  \n", undefined]) {
+    const dir = rulesCopy(content);
+    assert.equal(hasStatusParagraph(dir), false);
+    assert.equal(loadStatusParagraph(dir), "");
+    const text = buildInjection({ rulesDir: dir, personalPath: personal, mode: "organic" });
+    assert.equal(text, loadCore(dir).split("{R}").join(dir).split("{P}").join(personal) + "\n" + loadModeParagraph(dir, "organic"));
+  }
+});
+
+test("S1 with the status paragraph, builds are byte-identical and it is appended once", () => {
+  for (const mode of ["organic", "full-delegation"] as const) {
+    const a = buildInjection({ rulesDir, personalPath: personal, mode });
+    const b = buildInjection({ rulesDir, personalPath: personal, mode });
+    assert.ok(Buffer.from(a).equals(Buffer.from(b)));
+    const o: { appendSystemPrompt?: string } = {};
+    appendCore(o, a);
+    appendCore(o, a);
+    assert.equal(count(o.appendSystemPrompt!, loadStatusParagraph(rulesDir)), 1);
+  }
+});

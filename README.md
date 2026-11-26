@@ -1,8 +1,13 @@
 # qbit-ai
 
-A Pi package. Today it does one thing: it injects the always-loaded core rules
-(`rules/core.md`) and one working-mode paragraph into Pi's system prompt. The core points to
-on-demand files in `rules/` (`task.md`, `test.md`) that the model reads when needed.
+A Pi package. Today it does one thing: it injects into Pi's system prompt, in this order, the always-loaded
+core rules (`rules/core.md`), one working-mode paragraph (`rules/mode-*.md`) and a short status paragraph
+(`rules/status.md`). The core points to on-demand files in `rules/` (`task.md`, `test.md`) that the model reads
+when needed.
+
+The status paragraph says which pieces the core names are not built yet (independent verifier, reviewer, memory,
+question tool) and how to report their absence in one line. It is temporary: when `rules/status.md` is empty or
+missing, nothing is appended, so deleting the file removes it with no code change.
 
 Not built yet: tool-call guards, the subagent runner, the contract reader, memory. The core text
 names some tools that do not exist yet.

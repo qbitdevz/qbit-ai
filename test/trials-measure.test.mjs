@@ -115,3 +115,53 @@ test("S1 the command fails with a short message when the file is missing or no p
   assert.equal(b.status, 1);
   assert.match(b.stderr, /usage/i);
 });
+
+test("S1 reading measures: last text message chars, total text chars, seconds from first user message", () => {
+  const m = measureSession(session());
+  assert.equal(m.lastTextChars, "done\nok\n".length);
+  assert.equal(m.totalTextChars, "one\ntwo\n\nthree".length + "done\nok\n".length);
+  assert.equal(m.userSeconds, 58); // 14:00:02 to 14:01:00
+});
+
+test("S1 reading measures ignore blank and tool-only assistant messages and count accents once", () => {
+  const raw = [
+    msg("2026-11-25T14:00:00.000Z", { role: "user", content: "hola" }),
+    msg("2026-11-25T14:00:05.000Z", { role: "assistant", content: text("¿Qué tal?") }),
+    msg("2026-11-25T14:00:06.000Z", { role: "assistant", content: [{ type: "toolCall", id: "c", name: "bash", arguments: {} }] }),
+    msg("2026-11-25T14:00:07.000Z", { role: "assistant", content: text("  \n") }),
+  ].join("\n");
+  const m = measureSession(raw);
+  assert.equal(m.lastTextChars, 9);
+  assert.equal(m.totalTextChars, 9);
+  assert.equal(m.userSeconds, 7);
+});
+
+test("S1 userSeconds starts at the first user message, not at the first entry, however long the gap", () => {
+  const raw = [
+    JSON.stringify({ type: "session", version: 3, id: "s", timestamp: "2026-11-25T10:00:00.000Z" }),
+    msg("2026-11-25T10:00:01.000Z", { role: "system", content: "" }),
+    msg("2026-11-25T13:00:00.000Z", { role: "user", content: "late" }),
+    msg("2026-11-25T13:00:30.000Z", { role: "assistant", content: text("ok") }),
+  ].join("\n");
+  const m = measureSession(raw);
+  assert.equal(m.userSeconds, 30);
+  assert.equal(m.wallSeconds, 3 * 3600 + 30); // the existing column is unchanged
+});
+
+test("S1 reading measures are null when there is nothing to measure", () => {
+  const m = measureSession(msg("2026-11-25T14:00:00.000Z", { role: "assistant", content: [] }));
+  assert.equal(m.lastTextChars, null);
+  assert.equal(m.totalTextChars, null);
+  assert.equal(m.userSeconds, null);
+  assert.equal(measureSession("").userSeconds, null);
+});
+
+test("S1 the new columns come last, after the existing ones, in the header and in the row", () => {
+  const head = HEADER.split("\n")[0].split("|").map((c) => c.trim()).filter(Boolean);
+  assert.equal(head.length, 18);
+  assert.equal(head[14], "Skipped lines");
+  assert.deepEqual(head.slice(15), ["Last text chars", "Total text chars", "Since first user s"]);
+  const cells = formatRow(measureSession(session())).split("|").map((c) => c.trim()).filter(Boolean);
+  assert.deepEqual(cells.slice(15), ["8", "22", "58"]);
+  assert.equal(cells[14], "0");
+});

@@ -19,6 +19,24 @@ export function loadModeParagraph(rulesDir: string, mode: Mode): string {
   return readFileSync(join(rulesDir, `mode-${mode}.md`), "utf8");
 }
 
+/**
+ * Status paragraph for pieces not built yet. Temporary by design: an empty or missing
+ * `rules/status.md` returns "" and nothing is appended, so deleting the file removes it.
+ */
+export function loadStatusParagraph(rulesDir: string): string {
+  try {
+    const text = readFileSync(join(rulesDir, "status.md"), "utf8");
+    return text.trim() === "" ? "" : text;
+  } catch {
+    return "";
+  }
+}
+
+/** Whether the status paragraph is part of the injection. */
+export function hasStatusParagraph(rulesDir: string): boolean {
+  return loadStatusParagraph(rulesDir) !== "";
+}
+
 /** `QBIT_MODE` picks the mode; an unknown non-empty value falls back and is returned in `unknown`. */
 export function resolveMode(env: Env): { mode: Mode; unknown?: string } {
   const value = env.QBIT_MODE;
@@ -33,14 +51,15 @@ export function personalRulesPath(env: Env, home: string): string {
   return join(agentDir, "AGENTS.md");
 }
 
-/** Core with placeholders resolved, then exactly one mode paragraph. Deterministic: no date, no counter. */
+/** Core with placeholders resolved, exactly one mode paragraph, then the status paragraph if any. Deterministic: no date, no counter. */
 export function buildInjection(input: { rulesDir: string; personalPath: string; mode: Mode }): string {
   const core = loadCore(input.rulesDir)
     .split("{R}")
     .join(input.rulesDir)
     .split("{P}")
     .join(input.personalPath);
-  return core + "\n" + loadModeParagraph(input.rulesDir, input.mode);
+  const status = loadStatusParagraph(input.rulesDir);
+  return core + "\n" + loadModeParagraph(input.rulesDir, input.mode) + (status === "" ? "" : "\n" + status);
 }
 
 /** Append `text` to `options.appendSystemPrompt` unless it is already there. Returns true when it changed. */
