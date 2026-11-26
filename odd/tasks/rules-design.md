@@ -123,7 +123,9 @@ below that names no D# is tagged `proposed` in the document.
 - T4 S1,S5 — revise the design against the T3 findings, then re-check the changed parts → docs/design/rules-design.md (revision 3, 567 lines), docs/design/rules-design-checks.md (section 8) — done; revision 3 was not re-checked by an independent reader (no commit: not a git repository)
 
 - T5 S1,S5,S8,S9 delegated — revision 4 of the design: D19 to D28 and design-step.md applied → docs/design/rules-design.md (revision 4, 651 lines; core 5,976 bytes, 35 lines, re-measured by the parent) — written; re-check pending (T6)
-- T6 S1,S5 delegated — independent paper re-check of revision 4 → docs/design/rules-design-checks.md (new section 9) — pending
+- T6 S1,S5 delegated — independent paper re-check of revision 4 → docs/design/rules-design-checks.md (new section 9) — done (343 lines; 2 blockers, 8 majors, 15 minors; commit d38a048)
+- T7 S1,S5,S8,S9 delegated — correct revision 4 against the findings of checks section 9 and D29 → docs/design/rules-design.md — pending
+- T8 S1,S5 delegated — re-check only the parts T7 changed → docs/design/rules-design-checks.md (new section 10) — pending
 
 ## Log
 
