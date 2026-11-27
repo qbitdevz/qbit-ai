@@ -12,7 +12,7 @@
     "test": "node --test"
   },
   "pi": {
-    "extensions": ["./extensions/qbit-core.ts"]
+    "extensions": ["./extensions/qbit-core.ts", "./extensions/qbit-guards.ts"]
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*"

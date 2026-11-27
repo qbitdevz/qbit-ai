@@ -17,7 +17,7 @@ rule 2). Test runner: `npm test` (node --test).
 ## Tasks
 
 - T0 S5 inline — done — rules/task.md synced; A10 language sentence restored in the design core (5,965 bytes); npm test 67/67
-- T1 S1-S5 delegated — piece 0 foundation
+- T1 S1-S5 delegated — done — piece 0 foundation: 14 tests, npm test 81/81; choices: GuardNotice result kind, F0 switchable in home file, runner exempts A14/A04 for children
 - T2 S1-S5 delegated — piece 3 credential guard (port)
 - T3 S1-S5 delegated — piece 4 interface guard
 - T4 S1-S5 delegated — piece 1 declaration guard (Haiku 5.5 trial after)
