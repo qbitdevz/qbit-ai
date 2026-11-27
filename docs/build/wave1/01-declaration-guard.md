@@ -34,7 +34,7 @@ Registered by the extension with `pi.registerTool`. Parameters:
 
 Tool description, verbatim: `Declare what you understood before the first write of a task: what
 you understood, what you assume, the level, the business rules at stake, whether it touches an
-interface, and the task file. Writes are refused until this is called. The user sees it.`
+interface, and the task file. Writes are refused until this is called. The user sees it. If you assume anything, the user is asked to confirm it before the declaration counts; when unsure, ask the user instead.`
 
 ### 2.1 What it does
 
@@ -45,8 +45,17 @@ interface, and the task file. Writes are refused until this is called. The user 
    4.2, "never lower", proposed): the level kept is the higher of declared and header (Routine <
    Tracked < Sensitive), the rules at stake are the union. When the result differs from what was
    declared, it says so in one line: `Level and rules at stake from <taskFile>: <level> | <rules>.`
-3. Records the declaration in session state (section 6).
-4. Returns the rendered lines (section 3) as the text result and the full declaration in
+3. **Assumptions (D37).** When `assumed` is not `nothing` (trimmed, any case), the user confirms
+   before the declaration counts: `ctx.ui.confirm("Assumptions", "<rendered lines>\n\nGo on with
+   these assumptions?")`. Yes: recorded, event `declared` with detail `<level> <interface>
+   confirmed`. No: not recorded, `isError: true`, text `Not declared: the user did not confirm the
+   assumptions. Ask the user what they meant, then declare again with their answer.`, event
+   `declined`. No interface: not recorded, `isError: true`, text `Not declared: it assumes
+   "<assumed>", which needs the user's confirmation, and no interface is available here. Ask the
+   user what they meant, then declare again.`, event `blocked-no-ui`. A refused declaration
+   never asks. Tests 15 to 19.
+4. Records the declaration in session state (section 6).
+5. Returns the rendered lines (section 3) as the text result and the full declaration in
    `details`, so the state can be rebuilt on resume.
 
 **Recall.** A14 says the result carries the memory recall (`rules-design.md` section 10). Memory is

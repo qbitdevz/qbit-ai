@@ -14,7 +14,7 @@ import {
 import type { GuardDef, GuardInput, TaskLevel } from "./types.ts";
 
 export const DECLARE_DESCRIPTION =
-  "Declare what you understood before the first write of a task: what you understood, what you assume, the level, the business rules at stake, whether it touches an interface, and the task file. Writes are refused until this is called. The user sees it.";
+  "Declare what you understood before the first write of a task: what you understood, what you assume, the level, the business rules at stake, whether it touches an interface, and the task file. Writes are refused until this is called. The user sees it. If you assume anything, the user is asked to confirm it before the declaration counts; when unsure, ask the user instead.";
 
 export const LEVELS: readonly TaskLevel[] = ["Routine", "Tracked", "Sensitive"];
 export const INTERFACES: readonly Interface[] = ["none", "existing screen", "new screen"];
@@ -28,6 +28,8 @@ export type DeclareResult = {
   isError?: true;
   /** What the runner writes to the event log. */
   event: { outcome: "denied" | "declared"; detail: string };
+  /** With `defer`, an accepted declaration is recorded only when the caller runs this (D37). */
+  commit?: () => void;
 };
 
 const refuse = (text: string, detail: string): DeclareResult => ({
@@ -47,7 +49,12 @@ export function normaliseTaskFile(raw: unknown): string | undefined {
     : undefined;
 }
 
-export function declare(params: Record<string, unknown>, state: TaskState, projectRoot: string): DeclareResult {
+export function declare(
+  params: Record<string, unknown>,
+  state: TaskState,
+  projectRoot: string,
+  opts: { defer?: boolean } = {},
+): DeclareResult {
   const p = params ?? {};
   const level = p.level as TaskLevel;
   const iface = p.interface as Interface;
@@ -110,11 +117,13 @@ export function declare(params: Record<string, unknown>, state: TaskState, proje
   if (fromHeader) lines.push(fromHeader);
 
   const declaration = { taskFile, level: keptLevel, rulesAtStake: keptRules, interface: iface };
-  record(state, { ...declaration, prompt: state.prompt });
+  const commit = () => record(state, { ...declaration, prompt: state.prompt });
+  if (!opts.defer) commit();
   return {
     content: [{ type: "text", text: lines.join("\n") }],
     details: { declaration },
     event: { outcome: "declared", detail: `${keptLevel} ${iface}` },
+    ...(opts.defer ? { commit } : {}),
   };
 }
 

@@ -762,6 +762,21 @@ aprovechemos todo su madurez para tratar de sacar un ecosistema mejorado".
 Alternatives considered and not chosen: running qbit-ai on top of gentle-pi; a full map of
 gentle-shell before deciding.
 
+## D37. A declaration with assumptions waits for the user
+
+Date: 2026-11-27. Status: decided by the owner. Asked after the Haiku 5.5 acceptance round of the
+declaration guard (`trials/results.md`, runs 27 and 28): the agent declared before writing 2 of 2
+but asked 0 of 2 on "Mejorá los reportes.", building on a stated assumption.
+
+- When the declaration's `assumed` is not "nothing", the user confirms before it counts. Without
+  an interface it does not count, and the agent is told to ask the user (D34).
+- This narrows D20 ("the harness does not judge the text"): the harness still does not judge
+  the text; it only makes a stated assumption wait for the user.
+- Known limit: the model writes `assumed`, so it can write "nothing" when it was assuming.
+
+Alternatives considered and not chosen: confirming every Tracked and Sensitive declaration;
+keeping D20 as it was.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.

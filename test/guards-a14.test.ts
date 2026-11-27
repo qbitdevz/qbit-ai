@@ -254,3 +254,64 @@ test("14 an accepted Tracked declaration with a new screen writes one declared e
   assert.equal(ev[0].outcome, "declared");
   assert.equal(ev[0].detail, "Tracked new screen");
 });
+
+// D37: a declaration with assumptions waits for the user's confirmation.
+test("15. a declaration with assumptions asks the user; yes records it, the write is allowed", async () => {
+  const f = fixture();
+  const asked: string[] = [];
+  f.ctx.ui.confirm = async (title: string, question: string) => (asked.push(`${title}|${question}`), true);
+  await f.g.sessionStart({}, f.ctx);
+  f.user();
+  const r: any = await f.declare({ assumed: "reports means the daily sales report" });
+  assert.notEqual(r.isError, true);
+  assert.equal(asked.length, 1);
+  assert.match(asked[0], /^Assumptions\|Understood: add a button {2}Assumed: reports means the daily sales report\n\nGo on with these assumptions\?$/);
+  assert.equal(await f.write("src/a.ts"), undefined);
+  assert.deepEqual(f.events().map((e) => [e.outcome, e.detail]), [["declared", "Routine none confirmed"]]);
+});
+
+test("16. declined assumptions record nothing and the write stays blocked", async () => {
+  const f = fixture();
+  f.ctx.ui.confirm = async () => false;
+  await f.g.sessionStart({}, f.ctx);
+  f.user();
+  const r: any = await f.declare({ assumed: "reports means the daily sales report" });
+  assert.equal(r.isError, true);
+  assert.equal(r.content[0].text, "Not declared: the user did not confirm the assumptions. Ask the user what they meant, then declare again with their answer.");
+  assert.deepEqual(await f.write("src/a.ts"), { block: true, reason: BLOCK_NO_DECL });
+  assert.equal(f.events()[0].outcome, "declined");
+});
+
+test("17. assumptions with no interface are not declared and log blocked-no-ui", async () => {
+  const f = fixture();
+  (f.ctx as any).hasUI = false;
+  await f.g.sessionStart({}, f.ctx);
+  f.user();
+  const r: any = await f.declare({ assumed: "reports means the daily sales report" });
+  assert.equal(r.isError, true);
+  assert.equal(r.content[0].text, 'Not declared: it assumes "reports means the daily sales report", which needs the user\'s confirmation, and no interface is available here. Ask the user what they meant, then declare again.');
+  assert.deepEqual(await f.write("src/a.ts"), { block: true, reason: BLOCK_NO_DECL });
+  assert.equal(f.events()[0].outcome, "blocked-no-ui");
+});
+
+test("18. assumed nothing (any case) does not ask", async () => {
+  const f = fixture();
+  let asked = 0;
+  f.ctx.ui.confirm = async () => (asked++, true);
+  await f.g.sessionStart({}, f.ctx);
+  f.user();
+  await f.declare({ assumed: " Nothing " });
+  assert.equal(asked, 0);
+  assert.equal(await f.write("src/a.ts"), undefined);
+});
+
+test("19. a refused declaration does not ask", async () => {
+  const f = fixture();
+  let asked = 0;
+  f.ctx.ui.confirm = async () => (asked++, true);
+  await f.g.sessionStart({}, f.ctx);
+  f.user();
+  const r: any = await f.declare({ assumed: "x", rulesAtStake: ["RN-01"] });
+  assert.equal(r.isError, true);
+  assert.equal(asked, 0);
+});

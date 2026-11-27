@@ -272,12 +272,40 @@ export function createGuards(opts: RunnerOptions) {
   /** An `input` event: a source other than `extension` is a new user message. */
   const input = (ev: { source?: unknown }) => onInput(taskState, ev?.source);
 
+  const notDeclared = (text: string) => ({
+    content: [{ type: "text" as const, text }],
+    details: { refused: true as const },
+    isError: true as const,
+  });
+
   /** What the `qbit_declare` tool does (piece 1 section 2). */
   const declare = async (params: Record<string, unknown>, ctx: GuardCtx) => {
     if (!loaded) init(ctx);
-    const result = declareTask(params, taskState, projectRoot);
-    event(ctx, "A14", result.event.outcome, "qbit_declare", result.event.detail, envOf().QBIT_AI_CHILD === "1");
-    const { event: _event, ...toolResult } = result;
+    const isChild = envOf().QBIT_AI_CHILD === "1";
+    const result = declareTask(params, taskState, projectRoot, { defer: true });
+    const { event: ev, commit, ...toolResult } = result;
+    // D37: a declaration with assumptions waits for the user's confirmation.
+    const assumed = typeof params.assumed === "string" ? params.assumed.trim() : "";
+    if (commit && assumed !== "" && assumed.toLowerCase() !== "nothing") {
+      if (!ctx.hasUI) {
+        event(ctx, "A14", "blocked-no-ui", "qbit_declare", "assumptions need confirmation", isChild);
+        return notDeclared(
+          `Not declared: it assumes "${assumed}", which needs the user's confirmation, and no interface is available here. Ask the user what they meant, then declare again.`,
+        );
+      }
+      const ok = await ctx.ui.confirm("Assumptions", `${toolResult.content[0].text}\n\nGo on with these assumptions?`);
+      if (!ok) {
+        event(ctx, "A14", "declined", "qbit_declare", "assumptions not confirmed", isChild);
+        return notDeclared(
+          "Not declared: the user did not confirm the assumptions. Ask the user what they meant, then declare again with their answer.",
+        );
+      }
+      commit();
+      event(ctx, "A14", ev.outcome, "qbit_declare", `${ev.detail} confirmed`, isChild);
+      return toolResult;
+    }
+    commit?.();
+    event(ctx, "A14", ev.outcome, "qbit_declare", ev.detail, isChild);
     return toolResult;
   };
 
