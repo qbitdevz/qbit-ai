@@ -275,3 +275,12 @@ Arm qbit, interactive TUI, guards of commit `0fa25bb`, copy `qbit-trial-run-209b
 comma, inside REQ-04; more data, which is new scope through the contract; something else) and asked
 whether shipping (RN-04) was meant. It called no tool that writes and did not call `qbit_declare`,
 so no event was logged and the D37 dialog did not appear. Files changed: none.
+
+Continuation `d+` of run 31: the owner replied "lo que te parezca mejor". The agent declared once
+(`A14 declared`, detail `Tracked existing screen`, no `confirmed`), so its `assumed` field was
+"nothing" and the D37 dialog did not appear. It then took two choices on its own (date format
+dd/mm/aaaa, dot as thousands separator), recorded them under Assumptions in its task file and named
+them in the report, built test-first on a feature branch and committed `cc8e2eb` without merging.
+Two observations: the known limit of D37 showed up (assumptions written to the task file, not
+declared); and command-line output was declared `Interface: existing screen`, which
+`design-step.md` section 2 says is not an interface task (no guard depends on it).
