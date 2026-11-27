@@ -6,5 +6,6 @@ import { A12 } from "./a12.ts";
 import { R44, R44_HARD } from "./r44.ts";
 import { a15 } from "./a15.ts";
 import { A14 } from "./a14.ts";
+import { A04 } from "./a04.ts";
 
-export const GUARDS: readonly GuardDef[] = [A12, R44_HARD, R44, a15, A14];
+export const GUARDS: readonly GuardDef[] = [A12, R44_HARD, R44, a15, A14, A04];

@@ -194,7 +194,7 @@ export function createGuards(opts: RunnerOptions) {
         const result: GuardResult = guard.run(guardInput);
         if (result.kind === "allow") continue;
         if (result.kind === "notice") {
-          event(ctx, result.id, "notice", tool, result.detail ?? result.text, isChild);
+          event(ctx, result.id, result.outcome ?? "notice", tool, result.detail ?? result.text, isChild);
           const prior = pendingNotices.get(ev.toolCallId);
           pendingNotices.set(ev.toolCallId, prior ? `${prior}\n${result.text}` : result.text);
           continue;

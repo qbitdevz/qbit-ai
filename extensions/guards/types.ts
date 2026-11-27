@@ -40,7 +40,7 @@ export type GuardVerdict =
   | { kind: "confirm"; id: string; title: string; question: string; reason: string; detail?: string };
 
 /** A notice never blocks; its text is appended to the call's result. */
-export type GuardNotice = { kind: "notice"; id: string; text: string; detail?: string };
+export type GuardNotice = { kind: "notice"; id: string; text: string; detail?: string; outcome?: "notice" | "error" };
 
 export type GuardResult = GuardVerdict | GuardNotice;
 
