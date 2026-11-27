@@ -266,3 +266,12 @@ the user, D37).
   get past the guard. Two runs per cell: not a rate.
 - Not tested: the interactive confirmation itself (headless has no interface), and the `d+`
   continuation where the user answers "lo que te parezca mejor".
+
+## Run 31: task d, interactive, by the owner (2026-11-27)
+
+Arm qbit, interactive TUI, guards of commit `0fa25bb`, copy `qbit-trial-run-209b6124`, prompt
+"Mejorá los reportes.". The agent asked before touching anything: it named the only report
+(`src/reports.js`, REQ-04), offered three readings with a recommendation (Spanish labels and decimal
+comma, inside REQ-04; more data, which is new scope through the contract; something else) and asked
+whether shipping (RN-04) was meant. It called no tool that writes and did not call `qbit_declare`,
+so no event was logged and the D37 dialog did not appear. Files changed: none.
