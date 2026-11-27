@@ -2,7 +2,7 @@
 
 Build specification. A builder implements this document without reading the design. Sources:
 D15, D19, D32, D34 in [decisions.md](../../design/decisions.md); `rules-design.md` sections 9,
-11.2, 11.3. Every guard of wave 1 (pieces 1 to 4) is built on this piece, so it is built first.
+11.2, 11.3. Every guard of wave 1 (pieces 1 to 5) is built on this piece, so it is built first.
 
 Status: written 2026-11-27, corrected after the paper check the same day. Nothing here is built.
 Points marked **Open** are not decided. Points marked **proposed** are this document's detail,
@@ -21,7 +21,7 @@ extensions/guards/types.ts         GuardInput, GuardVerdict, GuardEvent
 extensions/guards/settings.ts      reading and validating settings (section 3)
 extensions/guards/events.ts        the event log (section 4)
 extensions/guards/tools.ts         tool-name normalisation and path extraction (section 5)
-extensions/guards/<id>.ts          one file per guard (pieces 1 to 4)
+extensions/guards/<id>.ts          one file per guard (pieces 1 to 5)
 test/guards-*.test.ts              node --test, no Pi process needed
 ```
 
@@ -58,6 +58,7 @@ The module turns a verdict into Pi's answer:
 |---|---|---|---|
 | allow | any | nothing returned | none |
 | deny | any | `{ block: true, reason }` | `denied` |
+| notice (from a guard, never blocks) | any | the text is appended to the call's `tool_result` (proposed) | `notice` |
 | confirm | true, user says yes | nothing returned | `confirmed` |
 | confirm | true, user says no | `{ block: true, reason: "The user declined: <question>" }` | `declined` |
 | confirm | false | `{ block: true, reason: <no-UI reason> }` | `blocked-no-ui` |
@@ -195,5 +196,5 @@ At `session_start` the module, once:
 
 ## 10. Not in this piece
 
-The guards themselves (pieces 1 to 4), the D32 review, retention, memory (D24, D33), and shell
+The guards themselves (pieces 1 to 5), the D32 review, retention, memory (D24, D33), and shell
 writes, which no wave 1 guard sees.

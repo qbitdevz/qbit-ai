@@ -20,6 +20,8 @@ stay on even then, as in gentle-shell, where configuration cannot lift them. `ru
 section 9 gives every code rule an off setting, so this is a narrowing the owner confirms; if he
 does not, `off` switches off section 3 too.
 
+Exemptions: none by process or mode; children are covered in section 4 and foundation section 6.
+
 ## 2. Reading a command
 
 The command is split into simple commands on `;`, `&&`, `||`, `|` and newlines. In each, leading

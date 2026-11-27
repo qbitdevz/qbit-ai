@@ -86,8 +86,8 @@ the refusal is "a write outside `odd/`").
 | The valid declaration is Tracked or Sensitive, its task file does not exist, and the path is outside `<project root>/odd/` | `Blocked: the task file <taskFile> does not exist yet. Write it first.` |
 
 Writes under `odd/` are always allowed once declared, so the task file can be created. The guard
-also applies to a `subagent_run` call whose `agent` is in `declaration.writerAgents` (project
-settings, default `["worker", "gentle-ai-worker"]`), when another package provides that tool
+also applies to a `subagent_run` call whose `agent` is in `writerAgents` (project settings,
+foundation section 3), when another package provides that tool
 (A14 row: "on `subagent_run` for a writer too").
 
 ## 5. When a declaration is valid (D34)
@@ -110,7 +110,7 @@ settings, default `["worker", "gentle-ai-worker"]`), when another package provid
 ```ts
 type TaskState = {
   declaredAtPrompt: number | null;   // prompt counter at the last declaration
-  prompt: number;                    // incremented by before_agent_start
+  prompt: number;                    // incremented by the input event (section 5)
   current?: { taskFile?: string; level: Level; rulesAtStake: string[]; interface: Interface };
   dataChangeAsked: string[];         // task files whose first post-Data-change command asked (piece 2)
 };

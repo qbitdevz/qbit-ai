@@ -75,7 +75,8 @@ One topic at a time, each closed with an entry in `decisions.md`, as agreed in i
 section. Proposed order: 5 and 6 (done, D19 and D20), 2 (done, D21), 7 and 8 (done, D22 and D23), 3 (done, D24), 4 (done, D25), 1 (done, D26). Every open point of section 3 now has a decision.
 Revision 4 of `rules-design.md` is written and re-checked (done, 2026-11-26).
 New on 2026-11-27: D32 (self-improvement: guards log events, a review proposes, the owner approves; its own design pass is pending) and D33 (qbit-jay replaces Engram behind save/search; qbit-vault in the credential guard; Opus writes the wave 1 specifications).
-Next: the build specifications (D18), one stand-alone document per piece, starting with wave 1
+Wave 1 build specifications written, paper-checked and re-checked on 2026-11-27 (D34; `docs/build/wave1/`, six pieces including A04); 15 open points wait for the owner in its README.
+Next (was): the build specifications (D18), one stand-alone document per piece, starting with wave 1
 of D19 (the declaration and task-file guard, push and destructive confirmations, credential
 paths, the interface guard). Before that, two things the re-check left: the owner reads
 `design-step.md` (done: sections 2, 4.1, 5 and 8 approved, D31), and `rules-design-checks.md` section 10 lists what

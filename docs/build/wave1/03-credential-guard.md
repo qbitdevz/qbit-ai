@@ -13,7 +13,8 @@ D34: "Blocked for every path tool and shell word, never read. The message points
 when it is installed, otherwise tells the agent to ask the user."
 
 - Applies in every process, children included, and in both modes (organic, full delegation).
-- Runs first in the guard order (foundation section 2). It only denies; it never asks.
+- Runs first after F0 in the guard order (foundation section 2). It only denies; it never asks.
+- Exemptions: none (no process, mode or path is exempt; only `guards.A12: "off"`).
 - Switched off only by `guards.A12: "off"` in the home settings file (D15).
 
 ## 2. The list (qbit-ai's own copy, D34)

@@ -27,6 +27,13 @@ blocked in section 4 when the contract moved). Switched off only by `guards.A04:
 - **Section `## 4. Requisitos`:** the table `| ID | Requisito | Estado | Cambio | Listo cuando |
   Reglas | Fuente |`; IDs `REQ-nn`.
 - Sections are found by their number prefix (`## 3.`, `## 4.`); the columns by header name.
+- **State words, both languages** (`rules-design.md` section 3: "A04's parser accepts both word
+  sets"; the lists of the skill's `scripts/lint.mjs`), compared case-insensitive:
+  rules `a confirmar | to confirm`, `vigente | in force`, `acordada | agreed`, `descartada |
+  discarded`; requirements `a confirmar | to confirm`, `vigente | in force`, `acordado | agreed`,
+  `entregado | delivered`, `descartado | discarded`.
+- A contract split into an index and module files (`rules-design.md` section 4.1) is not read in
+  this piece. **Open:** whether wave 1 follows the index.
 - No file: no check, no message. A file that does not parse (no frontmatter `version`, or either
   table missing): one notice per session, `Notice: <path> could not be read (<what>); the
   contract check is off for this session.`, event `A04 error`, and A04 stops checking.
@@ -39,8 +46,8 @@ Trigger: `write` of `odd/tasks/<f>.md` where the file does not exist yet. The he
 | Header | Check | Allowed when |
 |---|---|---|
 | `Exempt: <...>` | none | always |
-| `Requirement: REQ-nn[, RN-nn ...]` | each REQ exists in section 4 | its Estado is `Acordado` or `Vigente` |
-| | each RN exists in section 3 | its Estado is not `Descartada` |
+| `Requirement: REQ-nn[, RN-nn ...]` | each REQ exists in section 4 | its state is agreed or in force; **delivered** (proposed, Open: the design does not name it) also passes, since it was agreed |
+| | each RN exists in section 3 | its state is not discarded |
 | neither line | left to A03 (piece 1 section 7), which notices | always |
 
 A failed check blocks: `Blocked: <file> cites <ID>, which <is not in the contract | is "<Estado>">.
@@ -52,7 +59,9 @@ for one line approving this before building.` (A04: "notice only").
 
 ## 4. Reopening and a moved contract
 
-A task file is **reopened** when a write to an existing task file adds a Log line containing
+A task file is **reopened** when a `write` or `edit` of an existing task file adds a Log line (a
+line starting `L<n>` in `## Log` that the new text has and the old text did not; for `edit`, the
+new text is the file on disk with the edit applied in memory) containing
 `client change`, or turns a closed task open (closed as defined in piece 1 section 5, itself
 **Open**). Then the new Log line must cite `contract v<n>` with `n` greater than the highest
 version already cited in that file; otherwise the write is blocked:
@@ -65,6 +74,13 @@ the contract first with the bcdd skill (D12.4).`
 `Blocked: the contract is now v<current> and <file> was checked against v<n>. Re-read the
 requirements it cites, then set "Contract: v<current>" in its header.` The check re-reads the
 contract's `version` on each call (the file is small; no cache).
+
+On reopen, A04 also says "every cited REQ is re-read": the same checks as section 3 run on the
+`Requirement:` line of the file after the write. **Open:** whether the `Reglas` column of each
+cited REQ must also appear in `Rules at stake:`; the design does not say a guard checks it.
+
+Notices of this piece (draft, unreadable contract) reach the agent through the foundation's notice
+row: appended to the result of the call that triggered them.
 
 ## 5. Events (D32)
 
