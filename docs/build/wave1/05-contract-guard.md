@@ -33,7 +33,8 @@ blocked in section 4 when the contract moved). Switched off only by `guards.A04:
   discarded`; requirements `a confirmar | to confirm`, `vigente | in force`, `acordado | agreed`,
   `entregado | delivered`, `descartado | discarded`.
 - A contract split into an index and module files (`rules-design.md` section 4.1) is not read in
-  this piece. **Open:** whether wave 1 follows the index.
+  this piece. Decided (D35): not in wave 1; when the contract is an index, one notice per session
+  says it is not checked, and A04 stops.
 - No file: no check, no message. A file that does not parse (no frontmatter `version`, or either
   table missing): one notice per session, `Notice: <path> could not be read (<what>); the
   contract check is off for this session.`, event `A04 error`, and A04 stops checking.
@@ -46,7 +47,7 @@ Trigger: `write` of `odd/tasks/<f>.md` where the file does not exist yet. The he
 | Header | Check | Allowed when |
 |---|---|---|
 | `Exempt: <...>` | none | always |
-| `Requirement: REQ-nn[, RN-nn ...]` | each REQ exists in section 4 | its state is agreed or in force; **delivered** (proposed, Open: the design does not name it) also passes, since it was agreed |
+| `Requirement: REQ-nn[, RN-nn ...]` | each REQ exists in section 4 | its state is agreed or in force; **delivered** also passes, since it was agreed (D35) |
 | | each RN exists in section 3 | its state is not discarded |
 | neither line | left to A03 (piece 1 section 7), which notices | always |
 
@@ -62,8 +63,7 @@ for one line approving this before building.` (A04: "notice only").
 A task file is **reopened** when a `write` or `edit` of an existing task file adds a Log line (a
 line starting `L<n>` in `## Log` that the new text has and the old text did not; for `edit`, the
 new text is the file on disk with the edit applied in memory) containing
-`client change`, or turns a closed task open (closed as defined in piece 1 section 5, itself
-**Open**). Then the new Log line must cite `contract v<n>` with `n` greater than the highest
+`client change`, or turns a closed task open (closed as defined in piece 1 section 5). Then the new Log line must cite `contract v<n>` with `n` greater than the highest
 version already cited in that file; otherwise the write is blocked:
 `Blocked: a client change cites the contract version it comes from, higher than v<last>. Update
 the contract first with the bcdd skill (D12.4).`
@@ -76,8 +76,8 @@ requirements it cites, then set "Contract: v<current>" in its header.` The check
 contract's `version` on each call (the file is small; no cache).
 
 On reopen, A04 also says "every cited REQ is re-read": the same checks as section 3 run on the
-`Requirement:` line of the file after the write. **Open:** whether the `Reglas` column of each
-cited REQ must also appear in `Rules at stake:`; the design does not say a guard checks it.
+`Requirement:` line of the file after the write. Decided (D35): the guard does not compare the `Reglas` column
+of a cited REQ with `Rules at stake:`; that stays with the agent and the verifier.
 
 Notices of this piece (draft, unreadable contract) reach the agent through the foundation's notice
 row: appended to the result of the call that triggered them.

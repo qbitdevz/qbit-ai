@@ -101,8 +101,7 @@ foundation section 3), when another package provides that tool
 - **Closed** (proposed; the template has no closed marker and gives `<status>` no format): the
   file has at least one `T` line in `## Tasks`, and every `T` line contains the whole word `done`
   or `dropped`. To make that parsable, the template's status becomes one of `pending`, `active`,
-  `blocked`, `done`, `dropped` (proposed change to `rules/task.md`). **Open:** the owner confirms
-  or names another marker.
+  `blocked`, `done`, `dropped` (change to `rules/task.md`, built with this piece). Decided (D35).
 - When several earlier declarations name open task files, the most recent one is used.
 
 ## 6. Session state, shared with piece 2
@@ -139,9 +138,9 @@ It never blocks. Event outcome `notice`, guard `A03`.
 | A write blocked for a missing task file | `A14` | `denied` | `missing task file` |
 | A declaration refused | `A14` | `denied` | the refusal row, such as `rules at stake at Routine` |
 | A03 notice | `A03` | `notice` | the missing line |
+| A declaration accepted (D35) | `A14` | `declared` | `<level> <interface>`, such as `Tracked new screen` |
 
-An accepted declaration writes no event. **Open** (D32's review): whether accepted declarations
-and their levels should be logged too, since the review may want the share of each level.
+Accepted declarations are logged so the D32 review can see the share of each level (D35).
 
 ## 9. Known limits
 
@@ -188,3 +187,5 @@ It spends the owner's quota; the run count follows the earlier trials (two runs)
 12. A Sensitive declaration naming a task file whose header says Tracked stays Sensitive; a
     Routine one naming it becomes Tracked (never lower).
 13. A refused declaration writes one `denied` event with the refusal in `detail`.
+14. An accepted Tracked declaration with `interface: new screen` writes one `declared` event with
+    detail `Tracked new screen`.

@@ -15,10 +15,9 @@ a Tracked or Sensitive task file on a non-default branch, else `ctx.ui.confirm`;
 publish confirm; not a git repository: section 11.2."
 
 D34: qbit-ai writes its own copy of the gentle-shell list. Applies to `bash` in every process.
-Switched off only by `guards.R44: "off"` (D15). **Proposed, Open:** the hard denies of section 3
-stay on even then, as in gentle-shell, where configuration cannot lift them. `rules-design.md`
-section 9 gives every code rule an off setting, so this is a narrowing the owner confirms; if he
-does not, `off` switches off section 3 too.
+Switched off only by `guards.R44: "off"` (D15). Decided (D35): the hard denies of section 3
+stay on even then, as in gentle-shell, where configuration cannot lift them; the one exception to
+the off setting of `rules-design.md` section 9.
 
 Exemptions: none by process or mode; children are covered in section 4 and foundation section 6.
 
@@ -121,12 +120,12 @@ with anything after `-p`, `--password`, `PGPASSWORD=`, `://user:` cut out:
   to the verifier.
 - A command built at run time (a variable, `eval`, a file run with `sh`) is not seen.
 - The SQL check reads text, so `DELETE` inside a string literal of a read query confirms too.
-- **Open:** the line count after a commit (R44 row, `tool_result`; section 4.4 item 3, "a
+- **Decided (D35):** the line count after a commit (R44 row, `tool_result`; section 4.4 item 3, "a
   notice"). The design gives no threshold or base. Proposed: after a successful `git commit`,
   append `Notice: <n> lines changed since <default branch>` when `n` passes 400 (the slice size
-  of the ODD workflow). Not built until the owner confirms.
-- **Not in this piece:** `bash_background` and `monitor`, which qbit-ai does not ship. **Open:** whether those tools, when another package provides them,
-  get the same guard. Proposed: yes, by the same tool-name list.
+  of the ODD workflow). Event outcome `notice`. Built with this piece; add a test.
+- **Not in this piece:** `bash_background` and `monitor`, which qbit-ai does not ship. Decided (D35): when another package provides them,
+  they get the same guard, by the same tool-name list.
 
 ## 9. Tests (written first, each seen failing)
 

@@ -42,3 +42,4 @@ owner's own product. Writer: Opus in this session, exception to D18 (D33).
 - L3 (2026-11-27) T1-T5 written inline by Opus (D33) under docs/build/wave1/ with a README; the Data change format taken from rules/task.md. Open points left named in each document.
 - L4 (2026-11-27) T6 verdict: S1 partial, S2 partial, S3 partial, S4 met, S5 partial. T7 fixed all blockers and majors and the minors; D34 mention of RPC read as no-UI only when hasUI is false (RPC forwards dialogs).
 - L5 (2026-11-27) T8 re-check done; its two new majors and the minors fixed inline (state words in both languages from bcdd lint.mjs; one writerAgents key; input event; notice channel; reopen via edit; exemption lines). Open points remain for the owner.
+- L6 (2026-11-27) The owner answered "ok" to deciding the open points in batches; all 15 decided with the recommended option (D35); documents updated in place.

@@ -92,7 +92,7 @@ The file names, paths and keys below are proposed. Two files, both JSON:
   off only in <home settings path>.` Reason: the agent writes inside the project.
 - A file that does not parse: every guard on, defaults, one line at session start naming the file
   and the parse error.
-- **F0 (proposed, Open):** both settings files are protected: a `write` or `edit` on either path is
+- **F0 (decided, D35):** both settings files are protected: a `write` or `edit` on either path is
   denied before any guard, reason `Settings files are edited by the user, not the agent. Tell the
   user the exact change to make.`, event guard `F0`. Reason: a guard the agent can switch off by
   editing a file is not a protection. Consequence: the user edits `interface.exclude` and the
@@ -105,7 +105,7 @@ The file names, paths and keys below are proposed. Two files, both JSON:
 D32: "Built from wave 1: every guard writes its event from the first version." D32 leaves the
 event format, the log place and the review open. **Everything in this section is proposed** so
 wave 1 can write data; the D32 design pass may change it, and the version field `v` lets a later
-reader tell the formats apart. **Open:** the owner confirms or that pass replaces it.
+reader tell the formats apart. Decided (D35): kept for wave 1 until the D32 design pass.
 
 - **Place.** `<qbit home>/events/<YYYY-MM>.jsonl`, one JSON object per line, append only.
 - **Line**, all fields required unless marked:
@@ -116,7 +116,8 @@ reader tell the formats apart. **Open:** the owner confirms or that pass replace
  "detail":"matched .env*"}
 ```
 
-- `outcome` is one of `denied`, `confirmed`, `declined`, `blocked-no-ui`, `notice`, `error`.
+- `outcome` is one of `denied`, `confirmed`, `declined`, `blocked-no-ui`, `notice`, `error`,
+  `declared` (piece 1 section 8).
 - `detail` is at most 200 characters and never holds file contents, command output or a secret.
   The credential guard writes the matched pattern, not the path (piece 3).
 - **Never in the way.** Writing the event happens after the verdict is decided. A failed write
@@ -148,8 +149,8 @@ own runner sets its own marker"). `isChild` is true when it is set. It exempts t
 A14 and A04 only; A12, R44 and A15 apply in every process. A child has no task state, so in a
 child every data command of piece 2 section 5 is denied and every confirmation blocks (no UI).
 
-**Open:** whether a worker started by another runner (gentle-pi's `GENTLE_PI_AGENTS_CHILD`) counts
-as a child. Until decided, only `QBIT_AI_CHILD` does.
+Decided (D35): a worker started by another runner (gentle-pi's `GENTLE_PI_AGENTS_CHILD`) is not a
+child; only `QBIT_AI_CHILD` counts.
 
 ## 7. Failure inside a guard
 
@@ -158,9 +159,8 @@ each guard's exception itself and returns
 `{ block: true, reason: "qbit guard <ID> failed: <message>. The call was not run." }`, writes an
 `error` event, and the first failure in a session also prints `guards: <ID> failed (<message>)`.
 
-**Open:** `rules-design.md` 11.3 says a guard that throws prints "guards off: <reason>", which
-reads as the guard switching off. This piece fails closed instead (the call is blocked). The
-owner confirms or reverses this; until then, closed.
+Decided (D35): a guard that throws fails closed (the call is blocked). This replaces the "guards
+off: <reason>" wording of `rules-design.md` 11.3.
 
 ## 8. Session start
 

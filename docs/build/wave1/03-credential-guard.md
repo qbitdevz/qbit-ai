@@ -35,18 +35,16 @@ case-insensitive on every platform (a credential named `.ENV` is still one).
 | `auth.json` | the file name |
 | `*.pem`, `*.key`, `*.p12`, `*.pfx` | the extension |
 
-**Open:** `.env*` also blocks `.env.example`, which projects commit and agents often need to edit.
-gentle-shell blocks it too. Proposed: exempt `.env.example`, `.env.sample`, `.env.template`.
-Not decided; until then they are blocked.
+Decided (D35): `.env.example`, `.env.sample` and `.env.template` are exempt from `.env*`; they
+are templates projects commit. Known limit: a real secret placed in one is not protected.
 
 ## 3. Where it looks
 
 - **Path tools** `read`, `write`, `edit`, `grep`, `find`, `ls`: every path from foundation section
   5. For `grep` and `find`, the search root and any glob or pattern argument that names a path are
   checked; a search whose root contains a matching directory is not blocked, only one that names
-  it. **Open:** whether a `grep` over a whole project that would read `.env` files is blocked.
-  Proposed: no, and the result is not filtered either (gentle-shell's notes do not say what it
-  does).
+  it. Decided (D35): a `grep` over a whole project that would read `.env` files is not blocked
+  and its result is not filtered; a known limit.
 - **Shell** `bash`: the command is split into words on whitespace and on `; | & < > ( )`, quotes
   removed. Each word that looks like a path (contains `/`, `\`, `.` or `~`) is matched against
   the list. A match anywhere denies the whole command.
@@ -63,10 +61,9 @@ Not decided; until then they are blocked.
   credential files. Ask the user how they want to provide what you need; never ask them to paste
   a secret into the conversation.`
 
-**qbit-vault present** (proposed): checked once at `session_start`, an executable `qbit-vault` on
+**qbit-vault present** (decided, D35): checked once at `session_start`, an executable `qbit-vault` on
 `PATH`, or a home setting `vault: "qbit-vault"`. The Pi docs read so far do not show how an
-extension lists the configured MCP servers, so that check is not used. **Open:** the owner is
-building qbit-vault; he names how it shows up.
+extension lists the configured MCP servers, so that check is not used.
 
 ## 5. Event (D32)
 
@@ -91,7 +88,8 @@ not written, since a path can name a client or a secret's purpose.
 5. The same denial happens when `isChild` is true.
 6. With the vault present the qbit-vault text is used; absent, the ask-the-user text.
 7. The event has guard `A12`, outcome `denied`, the pattern in `detail` and no path.
-8. `guards.A12: "off"` in the home file allows `read .env` and writes no event.
-9. `.aws/credentials` and `.config/gh/hosts.yml` match as pairs; `docs/aws/credentials.md` does
+8. `read .env.example` is allowed; `read .env.production` is denied.
+9. `guards.A12: "off"` in the home file allows `read .env` and writes no event.
+10. `.aws/credentials` and `.config/gh/hosts.yml` match as pairs; `docs/aws/credentials.md` does
    not; a file inside `secrets/` matches, a file named `secrets.md` does not.
-10. `grep -r TOKEN .env` and `find .ssh` are denied; `grep -r TOKEN src` is not.
+11. `grep -r TOKEN .env` and `find .ssh` are denied; `grep -r TOKEN src` is not.

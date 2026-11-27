@@ -717,6 +717,30 @@ Alternatives considered and not chosen: one declaration per task by the model's 
 confirmations only, with no hard deny; a confirmation before reading a credential file; allowing
 and logging without an interface.
 
+## D35. The fifteen open points of the wave 1 specifications
+
+Date: 2026-11-27. Status: decided by the owner, asked in four batches with the recommended option
+first; every answer was the recommended one.
+
+1. Event log: monthly JSONL in the qbit-ai home, 5 MB cap, version field; kept until the D32
+   design pass.
+2. A gentle-pi worker is not a child for qbit-ai; only `QBIT_AI_CHILD` counts.
+3. A guard that fails blocks the call (fail closed); replaces "guards off" in `rules-design.md`
+   11.3.
+4. F0: the agent cannot write the settings files; the user edits them.
+5. A task file is closed when every T line is `done` or `dropped`; `rules/task.md` gets the
+   status words `pending`, `active`, `blocked`, `done`, `dropped`.
+6. Accepted declarations are logged with their level and interface (for D32).
+7. The hard denies stay on with `guards.R44: off`.
+8. A notice after a commit when the branch passes 400 changed lines.
+9. `bash_background` and `monitor` from other packages get the shell guard.
+10. `.env.example`, `.env.sample`, `.env.template` are exempt from the credential guard.
+11. A project-wide grep that would read `.env` files is not blocked.
+12. qbit-vault is detected by an executable on PATH or a home setting.
+13. A requirement in state delivered (Entregado) passes A04.
+14. A04 does not follow index contracts in wave 1; it says so in one notice.
+15. A04 does not compare a REQ's `Reglas` with `Rules at stake:`.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
