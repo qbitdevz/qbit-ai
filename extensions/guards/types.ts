@@ -9,6 +9,8 @@ export type Settings = {
   interface: { extensions?: string[]; exclude?: string[] };
   writerAgents: string[];
   contract: { path?: string };
+  /** `vault`: home file only; "qbit-vault" says the vault is installed (03-credential-guard.md section 4). */
+  vault?: "qbit-vault";
 };
 
 export const DEFAULT_WRITER_AGENTS: readonly string[] = ["worker", "gentle-ai-worker", "jd-fix-agent"];

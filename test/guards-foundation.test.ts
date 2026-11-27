@@ -249,8 +249,8 @@ test("13 session_start prints nothing when all is normal and one line naming R44
   assert.match(off.notes[0], /R44/);
 });
 
-test("extra: the registry starts empty; a child skips A14; a notice is appended to the result once", async () => {
-  assert.equal(GUARDS.length, 0);
+test("extra: a child skips A14; a notice is appended to the result once", async () => {
+  assert.ok(GUARDS.every((g) => typeof g.id === "string"));
   const seen: string[] = [];
   const f = fixture([
     stub("A14", () => (seen.push("A14"), { kind: "deny", id: "A14", reason: "decl" })),

@@ -18,8 +18,8 @@ rule 2). Test runner: `npm test` (node --test).
 
 - T0 S5 inline — done — rules/task.md synced; A10 language sentence restored in the design core (5,965 bytes); npm test 67/67
 - T1 S1-S5 delegated — done — piece 0 foundation: 14 tests, npm test 81/81; choices: GuardNotice result kind, F0 switchable in home file, runner exempts A14/A04 for children
-- T2 S1-S5 delegated — piece 3 credential guard (port)
-- T3 S1-S5 delegated — piece 4 interface guard
+- T2 S1-S5 delegated — done — piece 3 credential guard, ported from gentle-pi 5.0.0 (45 tests; source tests ported, inverted or dropped as listed in a12.ts)
+- T3 S1-S5 delegated — done — piece 4 interface guard (9 tests); both wired in registry.ts by the parent; npm test 136/136
 - T4 S1-S5 delegated — piece 1 declaration guard (Haiku 5.5 trial after)
 - T5 S1-S5 delegated — piece 2 shell guard (port)
 - T6 S1-S5 delegated — piece 5 contract guard

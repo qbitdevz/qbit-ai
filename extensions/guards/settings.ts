@@ -50,6 +50,7 @@ export function loadSettings(homeFile: string, projectFile: string): LoadedSetti
   const home = readJson(homeFile);
   if (home.error) notes.push(`${homeFile} does not parse (${home.error}); all guards stay on.`);
   else if (home.json) {
+    if (home.json.vault === "qbit-vault") settings.vault = "qbit-vault";
     const g = home.json.guards;
     if (g && typeof g === "object" && !Array.isArray(g)) {
       for (const id of GUARD_IDS) {
