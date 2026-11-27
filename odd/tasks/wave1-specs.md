@@ -26,7 +26,9 @@ owner's own product. Writer: Opus in this session, exception to D18 (D33).
 - T3 S1-S5 inline — done — shell confirmations and hard denies → docs/build/wave1/02-shell-guard.md
 - T4 S1-S5 inline — done — credential guard → docs/build/wave1/03-credential-guard.md
 - T5 S1-S5 inline — done — interface guard → docs/build/wave1/04-interface-guard.md
-- T6 S1-S5 delegated — independent paper check of T1-T5 against the design
+- T6 S1-S5 delegated — done — independent paper check: 2 blockers (A04 left out against D19; D20 Haiku trial missing), 7 majors, minors
+- T7 S1-S5 inline — done — corrections: piece 05-contract-guard.md added; proposed and Open marked; never-lower; input event; trial step; tests added
+- T8 S1-S5 delegated — re-check only the T7 changes
 
 ## Log
 
@@ -38,3 +40,4 @@ owner's own product. Writer: Opus in this session, exception to D18 (D33).
   only `before_agent_start`; `rules/core.md` still carries revision 3 and `test/core.test.ts`
   compares it with the design byte for byte; STATE says 67 tests, a grep finds 54 top-level.
 - L3 (2026-11-27) T1-T5 written inline by Opus (D33) under docs/build/wave1/ with a README; the Data change format taken from rules/task.md. Open points left named in each document.
+- L4 (2026-11-27) T6 verdict: S1 partial, S2 partial, S3 partial, S4 met, S5 partial. T7 fixed all blockers and majors and the minors; D34 mention of RPC read as no-UI only when hasUI is false (RPC forwards dialogs).

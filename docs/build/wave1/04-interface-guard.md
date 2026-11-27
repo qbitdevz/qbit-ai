@@ -18,14 +18,15 @@ A `write` or `edit` whose path:
 - ends in one of the extensions of `interface.extensions` (project settings, foundation section 3),
   default `.tsx .jsx .vue .svelte .astro .html .css .scss`; and
 - is not under `<project root>/design/`; and
-- is not a test file: a name containing `.test.` or `.spec.`, or a path segment `test`, `tests`,
+- is not a test file (definition proposed): a name containing `.test.` or `.spec.`, or a path segment `test`, `tests`,
   `__tests__`, `e2e`; and
 - does not match a glob of `interface.exclude` (project settings), for files that carry an
   interface extension but are not interface, such as mail templates or generated reports.
 
 ## 3. Condition
 
-`<project root>/design/system.md` does not exist, or exists and is empty. The file is not parsed
+`<project root>/design/system.md` does not exist, or exists and is empty (the empty case is
+proposed: an empty file states nothing). The file is not parsed
 beyond that: a file holding only the line `Design system: none. Decided by the owner on <date>.`
 counts as present (D27). The check runs on every matching call; there is no cache, because the
 file may be written during the session.
@@ -51,7 +52,10 @@ It does not read the declaration, so `Interface: none` does not get past it (des
   section 7, which is text.
 - "A new screen needs directions first" is not checked here; it rests on the declaration and the
   skill.
-- A non-interface file with an interface extension is blocked until `interface.exclude` names it.
+- A non-interface file with an interface extension is blocked until `interface.exclude` names it;
+  the user adds that setting (foundation F0).
+- The agent can write `design/system.md` itself, the "none" line included; that it follows the
+  owner's decision rests on the skill and on the owner reading the declaration.
 
 ## 7. Tests (written first, each seen failing)
 

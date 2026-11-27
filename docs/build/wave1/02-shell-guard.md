@@ -15,8 +15,10 @@ a Tracked or Sensitive task file on a non-default branch, else `ctx.ui.confirm`;
 publish confirm; not a git repository: section 11.2."
 
 D34: qbit-ai writes its own copy of the gentle-shell list. Applies to `bash` in every process.
-Switched off only by `guards.R44: "off"` (D15); **the hard denies stay on even then**, as in
-gentle-shell, where "config cannot lift" them.
+Switched off only by `guards.R44: "off"` (D15). **Proposed, Open:** the hard denies of section 3
+stay on even then, as in gentle-shell, where configuration cannot lift them. `rules-design.md`
+section 9 gives every code rule an off setting, so this is a narrowing the owner confirms; if he
+does not, `off` switches off section 3 too.
 
 ## 2. Reading a command
 
@@ -36,6 +38,9 @@ Commands inside `$( )`, backticks and `bash -c "<...>"` are checked too, one lev
 | Force push | `git push` with `-f`, `--force`, `--force-with-lease`, `--force-if-includes`, or a refspec starting with `+` |
 | `chmod -R 777`, `chown -R` | any target |
 
+The `+refspec` form of force push is added to the gentle-shell list (proposed): it forces the same
+way.
+
 Reason: `Blocked: "<simple command>" can destroy work and is never run by the agent. If it is
 really needed, the user runs it themselves.` Event outcome `denied`.
 
@@ -53,7 +58,8 @@ authorize data loss".
 | `git reset` (not `--hard`), `git restore`, `git checkout -f`/`--force`, `git stash drop`, `git stash clear` | `Discard changes` |
 | `rm` recursive on any other target | `Recursive delete` |
 | `find` with `-delete` or `-exec rm` | `Delete files` |
-| `npm publish`, `pnpm publish`, `yarn publish`, `pi remove` | `Publish` / `Remove package` |
+| `git clean` (not forced; it normally refuses, but a config can allow it) | `Discard changes` |
+| `npm publish`, `pi remove`; `pnpm publish`, `yarn publish` (added, proposed) | `Publish` / `Remove package` |
 
 Question text: `Run "<simple command>" in <cwd>?`. Confirmed once applies to that one call only;
 the next call asks again (D30's "the confirmation is not remembered").
@@ -73,7 +79,8 @@ For a data command:
 1. No open task file (piece 1 section 6), or the task file holds no line starting `Data change:` →
    deny: `Blocked: "<simple command>" rewrites stored data. Add to the task file a "Data change:"
    line with a backup or export path, a dry run and a rollback, then run it again.`
-2. The line exists but the first path it names does not exist → deny: `Blocked: the backup
+2. The line exists but its backup path does not exist → deny. The backup path is the text after
+   the word `backup` or `export` up to the next ` |`, trimmed (so a path may hold spaces): `Blocked: the backup
    "<path>" named in "Data change:" does not exist.`
 3. Otherwise confirm, title `Data change`, question showing the full `Data change:` line and the
    command.
@@ -112,9 +119,11 @@ with anything after `-p`, `--password`, `PGPASSWORD=`, `://user:` cut out:
   to the verifier.
 - A command built at run time (a variable, `eval`, a file run with `sh`) is not seen.
 - The SQL check reads text, so `DELETE` inside a string literal of a read query confirms too.
-- **Not in this piece:** the line count after a commit (section 4.4 item 3, a notice on
-  `tool_result`), which belongs with the commit-slicing rule; `bash_background` and `monitor`,
-  which qbit-ai does not ship. **Open:** whether those tools, when another package provides them,
+- **Open:** the line count after a commit (R44 row, `tool_result`; section 4.4 item 3, "a
+  notice"). The design gives no threshold or base. Proposed: after a successful `git commit`,
+  append `Notice: <n> lines changed since <default branch>` when `n` passes 400 (the slice size
+  of the ODD workflow). Not built until the owner confirms.
+- **Not in this piece:** `bash_background` and `monitor`, which qbit-ai does not ship. **Open:** whether those tools, when another package provides them,
   get the same guard. Proposed: yes, by the same tool-name list.
 
 ## 9. Tests (written first, each seen failing)
@@ -135,3 +144,8 @@ with anything after `-p`, `--password`, `PGPASSWORD=`, `://user:` cut out:
    it confirms; with `vcs: none` it is allowed.
 9. The event `detail` of `psql postgres://u:pw@h/db -c "DROP TABLE t"` does not contain `pw`.
 10. `git status && git log` is allowed with no event.
+11. `bash -c "git reset --hard"` and `echo $(git push --force)` are hard denies (one level deep).
+12. A `Data change:` line with an empty `rollback` field is denied naming `rollback`; a backup path
+    with spaces is read whole.
+13. The default branch comes from `origin/HEAD`, else `main`, else `master`.
+14. A confirmed and a declined call each write their event (`confirmed`, `declined`).

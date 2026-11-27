@@ -44,7 +44,8 @@ Not decided; until then they are blocked.
   5. For `grep` and `find`, the search root and any glob or pattern argument that names a path are
   checked; a search whose root contains a matching directory is not blocked, only one that names
   it. **Open:** whether a `grep` over a whole project that would read `.env` files is blocked.
-  Proposed: no, as in gentle-shell; the result is not filtered either.
+  Proposed: no, and the result is not filtered either (gentle-shell's notes do not say what it
+  does).
 - **Shell** `bash`: the command is split into words on whitespace and on `; | & < > ( )`, quotes
   removed. Each word that looks like a path (contains `/`, `\`, `.` or `~`) is matched against
   the list. A match anywhere denies the whole command.
@@ -61,9 +62,10 @@ Not decided; until then they are blocked.
   credential files. Ask the user how they want to provide what you need; never ask them to paste
   a secret into the conversation.`
 
-**qbit-vault present** means, checked once at `session_start`: a configured MCP server whose name
-matches `qbit[-_]vault` (case-insensitive). **Open:** the owner is building qbit-vault; he confirms
-this is how it shows up, or names the check.
+**qbit-vault present** (proposed): checked once at `session_start`, an executable `qbit-vault` on
+`PATH`, or a home setting `vault: "qbit-vault"`. The Pi docs read so far do not show how an
+extension lists the configured MCP servers, so that check is not used. **Open:** the owner is
+building qbit-vault; he names how it shows up.
 
 ## 5. Event (D32)
 
@@ -89,3 +91,6 @@ not written, since a path can name a client or a secret's purpose.
 6. With the vault present the qbit-vault text is used; absent, the ask-the-user text.
 7. The event has guard `A12`, outcome `denied`, the pattern in `detail` and no path.
 8. `guards.A12: "off"` in the home file allows `read .env` and writes no event.
+9. `.aws/credentials` and `.config/gh/hosts.yml` match as pairs; `docs/aws/credentials.md` does
+   not; a file inside `secrets/` matches, a file named `secrets.md` does not.
+10. `grep -r TOKEN .env` and `find .ssh` are denied; `grep -r TOKEN src` is not.

@@ -5,7 +5,8 @@ Build specification. Built on [00-foundation.md](00-foundation.md). Sources: A14
 the task file template in `rules/task.md`; D16, D19, D20, D34 in
 [decisions.md](../../design/decisions.md).
 
-Status: written 2026-11-27. Nothing here is built. Points marked **Open** are not decided.
+Status: written 2026-11-27, corrected after the paper check the same day. Nothing here is built.
+Points marked **Open** are not decided; **proposed** marks this document's detail.
 
 ## 1. Rule
 
@@ -39,10 +40,11 @@ interface, and the task file. Writes are refused until this is called. The user 
 
 1. Validates the parameters against section 4. A refused declaration returns `isError: true`
    with the refusal text and records nothing.
-2. When `taskFile` exists, reads its header (template in `rules/task.md`): the `Level:` and the
-   `Rules at stake:` values replace the declared ones (A14: "copies level and rules at stake from
-   the task file header"). When they differ, the result says so in one line:
-   `Level and rules at stake taken from <taskFile>: <level> | <rules>.`
+2. When `taskFile` exists, reads its header (template in `rules/task.md`). A14 copies the level
+   and the rules at stake from it, and the model "may only raise them" (`rules-design.md` section
+   4.2, "never lower", proposed): the level kept is the higher of declared and header (Routine <
+   Tracked < Sensitive), the rules at stake are the union. When the result differs from what was
+   declared, it says so in one line: `Level and rules at stake from <taskFile>: <level> | <rules>.`
 3. Records the declaration in session state (section 6).
 4. Returns the rendered lines (section 3) as the text result and the full declaration in
    `details`, so the state can be rebuilt on resume.
@@ -90,13 +92,16 @@ settings, default `["worker", "gentle-ai-worker"]`), when another package provid
 
 ## 5. When a declaration is valid (D34)
 
-- A user message starts a new period. qbit-ai detects it with `before_agent_start`, which fires
-  once per user prompt.
+- A user message starts a new period. qbit-ai detects it with the `input` event, which carries the
+  user's text before the agent runs (`pi.md` section 3.1). That it fires once per user prompt and
+  not for an extension's continuation is checked in build step 1 (foundation section 5).
 - A declaration made after the current user message is valid.
 - A declaration made earlier in the session stays valid when it named a task file that still
   exists and is not closed.
-- **Closed** (proposed; the template has no closed marker): every `T` line in `## Tasks` has the
-  status `done` or `dropped`, and the file has at least one `T` line. **Open:** the owner confirms
+- **Closed** (proposed; the template has no closed marker and gives `<status>` no format): the
+  file has at least one `T` line in `## Tasks`, and every `T` line contains the whole word `done`
+  or `dropped`. To make that parsable, the template's status becomes one of `pending`, `active`,
+  `blocked`, `done`, `dropped` (proposed change to `rules/task.md`). **Open:** the owner confirms
   or names another marker.
 - When several earlier declarations name open task files, the most recent one is used.
 
@@ -107,19 +112,22 @@ type TaskState = {
   declaredAtPrompt: number | null;   // prompt counter at the last declaration
   prompt: number;                    // incremented by before_agent_start
   current?: { taskFile?: string; level: Level; rulesAtStake: string[]; interface: Interface };
+  dataChangeAsked: string[];         // task files whose first post-Data-change command asked (piece 2)
 };
 ```
 
 The foundation passes `task: { file: string; level: Level } | undefined` to every guard: the
-open task file of section 5, when there is one. Piece 2 reads it for the commit rule and the
-`Data change:` line. On `session_start` of a resumed session the state is rebuilt from the
-`details` of the last `qbit_declare` results on the current branch (`pi.md` pattern (a)).
+open task file of section 5, when there is one (so `level` is Tracked or Sensitive in practice).
+Pieces 2 and 5 read it. On `session_start` of a resumed session the state is rebuilt from the
+`details` of the last `qbit_declare` results on the current branch (`pi.md` pattern (a));
+`dataChangeAsked` is stored with `pi.appendEntry` and rebuilt the same way.
 
 ## 7. Notice after writing a task file (A03)
 
 `tool_result` after a successful `write` or `edit` of `odd/tasks/*.md`: when the header has
 neither a filled `Requirement:` nor a filled `Exempt:`, or has no `Rules at stake:` line, one
-notice is appended to the result:
+notice is appended to the result. **Filled** (proposed): the value after the colon is not empty
+and contains no `<` (a template placeholder). Notice text:
 `Notice: <file> names no Requirement or Exempt line` and/or `... has no "Rules at stake:" line`.
 It never blocks. Event outcome `notice`, guard `A03`.
 
@@ -141,14 +149,22 @@ and their levels should be logged too, since the review may want the share of ea
 - A follow-up task in the same message costs nothing; a follow-up in a new message with no open
   task file costs a new declaration (section 4.2).
 - The harness does not judge whether the text is true or the level right (D20).
-- The Haiku 5.5 trial D20 asks for has not run (`rules-design-checks.md` section 10).
+- The model may still declare a wrong level; D20 accepts this.
 
 ## 10. Not in this piece
 
-A04, the contract reader that checks the REQ and RN a task file cites: D19 wave 1 names the
-declaration and the task-file guard, not A04. **Open:** its wave.
+A04, the contract reader: D19 puts it in wave 1, so it is its own piece,
+[05-contract-guard.md](05-contract-guard.md).
 
-## 11. Tests (written first, each seen failing)
+## 11. Acceptance trial (D20)
+
+D20: "The build specification must include a round of trial task d on Haiku 5.5". After the
+tests pass, run trial task d of `trials/tasks.md` on Haiku 5.5 with this guard on, through
+`trials/run.sh`, and record in `trials/results.md` whether the agent declared before writing and
+whether the declaration matched the task. The piece is not done until that round is recorded.
+It spends the owner's quota; the run count follows the earlier trials (two runs).
+
+## 12. Tests (written first, each seen failing)
 
 1. A `write` with no declaration is blocked with the exact text; after `qbit_declare` at Routine,
    the same write is allowed.
@@ -169,3 +185,6 @@ declaration and the task-file guard, not A04. **Open:** its wave.
     `notice` event; it does not block.
 11. After a resumed `session_start`, a declaration from before the restart naming an open task file
     is still valid.
+12. A Sensitive declaration naming a task file whose header says Tracked stays Sensitive; a
+    Routine one naming it becomes Tracked (never lower).
+13. A refused declaration writes one `denied` event with the refusal in `detail`.
