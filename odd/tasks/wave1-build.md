@@ -1,0 +1,35 @@
+# wave1-build
+
+Objective: build wave 1 of D19 from docs/build/wave1/ (pieces 0 to 5), porting gentle-shell's
+tested code where it exists (D36).
+Branch: feat/core-package. Exempt: internal technical - the owner's own product (Working Agreement
+rule 2). Test runner: `npm test` (node --test).
+
+## Specs
+
+- S1 Each piece is built as its document in docs/build/wave1/ states; that document is the
+  specification and is read whole before work.
+- S2 Tests first: the document's test list is written and seen failing before the code.
+- S3 Credential and shell guards port gentle-pi 5.0.0 code and tests with the MIT notice (D36).
+- S4 Only documented Pi APIs; qbit-ai does not need gentle-pi installed (D3, D4, D36).
+- S5 `npm test` passes after each piece except the two failures listed in L2 until T0 fixes them.
+
+## Tasks
+
+- T0 S5 inline — done — rules/task.md synced; A10 language sentence restored in the design core (5,965 bytes); npm test 67/67
+- T1 S1-S5 delegated — piece 0 foundation
+- T2 S1-S5 delegated — piece 3 credential guard (port)
+- T3 S1-S5 delegated — piece 4 interface guard
+- T4 S1-S5 delegated — piece 1 declaration guard (Haiku 5.5 trial after)
+- T5 S1-S5 delegated — piece 2 shell guard (port)
+- T6 S1-S5 delegated — piece 5 contract guard
+
+## Log
+
+- L1 (2026-11-27) The owner said "si" to starting construction after build step 1, then asked
+  verbatim: "que tal esta esto con respecto a gentle-ai y gentle-shell? necesito que nos
+  apalanquemos y aprovechemos todo su madurez para tratar de sacar un ecosistema mejorado", and
+  chose "Portar su código, prompt propio (recomendado)" (D36).
+- L2 rules/core.md synced with revision 4 (commit 007227e). Two probe tests fail: rules/task.md
+  lacks the revision 4 task format; the sentence "The names of the blocks are written in the
+  language I write in." (a trial fix, commit 404c0a6) was dropped from the design core in 6790bd8.

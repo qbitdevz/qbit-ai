@@ -741,6 +741,27 @@ first; every answer was the recommended one.
 14. A04 does not follow index contracts in wave 1; it says so in one notice.
 15. A04 does not compare a REQ's `Reglas` with `Rules at stake:`.
 
+## D36. Port gentle-shell's tested code; keep qbit-ai's own prompt
+
+Date: 2026-11-27. Status: decided by the owner. His words: "necesito que nos apalanquemos y
+aprovechemos todo su madurez para tratar de sacar un ecosistema mejorado".
+
+- **Port, do not rewrite.** Where gentle-shell already has tested code for a qbit-ai rule, qbit-ai
+  ports that code and its tests into its own extension instead of building from the specification
+  alone. First case: the credential guard (A12) from `lib/sensitive-paths.ts` and the destructive
+  command guard (R44) from `lib/destructive-command-guard.ts`, with their tests
+  (`tests/sensitive-path-tools.test.ts`, `tests/destructive-command-guard.test.ts`).
+- **Licence.** gentle-pi 5.0.0 is MIT (`LICENSE`: "Copyright (c) 2025 Mario Zechner"). Each ported
+  file keeps that notice in a header with the source path and version.
+- **Not ported:** the prompt (its size is what qbit-ai was measured against), unexported Pi
+  internals (D4), and anything that would make qbit-ai depend on gentle-pi being installed (D3).
+- **Where the specification and the ported code differ,** the specification's decisions (D34,
+  D35) win and the difference is written in the piece's document; the ported tests that still
+  apply stay.
+
+Alternatives considered and not chosen: running qbit-ai on top of gentle-pi; a full map of
+gentle-shell before deciding.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.

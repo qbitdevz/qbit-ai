@@ -7,6 +7,11 @@ shell words"); D33 and D34 in [decisions.md](../../design/decisions.md); the gen
 
 Status: written 2026-11-27. Nothing here is built.
 
+**Port (D36).** Built by porting gentle-pi 5.0.0 `lib/sensitive-paths.ts` and the path-tool evaluation in `extensions/gentle-ai.ts` (`evaluateSensitivePathTool`, `findSensitiveCommandPath`)` and `tests/sensitive-path-tools.test.ts` (MIT; keep the notice
+"Copyright (c) 2025 Mario Zechner" with the source path in each ported file). The lists and the
+messages of this document win where they differ (D34, D35); every ported test that still applies
+stays, and each difference is listed at the top of the ported file.
+
 ## 1. Rule
 
 D34: "Blocked for every path tool and shell word, never read. The message points to qbit-vault

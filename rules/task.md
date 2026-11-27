@@ -3,6 +3,7 @@
 Objective: <one line>
 Requirement: REQ-nn[, RN-nn]        or   Exempt: bug fix | refactor | internal technical - <reason>
 Level: Tracked | Sensitive - <reason>        Rules at stake: RN-nn, ... | none
+Interface: none | existing screen | new screen
 Contract: v<n>         Branch: <name> | none (not a git repository)         Test runner: <command or none>
 Data change: backup <path> | dry run <result> | rollback <how>        (only when stored data is rewritten)
 ## Specs

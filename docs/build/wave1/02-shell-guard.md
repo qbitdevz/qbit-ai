@@ -8,6 +8,11 @@ actions"), D34 in [decisions.md](../../design/decisions.md); the gentle-shell li
 
 Status: written 2026-11-27. Nothing here is built.
 
+**Port (D36).** Built by porting gentle-pi 5.0.0 `lib/destructive-command-guard.ts` and `tests/destructive-command-guard.test.ts` (MIT; keep the notice
+"Copyright (c) 2025 Mario Zechner" with the source path in each ported file). The lists and the
+messages of this document win where they differ (D34, D35); every ported test that still applies
+stays, and each difference is listed at the top of the ported file.
+
 ## 1. Rule
 
 R44: "Hard denies and data-loss confirmations; data rewrite check (4.4); `git commit` allowed with
