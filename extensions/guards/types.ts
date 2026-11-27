@@ -31,13 +31,15 @@ export type GuardInput = {
   task?: { file: string; level: TaskLevel };
   /** Session task state (piece 1 section 6), owned by the runner; A14 reads it. */
   taskState?: TaskState;
+  /** Persists that the first post-Data-change command of a task file asked (R44); the runner's. */
+  markDataChangeAsked?: (file: string) => void;
 };
 
 /** `detail` (proposed) is what the event log records; without it the reason is recorded, cut to 200 characters. */
 export type GuardVerdict =
   | { kind: "allow" }
   | { kind: "deny"; id: string; reason: string; detail?: string }
-  | { kind: "confirm"; id: string; title: string; question: string; reason: string; detail?: string };
+  | { kind: "confirm"; id: string; title: string; question: string; reason: string; detail?: string; onConfirmed?: () => void };
 
 /** A notice never blocks; its text is appended to the call's result. */
 export type GuardNotice = { kind: "notice"; id: string; text: string; detail?: string; outcome?: "notice" | "error" };

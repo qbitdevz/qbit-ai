@@ -109,7 +109,11 @@ export function matchCredentialCommand(command: string): string | undefined {
   for (const escapes of [true, false]) {
     for (const word of shellWords(command, escapes)) {
       if (!looksLikePath(word)) continue;
-      const hit = matchCredentialPath(word);
+      // A path glued to a prefix in one word (`@.env`, `--file=.env`, `HEAD:.env`, `VAR=.env`): the
+      // whole word first (a Windows drive path stays whole), then each part split on = : @.
+      // `--include=.env` only filters names, so it is not split (the source test allows it).
+      const filter = /^--(?:include|exclude|exclude-dir|glob|iglob)=/.test(word);
+      const hit = matchCredentialPath(word) ?? (filter ? undefined : word.split(/[=:@]/).map(matchCredentialPath).find(Boolean));
       if (hit) return hit;
     }
   }

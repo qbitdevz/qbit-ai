@@ -184,6 +184,7 @@ export function createGuards(opts: RunnerOptions) {
         settings,
         task: openTask(taskState, projectRoot),
         taskState,
+        markDataChangeAsked,
       };
       const protectedFiles = [homeFile, projectFile].map((f) => normalisePath(f, cwd, opts.userHome, platform));
       const ordered = [makeF0(protectedFiles, platform), ...registry];
@@ -211,6 +212,7 @@ export function createGuards(opts: RunnerOptions) {
         const yes = await ctx.ui.confirm(result.title, result.question);
         if (yes) {
           event(ctx, result.id, "confirmed", tool, detail, isChild);
+          result.onConfirmed?.();
           return undefined;
         }
         event(ctx, result.id, "declined", tool, detail, isChild);

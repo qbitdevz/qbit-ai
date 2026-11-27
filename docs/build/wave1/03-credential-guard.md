@@ -52,7 +52,11 @@ are templates projects commit. Known limit: a real secret placed in one is not p
   and its result is not filtered; a known limit.
 - **Shell** `bash`: the command is split into words on whitespace and on `; | & < > ( )`, quotes
   removed. Each word that looks like a path (contains `/`, `\`, `.` or `~`) is matched against
-  the list. A match anywhere denies the whole command.
+  the list. A match anywhere denies the whole command. Each word is also split on `=`, `:` and
+  `@` and every part is matched, so `curl -d @.env`, `--file=.env`, `git show HEAD:.env` and
+  `VAR=.env` are denied (found by the code review of 2026-11-27). Words starting with
+  `--include=`, `--exclude=`, `--exclude-dir=`, `--glob=` or `--iglob=` are not split: they name
+  a filter, not a file to read.
 
 ## 4. Effect
 

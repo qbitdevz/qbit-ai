@@ -83,6 +83,21 @@ test("2 a confirm verdict: yes allows and writes confirmed, no blocks and writes
   assert.equal(no.events()[0].outcome, "declined");
 });
 
+test("2b onConfirmed on a confirm verdict runs only after a yes", async () => {
+  for (const [opts, expected] of [
+    [{ confirm: true }, 1],
+    [{ confirm: false }, 0],
+    [{ hasUI: false }, 0],
+  ] as const) {
+    let n = 0;
+    const verdict: GuardResult = { kind: "confirm", id: "R44", title: "T", question: "Run it?", reason: "r", onConfirmed: () => void n++ };
+    const f = fixture([stub("R44", verdict)], opts);
+    await f.g.sessionStart({}, f.ctx);
+    await call(f, "bash", { command: "x" });
+    assert.equal(n, expected, JSON.stringify(opts));
+  }
+});
+
 test("3 a confirm verdict without UI blocks with the exact no-UI reason", async () => {
   const f = fixture([stub("R44", { kind: "confirm", id: "R44", title: "T", question: "Run it?", reason: "r" })], {
     hasUI: false,

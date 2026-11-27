@@ -114,6 +114,7 @@ function isSqlRewrite(s: Simple): boolean {
     else if (["-c", "-e", "--command", "--execute"].includes(a)) {
       if (s.args[i + 1] !== undefined) texts.push(s.args[++i]);
     } else if (/^--(?:command|execute)=/.test(a)) texts.push(a.replace(/^--(?:command|execute)=/, ""));
+    else if (/^-[ce]./.test(a)) texts.push(a.slice(2));
     else if (!a.startsWith("-") && /\s/.test(a)) texts.push(a);
   }
   if (s.heredoc) texts.push(s.heredoc);
@@ -156,7 +157,7 @@ function classify(s: Simple): Omit<Match, "text" | "simple">[] {
     else if (r?.level === "commit") push("commit", "Commit", "confirm commit");
     else if (r) confirm(r.title);
   } else if (name === "chmod") {
-    if (args.some((a) => /^-[^-]*R/.test(a) || a === "--recursive") && args.includes("777")) push("hard", "", "hard-deny");
+    if (args.some((a) => /^-[^-]*R/.test(a) || a === "--recursive") && args.some((a) => /^0*777$/.test(a) || /^[ugoa]*[+=]rwx$/.test(a))) push("hard", "", "hard-deny");
   } else if (name === "chown") {
     if (args.some((a) => /^-[^-]*R/.test(a) || a === "--recursive")) push("hard", "", "hard-deny");
   } else if (name === "find") {
@@ -279,8 +280,8 @@ function makeGuard(hardOnly: boolean, deps: R44Deps): GuardDef {
   const defaultBranchOf = deps.defaultBranch ?? ((cwd: string) => resolveDefaultBranch((a) => runGit(cwd, a)));
   const currentBranchOf = deps.currentBranch ?? ((cwd: string) => runGit(cwd, ["rev-parse", "--abbrev-ref", "HEAD"]));
   const changedLines = deps.changedLines ?? realChangedLines;
-  // "First command after Data change asked", by task file. Lives here; it is not persisted across a
-  // resumed session (the parent would have to keep it with the session).
+  // "First command after Data change asked", by task file. The runner's task state (persisted, read
+  // from `input.taskState`) is the record; this set serves callers that pass no task state.
   const asked = new Set<string>();
   // The default branch is read once per session; a guard instance serves one process, so once per root.
   const defaults = new Map<string, string>();
@@ -353,13 +354,22 @@ function makeGuard(hardOnly: boolean, deps: R44Deps): GuardDef {
 
     // First command after "Data change:" appears (section 5), once per task file.
     let firstAsk: GuardVerdict | undefined;
-    if (task && dataLine && !asked.has(task.file)) {
+    const wasAsked = (file: string) => (input.taskState ? input.taskState.dataChangeAsked.includes(file) : asked.has(file));
+    if (task && dataLine && !wasAsked(task.file)) {
       const simples = simpleCommands(command);
       const other = simples.find((s) => !isReadOrTest(s));
       if (other) {
-        asked.add(task.file);
         const m = { text: other.text } as Match;
-        firstAsk = confirm(m, "Data change", `Run "${other.text}" in ${input.cwd}? It is the first command since the task file named a data change. ${dataLine.line}`, "data-change first command");
+        const file = task.file;
+        // Marked only when the user says yes: the runner calls this after ctx.ui.confirm returns true.
+        const onConfirmed = () => {
+          asked.add(file);
+          input.markDataChangeAsked?.(file);
+        };
+        firstAsk = {
+          ...confirm(m, "Data change", `Run "${other.text}" in ${input.cwd}? It is the first command since the task file named a data change. ${dataLine.line}`, "data-change first command"),
+          onConfirmed,
+        } as GuardVerdict;
       }
     }
     if (confirms.length > 0) return confirms[0];

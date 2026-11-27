@@ -120,3 +120,30 @@ test("issue #2285 examples are recursive data loss like a plain rm, not hard", (
     assert.ok(matches.every((m) => m.level !== "hard"), command);
   }
 });
+
+// Review fix: a SQL flag glued to its value, and chmod -R with other world-writable modes.
+for (const command of [
+  `psql -c"DELETE FROM t" db`,
+  `psql -c'drop table x'`,
+  `mysql -e"delete from t"`,
+  `mysql --execute="update t set a=1"`,
+  `psql --command=TRUNCATE`,
+]) {
+  test(`glued SQL flag is a data command: ${command}`, () => {
+    assert.ok(recognize(command).some((m) => m.level === "data"), command);
+  });
+}
+
+test("a glued SELECT stays allowed", () => {
+  assert.deepEqual(recognize(`psql -c"SELECT 1"`), []);
+});
+
+for (const command of ["chmod -R 0777 x", "chmod -R a+rwx x", "chmod -R ugo+rwx x", "chmod -R 777 x"]) {
+  test(`chmod hard deny: ${command}`, () => {
+    assert.equal(recognize(command)[0]?.level, "hard", command);
+  });
+}
+
+test("chmod -R 755 is not a hard deny", () => {
+  assert.deepEqual(recognize("chmod -R 755 x"), []);
+});

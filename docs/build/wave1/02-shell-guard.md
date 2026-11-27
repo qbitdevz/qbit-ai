@@ -42,7 +42,7 @@ Commands inside `$( )`, backticks and `bash -c "<...>"` are checked too, one lev
 | `git reset --hard` | any form |
 | `git clean` with force | `-f`, `--force`, or a cluster containing `f` |
 | Force push | `git push` with `-f`, `--force`, `--force-with-lease`, `--force-if-includes`, or a refspec starting with `+` |
-| `chmod -R 777`, `chown -R` | any target |
+| `chmod -R 777` (also `0777`, `a+rwx`, `ugo+rwx` and the like), `chown -R` | any target |
 
 The `+refspec` form of force push is added to the gentle-shell list (proposed): it forces the same
 way.
@@ -73,8 +73,8 @@ the next call asks again (D30's "the confirmation is not remembered").
 ## 5. Data rewrites (section 4.4 item 6)
 
 A **data command** is:
-- `psql`, `mysql`, `mariadb`, `sqlite3` whose SQL text (from `-c`, `-e`, the trailing argument, or
-  a here-string) contains, case-insensitive, `UPDATE`, `DELETE`, `DROP`, `TRUNCATE`, `ALTER` or
+- `psql`, `mysql`, `mariadb`, `sqlite3` whose SQL text (from `-c`, `-e` with or without a space,
+  `--command=`, `--execute=`, the trailing argument, or a here-string) contains, case-insensitive, `UPDATE`, `DELETE`, `DROP`, `TRUNCATE`, `ALTER` or
   `INSERT ... ON CONFLICT ... DO UPDATE`; a `-f <file>` argument counts as a data command whatever
   the file holds;
 - a migration run: `alembic upgrade|downgrade`, `prisma migrate deploy|reset|dev`, `prisma db
@@ -93,7 +93,10 @@ For a data command:
 
 Section 4.4 also says: "When `Data change:` exists, confirm the first `bash` command that is not a
 recognized read or test command." This piece does it once per task file: the first such command
-after the line appears asks, title `Data change`, and later ones do not. A **read or test command**
+after the line appears asks, title `Data change`, and later ones do not. Only a confirmed yes
+marks it as asked (the confirm verdict's `onConfirmed`, stored through the runner with
+`pi.appendEntry` so it survives resume); after a no, or with no interface, the next such command
+asks again. A **read or test command**
 is one whose first word is `ls`, `cat`, `head`, `tail`, `grep`, `rg`, `find` (without `-delete`),
 `git status|log|diff|show`, `node --test`, `npm test`, `pnpm test`, `pytest`, `go test`, `cargo test`.
 

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createGuards } from "../extensions/guards/runner.ts";
 import { makeR44, resolveDefaultBranch, R44_HARD } from "../extensions/guards/r44.ts";
+import { DATA_CHANGE_ENTRY, newTaskState } from "../extensions/guards/task-state.ts";
 import type { GuardInput, TaskLevel } from "../extensions/guards/types.ts";
 
 const SETTINGS = { guards: {}, interface: {}, writerAgents: [], contract: {} };
@@ -199,6 +200,9 @@ test("7 after Data change appears the first non-read command asks once; npm test
   const first = f.r44.run(f.input("node scripts/x.js", { task })) as any;
   assert.equal(first.kind, "confirm");
   assert.equal(first.title, "Data change");
+  // only a confirmed yes marks it (the runner calls onConfirmed after ctx.ui.confirm returns true)
+  assert.equal((f.r44.run(f.input("node scripts/x.js", { task })) as any).kind, "confirm");
+  first.onConfirmed();
   assert.deepEqual(f.r44.run(f.input("node scripts/x.js", { task })), { kind: "allow" });
   assert.deepEqual(f.r44.run(f.input("npm test", { task })), { kind: "allow" });
   // another task file has its own state; no line means nothing to ask
@@ -317,4 +321,51 @@ test("the guard covers bash_background and monitor, not other tools", () => {
   assert.deepEqual(f.r44.run(f.input("git reset --hard", { tool: "read" })), { kind: "allow" });
   assert.equal((R44_HARD.run(f.input("git reset --hard")) as any).kind, "deny");
   assert.deepEqual(R44_HARD.run(f.input("git push origin x")), { kind: "allow" });
+});
+
+test("7b the first-command ask is marked only by a confirmed yes, through the runner state", async () => {
+  const f = fixture();
+  const task = f.taskFile("Data change: backup b | dry run ok | rollback r\n");
+  const state = newTaskState();
+  const marked: string[] = [];
+  const over = { task, taskState: state, markDataChangeAsked: (file: string) => (marked.push(file), state.dataChangeAsked.push(file)) };
+  // building the verdict marks nothing; asking again still asks
+  assert.equal((f.r44.run(f.input("node a.js", over)) as any).kind, "confirm");
+  assert.deepEqual(marked, []);
+  const again = f.r44.run(f.input("node a.js", over)) as any;
+  assert.equal(again.kind, "confirm");
+  again.onConfirmed();
+  assert.deepEqual(marked, [task.file]);
+  assert.deepEqual(f.r44.run(f.input("node a.js", over)), { kind: "allow" });
+  // a resumed state that already holds the file does not ask
+  const resumed = { ...over, taskState: { ...newTaskState(), dataChangeAsked: [task.file] } };
+  assert.deepEqual(f.r44.run(f.input("node a.js", resumed)), { kind: "allow" });
+});
+
+test("7c end to end: a declined ask asks again, a yes marks it and persists the entry", async () => {
+  const f = fixture();
+  const entries: Array<[string, unknown]> = [];
+  const dump = join(f.project, "d.sql");
+  writeFileSync(dump, "x");
+  mkdirSync(join(f.project, "odd", "tasks"), { recursive: true });
+  writeFileSync(join(f.project, "odd", "tasks", "t.md"), "Level: Sensitive\nRules at stake: none\nData change: backup " + dump + " | dry run ok | rollback r\n\n## Tasks\nT1 open\n");
+  const g = createGuards({
+    guards: [R44_HARD, f.r44],
+    env: { QBIT_HOME: f.home },
+    userHome: f.base,
+    git: () => f.project,
+    appendEntry: (t, d) => entries.push([t, d]),
+  });
+  await g.sessionStart({}, f.ctx);
+  await g.declare({ understood: "x", assumed: "nothing", level: "Sensitive", rulesAtStake: [], interface: "none", reason: "data", taskFile: "odd/tasks/t.md" }, f.ctx);
+  const run = () => g.toolCall({ toolName: "bash", toolCallId: "c", input: { command: "node a.js" } }, f.ctx);
+  f.setAnswer(false);
+  assert.equal((await run())?.block, true);
+  assert.equal((await run())?.block, true, "asks again after a no");
+  assert.deepEqual(entries, []);
+  f.setAnswer(true);
+  assert.equal(await run(), undefined);
+  assert.deepEqual(entries, [[DATA_CHANGE_ENTRY, { file: "odd/tasks/t.md" }]]);
+  assert.equal(await run(), undefined);
+  assert.equal(f.asked.length, 3);
 });
