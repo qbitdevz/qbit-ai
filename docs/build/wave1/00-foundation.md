@@ -1,0 +1,177 @@
+# Wave 1, piece 0: the shared guard foundation
+
+Build specification. A builder implements this document without reading the design. Sources:
+D15, D19, D32, D34 in [decisions.md](../../design/decisions.md); `rules-design.md` sections 9,
+11.2, 11.3. Every guard of wave 1 (pieces 1 to 4) is built on this piece, so it is built first.
+
+Status: written 2026-11-27. Nothing here is built. Points marked **Open** are not decided.
+
+## 1. What it is
+
+One Pi extension module that registers the `tool_call` and `session_start` handlers once and
+runs the wave 1 guards in a fixed order. Each guard is a pure function; the module is the only
+code that touches Pi (11.3: "every call into Pi goes through one thin module").
+
+```
+extensions/qbit-guards.ts          Pi wiring only: handlers, ctx.ui.confirm, event writing
+extensions/guards/types.ts         GuardInput, GuardVerdict, GuardEvent
+extensions/guards/settings.ts      reading and validating settings (section 3)
+extensions/guards/events.ts        the event log (section 4)
+extensions/guards/tools.ts         tool-name normalisation and path extraction (section 5)
+extensions/guards/<id>.ts          one file per guard (pieces 1 to 4)
+test/guards-*.test.ts              node --test, no Pi process needed
+```
+
+`package.json` `pi.extensions` gains `./extensions/qbit-guards.ts` next to `qbit-core.ts`.
+
+## 2. The guard contract
+
+```ts
+type GuardInput = {
+  tool: string;            // normalised name (section 5)
+  input: Record<string, unknown>;
+  paths: string[];         // absolute, normalised (section 5)
+  command?: string;        // bash only
+  cwd: string;
+  projectRoot: string;     // git top level, or cwd when vcs is none
+  vcs: "git" | "none";
+  isChild: boolean;        // section 6
+  settings: Settings;
+  task?: { file: string; level: "Routine" | "Tracked" | "Sensitive" };  // piece 1 section 6
+};
+
+type GuardVerdict =
+  | { kind: "allow" }
+  | { kind: "deny"; id: string; reason: string }               // never asks
+  | { kind: "confirm"; id: string; title: string; question: string; reason: string };
+```
+
+Order in one `tool_call`: credential guard (A12), shell guard (R44), interface guard (A15),
+declaration guard (A14). The first verdict that is not `allow` decides; later guards do not run.
+
+The module turns a verdict into Pi's answer:
+
+| Verdict | `ctx.hasUI` | Result | Event outcome |
+|---|---|---|---|
+| allow | any | nothing returned | none |
+| deny | any | `{ block: true, reason }` | `denied` |
+| confirm | true, user says yes | nothing returned | `confirmed` |
+| confirm | true, user says no | `{ block: true, reason: "The user declined: <question>" }` | `declined` |
+| confirm | false | `{ block: true, reason: <no-UI reason> }` | `blocked-no-ui` |
+
+No-UI reason, verbatim (D34): `Needs the user's confirmation: <question> No interface is
+available here, so it was not run. Ask the user; if they agree, it runs from a session that can
+ask them.`
+
+A guard switched off by setting (section 3) is skipped and writes nothing.
+
+## 3. Settings (D15)
+
+D15: a protection in code "is switched off only by an explicit named setting, never by a sentence
+in the personal file". Two files, both JSON:
+
+| File | May contain | Owner |
+|---|---|---|
+| `<qbit home>/settings.json` (default `~/.qbit-ai/agent/settings.json`) | `guards.<ID>: "on" \| "off"` for `A12`, `R44`, `A14`, `A15` | the user |
+| `<project root>/.qbit/settings.json` | `interface.extensions` (piece 4), `interface.exclude` (globs) | the user |
+
+- Missing file or missing key: every guard is on; lists take their defaults.
+- A project file cannot switch a guard off. A `guards` key there is ignored and the session start
+  message names it once: `.qbit/settings.json: "guards" is ignored here; guards are switched
+  off only in <home settings path>.` Reason: the agent writes inside the project.
+- A file that does not parse: every guard on, defaults, one line at session start naming the file
+  and the parse error.
+- Both settings files are themselves protected: a `write` or `edit` on either path is denied by the
+  foundation before any guard, reason `Settings files are edited by the user, not the agent.`,
+  event guard `F0`. Known limit: a shell write is not seen.
+- Settings are read at `session_start` and reread when either file's modification time changes.
+
+## 4. The event log (D32)
+
+D32: "Built from wave 1: every guard writes its event from the first version." The format, place
+and cadence of the review are open in D32; this section fixes only what wave 1 writes, so the
+later review has data.
+
+- **Place.** `<qbit home>/events/<YYYY-MM>.jsonl`, one JSON object per line, append only.
+- **Line**, all fields required unless marked:
+
+```json
+{"v":1,"ts":"2026-11-27T19:40:12.345Z","guard":"A12","outcome":"denied",
+ "tool":"read","project":"D:/Proyectos/x","session":"<pi session id>","child":false,
+ "detail":"matched .env*"}
+```
+
+- `outcome` is one of `denied`, `confirmed`, `declined`, `blocked-no-ui`, `notice`, `error`.
+- `detail` is at most 200 characters and never holds file contents, command output or a secret.
+  The credential guard writes the matched pattern, not the path (piece 3).
+- **Never in the way.** Writing the event happens after the verdict is decided. A failed write
+  never changes the verdict; the first failure in a session prints one line
+  `qbit events: not written (<error>)` and later failures are silent.
+- **Cap.** A month file over 5 MB is not appended; one line at session start says so. Retention
+  is the review's decision (D32 open).
+- **Open:** the review that reads the log and writes proposals (D32); nothing in wave 1 reads it.
+
+## 5. Tool names and paths
+
+- **Names.** A tool name is normalised by removing a leading `mcp__custom-tools__` and lower-casing.
+  Guards match the normalised names `read`, `write`, `edit`, `bash`, `grep`, `find`, `ls`.
+- **Open, to verify first:** whether `tool_call` sees bridge names `mcp__custom-tools__*`
+  (`rules-design.md` open point 6). Build step 1 is a session check: one `read` through the bridge
+  with a logging handler, recording the name `tool_call` receives. If the name has another shape,
+  section 5 is amended before any guard is built.
+- **Paths.** Taken from `input.path`, `input.file_path`, `input.paths` (array) when present.
+  Relative paths resolve against `ctx.cwd`. Separators become `/`; on Windows the comparison is
+  case-insensitive and a drive letter is upper-cased. `~` expands to the home directory.
+- **Bash.** `command` is passed raw; each guard parses what it needs (pieces 2 and 3). A guard
+  never runs the command.
+
+## 6. Child processes
+
+A worker started by qbit-ai's runner carries `QBIT_AI_CHILD=1` (R45; `rules-design.md` 11.3: "qbit-ai's
+own runner sets its own marker"). `isChild` is true when it is set. It exempts the process from
+A14 only; A12, R44 and A15 apply in every process.
+
+**Open:** whether a worker started by another runner (gentle-pi's `GENTLE_PI_AGENTS_CHILD`) counts
+as a child. Until decided, only `QBIT_AI_CHILD` does.
+
+## 7. Failure inside a guard
+
+Pi blocks a tool when a `tool_call` handler throws (`pi.md` §3.1, fail-safe). The module catches
+each guard's exception itself and returns
+`{ block: true, reason: "qbit guard <ID> failed: <message>. The call was not run." }`, writes an
+`error` event, and the first failure in a session also prints `guards: <ID> failed (<message>)`.
+
+**Open:** `rules-design.md` 11.3 says a guard that throws prints "guards off: <reason>", which
+reads as the guard switching off. This piece fails closed instead (the call is blocked). The
+owner confirms or reverses this; until then, closed.
+
+## 8. Session start
+
+At `session_start` the module, once:
+1. runs `git rev-parse --show-toplevel` in `ctx.cwd`; success gives `vcs: git` and the project
+   root, failure `vcs: none` with the root at `cwd` (11.2);
+2. reads the settings (section 3);
+3. prints at most one line when something is off: a guard set `off`, a settings parse error, the
+   event cap reached. Nothing is printed when all is normal.
+
+## 9. Tests (written first, each seen failing)
+
+1. A deny verdict returns `{ block: true, reason }` and writes one `denied` line.
+2. A confirm verdict with a fake `ui.confirm` returning true allows and writes `confirmed`; false
+   blocks with `The user declined: <question>` and writes `declined`.
+3. A confirm verdict with `hasUI: false` blocks with the exact no-UI reason and writes
+   `blocked-no-ui`.
+4. `guards.A12: "off"` in the home file skips A12 and writes nothing; the same key in the project
+   file is ignored and named once at session start.
+5. A settings file that does not parse leaves every guard on and names the file.
+6. `write` on either settings path is denied with the exact reason, event guard `F0`.
+7. An unwritable events folder leaves the verdict unchanged and prints the one line once.
+8. A guard that throws blocks with the exact failure reason and writes `error`.
+9. `mcp__custom-tools__Read` normalises to `read`; `C:\x\.ENV` and `c:/x/.env` compare equal on
+   Windows; a relative path resolves against `cwd`.
+10. Order: a call that both credential and interface guards would stop is stopped by A12 only.
+
+## 10. Not in this piece
+
+The guards themselves (pieces 1 to 4), the D32 review, retention, memory (D24, D33), and shell
+writes, which no wave 1 guard sees.

@@ -694,6 +694,29 @@ integrate with this ecosystem.
 Alternatives considered and not chosen: Engram and qbit-jay living side by side; keeping Engram
 and leaving qbit-jay out; switching to Fable for the specifications.
 
+## D34. Four points of wave 1 settled before its build specifications
+
+Date: 2026-11-27. Status: decided by the owner, each asked with the recommended option.
+
+- **Declaration frequency.** As in `rules-design.md` revision 4: one declaration before the first
+  write after each user message, unless an earlier declaration in the session named a task file
+  that still exists and is not closed. Closes the open point of `rules-design-checks.md` 9.1
+  item 7.
+- **Destructive commands.** qbit-ai writes its own copy of the gentle-shell list
+  (`docs/reference/gentle-shell.md`, section 3.3): hard denies (recursive remove of `/`, `~`,
+  `$HOME`; `git reset --hard`; `git clean` with force; force push) and confirmations (push,
+  rebase, `branch -D`, `stash drop`, database clients that change data, `find -delete`, and the
+  rest of that list).
+- **Credential files.** Blocked for every path tool and shell word, never read. The message points
+  to qbit-vault when it is installed, otherwise tells the agent to ask the user (D33). The list is
+  qbit-ai's own copy of gentle-shell section 3.2 item 4.
+- **No interface.** When a guard needs a confirmation and `ctx.hasUI` is false (worker, print or
+  RPC mode), it blocks, writes the event (D32), and the reason tells the parent to ask the user.
+
+Alternatives considered and not chosen: one declaration per task by the model's judgement;
+confirmations only, with no hard deny; a confirmation before reading a credential file; allowing
+and logging without an interface.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
