@@ -136,6 +136,15 @@ reader tell the formats apart. Decided (D35): kept for wave 1 until the D32 desi
   with a logging handler, recording the name `tool_call` receives. If the name has another shape,
   section 5 is amended before any guard is built. The same check records whether `input` fires
   once per user prompt and not for an extension's continuation (piece 1 section 5).
+- **Result of build step 1 (2026-11-27, probe `trials/probe/event-log.ts`, Haiku 5.5 through the
+  Claude bridge, print mode, qbit home):** `tool_call` received the plain names `read` and `bash`
+  with input keys `path` and `command`; no `mcp__custom-tools__` prefix appeared. The
+  normalisation stays as a harmless fallback. `input` fired once for the prompt, with `source:
+  "interactive"` even in print mode, before `before_agent_start`. Pi's docs say a message sent with
+  `pi.sendUserMessage` reaches `input` with `source: "extension"`, and an `agent_before_settle`
+  continuation goes back to the agent start without passing `input` (extensions.md, the agent
+  lifecycle chart). So piece 1 counts an `input` as a new user message only when its `source` is
+  not `extension`. Not observed: an interactive session with two prompts, and a real continuation.
 - **Paths.** Taken from `input.path`, `input.file_path`, `input.paths` (array) when present.
   Relative paths resolve against `ctx.cwd`. Separators become `/`; on Windows the comparison is
   case-insensitive and a drive letter is upper-cased. `~` expands to the home directory.

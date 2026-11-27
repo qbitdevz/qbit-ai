@@ -93,7 +93,8 @@ foundation section 3), when another package provides that tool
 ## 5. When a declaration is valid (D34)
 
 - A user message starts a new period. qbit-ai detects it with the `input` event, which carries the
-  user's text before the agent runs (`pi.md` section 3.1). That it fires once per user prompt and
+  user's text before the agent runs (`pi.md` section 3.1), counting only events whose `source` is
+  not `extension` (build step 1, foundation section 5). That it fires once per user prompt and
   not for an extension's continuation is checked in build step 1 (foundation section 5).
 - A declaration made after the current user message is valid.
 - A declaration made earlier in the session stays valid when it named a task file that still
