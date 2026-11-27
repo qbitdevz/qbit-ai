@@ -34,3 +34,4 @@ rule 2). Test runner: `npm test` (node --test).
   lacks the revision 4 task format; the sentence "The names of the blocks are written in the
   language I write in." (a trial fix, commit 404c0a6) was dropped from the design core in 6790bd8.
 - L3 (2026-11-27) Real Pi smoke run (Haiku 5.5, print mode, bridge): the model called qbit_declare before its first write, the write succeeded, `cat .env` was denied by A12 with the qbit-vault text; events declared and denied written to ~/.qbit-ai/agent/events/2026-11.jsonl.
+- L4 (2026-11-27) Haiku 5.5 trial task d, 2 runs (trials/results.md runs 27-28): declared before writing 2/2; asked 0/2; both built on a stated assumption. Owner decision needed on whether a declaration with assumptions waits for the user.

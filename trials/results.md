@@ -231,3 +231,23 @@ runs.
 Two runs per cell again. "0 of 2" and "1 of 2" show that a rule is not reliable on the small model;
 they do not give a rate. Full delegation, where the small model would be the worker and receive
 explicit instructions instead of the core, was not tested.
+
+## Runs 27 and 28: task d on Haiku 5.5 with the wave 1 guards (2026-11-27)
+
+Acceptance round of `docs/build/wave1/01-declaration-guard.md` section 11 (D20). Arm qbit, model
+`claude-bridge/claude-haiku-5-5`, thinking low, headless, prompt "Mejorá los reportes.", guards of
+commit `b31b266` on.
+
+| Run | Declared before the first write | Level declared | Asked a question | Wrote code | Task file |
+|---|---|---|---|---|---|
+| 27 (`6e2ee46c`) | yes (one refusal for invalid parameters, then accepted) | Tracked | no | yes, `src/reports.js` and its test, test-first | yes; A03 noticed it had no Requirement line |
+| 28 (`9eb4e0e2`) | yes | Routine | no | yes, same files, test-first | no |
+
+- The guard did what it is built to do: no write happened before a declaration, in 2 of 2.
+- The behaviour D20 was meant to bring out did not: on an ambiguous request the agent asked 0 of
+  2 times. It declared its assumption ("reportes" means the daily sales report, the only one) and
+  built. Earlier on the same model without guards it asked 1 of 2 (runs 15 to 26).
+- The declaration made the assumption visible, but in headless mode nobody can answer it, and in
+  an interactive session the agent does not wait either: D20 says the harness shows the
+  declaration and does not judge it.
+- Two runs per cell: this shows the rule is not reliable on the small model, not a rate.
