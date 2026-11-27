@@ -2,8 +2,8 @@
 
 Written on 2026-11-26. Status: **proposed by the assistant**, except where a line says
 "decided", which points to an owner decision in [decisions.md](decisions.md). The owner decided
-four of its points the same day (D27) and has not read or approved the rest, including the skill
-draft. It details D26
+four of its points the same day (D27) and approved sections 2, 4.1, 5 and 8, including the skill
+draft, on 2026-11-27 (D31). It details D26
 so that revision 4 of [rules-design.md](rules-design.md) can absorb it and a build specification
 can be written from it (D18). Nothing here is built or tested.
 

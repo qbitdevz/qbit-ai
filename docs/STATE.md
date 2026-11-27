@@ -77,7 +77,7 @@ Revision 4 of `rules-design.md` is written and re-checked (done, 2026-11-26).
 Next: the build specifications (D18), one stand-alone document per piece, starting with wave 1
 of D19 (the declaration and task-file guard, push and destructive confirmations, credential
 paths, the interface guard). Before that, two things the re-check left: the owner reads
-`design-step.md` (still a proposal beyond D27), and `rules-design-checks.md` section 10 lists what
+`design-step.md` (done: sections 2, 4.1, 5 and 8 approved, D31), and `rules-design-checks.md` section 10 lists what
 only a real session can settle (whether a model follows the pointers to on-demand files, the
 Haiku 5.5 trial of the declaration, the tensions with the host prompt). The probe's
 `rules/core.md` still carries the core of revision 3. No code until the owner says the picture is

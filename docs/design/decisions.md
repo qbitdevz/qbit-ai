@@ -638,6 +638,26 @@ Alternatives considered and not chosen: following the qbit-ai rule with no excep
 asked in the moment; doing what the message asks without a question; no exception for the host's
 security policy.
 
+## D31. Sections 2, 4.1, 5 and 8 of the design step approved
+
+Date: 2026-11-27. Status: decided by the owner, each point asked with the recommended option.
+
+- **Section 2.** The declaration gains `Interface: none | existing screen | new screen`, with the
+  definitions of existing and new screen as written; the model chooses, the harness shows it.
+- **Section 4.1.** The fixed format of `design/system.md` as written (fixed sections, about 150
+  lines at most).
+- **Section 5.** The interface guard triggers on the file extension, the list is a project
+  setting, paths under `design/` and tests are excluded, and it ignores the declaration. Its
+  stated limits are accepted.
+- **Section 8.** The skill `interface-design` as drafted. Prototypes load real typefaces, only
+  those named in `design/system.md`; the system-fonts-only rule is not carried into qbit-ai.
+
+Still open: the licence terms of `frontend-design` were not read; the skill takes ideas only, no
+passage, and the build specification checks the terms before the skill ships.
+
+Alternatives considered and not chosen: system fonts only in prototypes, as the owner's current
+`AGENTS.md` asks.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
