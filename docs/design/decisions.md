@@ -658,6 +658,42 @@ passage, and the build specification checks the terms before the skill ships.
 Alternatives considered and not chosen: system fonts only in prototypes, as the owner's current
 `AGENTS.md` asks.
 
+## D32. The ecosystem improves itself by measuring and proposing; the owner approves
+
+Date: 2026-11-27. Status: decided by the owner. New topic raised by the owner: "quiero que este
+ecosistema se vaya automejorando y corrigiendo. optimizando para que cada dia vaya funcionando
+mejor".
+
+- **Measure.** The guards and the task close record events in a local log: a guard that blocked,
+  a correction by the user (D24), a rule skipped or confirmed against (D30), a check that did not
+  run. Built from wave 1: every guard writes its event from the first version.
+- **Propose.** A periodic review reads the log and writes proposed rule changes, each with its
+  evidence (counts, examples, the trial that would confirm it).
+- **Approve.** The owner approves or rejects each proposal; nothing changes a rule on its own.
+  This keeps "people approve" and D28.
+
+Open, for its own design pass: the event format, where the log lives, how often the review runs
+and who runs it, and what a proposal file looks like.
+
+Alternatives considered and not chosen: the agent changing its own rules without approval.
+
+## D33. qbit-jay replaces Engram behind a small interface; qbit-vault serves the credential guard
+
+Date: 2026-11-27. Status: decided by the owner. Context from the owner: he is building qbit-vault
+(a secrets vault for agents) and qbit-jay (persistent memory shared between agents), both to
+integrate with this ecosystem.
+
+- **qbit-jay.** The memory of D24 is built over Engram behind a small interface (save, search).
+  When qbit-jay is ready it replaces Engram as the store without changing the rules. This names
+  the postponed memory binary of D11.
+- **qbit-vault.** It stays installed by the user (D25). The credential-path guard of wave 1 points
+  to qbit-vault as the way to use a credential when it is present.
+- **Model for the build specifications.** The owner chose that Opus writes the wave 1
+  specifications in this session, an exception to D18 for this piece.
+
+Alternatives considered and not chosen: Engram and qbit-jay living side by side; keeping Engram
+and leaving qbit-jay out; switching to Fable for the specifications.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
