@@ -777,6 +777,28 @@ but asked 0 of 2 on "Mejorá los reportes.", building on a stated assumption.
 Alternatives considered and not chosen: confirming every Tracked and Sensitive declaration;
 keeping D20 as it was.
 
+## D38. The D32 review: owner-run command, proposals in the qbit home, trial events ignored
+
+Date: 2026-11-27. Status: decided by the owner. The open points of D32. Detail in
+`docs/design/review-step.md`.
+
+- **Trigger.** The owner runs it with `/qbit-review`. Session start shows a one-line notice
+  when the review is due (30 days since the last one, or more than 50 new events). It never
+  runs on its own and spends no quota unless the owner asks.
+- **Proposal.** One file per review in `~/.qbit-ai/agent/proposals/<YYYY-MM-DD>.md`. Each
+  proposed change names the rule, the events behind it and the trial that would confirm it.
+  The owner marks each one approved or rejected in the file. An approved change is applied
+  later by an ordinary Tracked task; the review itself writes no rule.
+- **Trial events.** Trial runs add `trial: true` to every event (an additive field, `v` stays
+  1). The review ignores them.
+- **Scope.** This pass reads only the guard events. User corrections (D24) and checks that did
+  not run wait for the task close and memory to exist; D32's "measure" stays incomplete until
+  then.
+
+Alternatives considered and not chosen: a review that runs on its own at session start;
+proposals inside the qbit-ai repository; trial events in a separate file or counted like any
+other; designing the correction and check events in this pass.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
