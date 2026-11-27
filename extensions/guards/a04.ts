@@ -82,15 +82,15 @@ function load(input: GuardInput, st: SessionState): Loaded {
   }
   const tipo = norm(fm.get("tipo") ?? fm.get("type") ?? "");
   if (INDEX_KEYS.some((k) => fm.has(k)) || tipo === "indice" || tipo === "índice" || tipo === "index") {
-    st.off = true;
-    return { kind: "off", notice: `Notice: ${path} is an index of module files, which is not checked in wave 1; the contract check is off for this session.`, detail: "contract is an index" };
+    return indexOff(st, path);
   }
   const version = /^\d+$/.test(fm.get("version") ?? "") ? Number(fm.get("version")) : undefined;
   if (version === undefined) return fail(st, path, "no integer version in the frontmatter");
   const body = lines.slice(close + 1);
   const rules = table(section(body, 3));
-  if (!rules) return fail(st, path, "no table in section 3");
   const reqs = table(section(body, 4));
+  if (!reqs && isModuleIndex(body)) return indexOff(st, path);
+  if (!rules) return fail(st, path, "no table in section 3");
   if (!reqs) return fail(st, path, "no table in section 4");
   return { kind: "ok", contract: { path, version, draft: norm(fm.get("estado") ?? "") === "borrador", rules, reqs } };
 }
@@ -102,6 +102,23 @@ function fail(st: SessionState, path: string, what: string): Loaded {
     notice: `Notice: ${path} could not be read (${what}); the contract check is off for this session.`,
     detail: what,
     outcome: "error",
+  };
+}
+
+/**
+ * An index contract as the bcdd skill writes it (references/redaccion.md, "Proyectos grandes"):
+ * no requirements table, and a table whose header has a module column.
+ */
+function isModuleIndex(body: string[]): boolean {
+  return body.some((l) => /^\s*\|/.test(l) && /\|\s*(m[oó]dulo|module)s?\s*\|/i.test(l));
+}
+
+function indexOff(st: SessionState, path: string): Loaded {
+  st.off = true;
+  return {
+    kind: "off",
+    notice: `Notice: ${path} is an index of module files, which is not checked in wave 1; the contract check is off for this session.`,
+    detail: "contract is an index",
   };
 }
 

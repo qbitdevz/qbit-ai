@@ -34,7 +34,10 @@ blocked in section 4 when the contract moved). Switched off only by `guards.A04:
   `entregado | delivered`, `descartado | discarded`.
 - A contract split into an index and module files (`rules-design.md` section 4.1) is not read in
   this piece. Decided (D35): not in wave 1; when the contract is an index, one notice per session
-  says it is not checked, and A04 stops.
+  says it is not checked, and A04 stops. **An index** is recognised as the bcdd skill writes it
+  (`references/redaccion.md`, "Proyectos grandes"): no requirements table in section 4 and a
+  table with a `Módulo`/`Module` column; a frontmatter key `indice`/`index`/`modulos`/`modules`
+  or `tipo: indice` also counts. An index notice is logged as `notice`, not `error`.
 - No file: no check, no message. A file that does not parse (no frontmatter `version`, or either
   table missing): one notice per session, `Notice: <path> could not be read (<what>); the
   contract check is off for this session.`, event `A04 error`, and A04 stops checking.

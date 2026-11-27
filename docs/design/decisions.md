@@ -652,8 +652,8 @@ Date: 2026-11-27. Status: decided by the owner, each point asked with the recomm
 - **Section 8.** The skill `interface-design` as drafted. Prototypes load real typefaces, only
   those named in `design/system.md`; the system-fonts-only rule is not carried into qbit-ai.
 
-Still open: the licence terms of `frontend-design` were not read; the skill takes ideas only, no
-passage, and the build specification checks the terms before the skill ships.
+Licence: `frontend-design` is Apache-2.0 (its `LICENSE.txt`, read on 2026-11-27), like
+`gentle-design`; the skill takes ideas only, no passage, so no notice is owed.
 
 Alternatives considered and not chosen: system fonts only in prototypes, as the owner's current
 `AGENTS.md` asks.

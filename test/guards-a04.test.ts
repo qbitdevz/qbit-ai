@@ -237,3 +237,15 @@ test("child process is exempt", async () => {
   f.put("bcdd/contrato.md", contract());
   assert.equal((await f.create("odd/tasks/b.md", "Requirement: REQ-05")).verdict, undefined);
 });
+
+test("index contract as the bcdd skill writes it (module table, no section 4) gives the index notice", async () => {
+  const f = fixture();
+  f.put(
+    "bcdd/contrato.md",
+    "---\nbcdd: 1\nproyecto: X\nversion: 2\nestado: acordado\n---\n# Contrato de negocio — X\n## 1. En dos minutos\nTexto.\n## Módulos\n| Módulo | Estado | Contrato |\n|---|---|---|\n| Ventas | Acordado | bcdd/ventas.md |\n",
+  );
+  const r = await f.create("odd/tasks/x.md", "Requirement: VEN-REQ-01");
+  assert.equal(r.verdict, undefined);
+  assert.match(r.notice, /is an index of module files, which is not checked in wave 1/);
+  assert.deepEqual(f.events().filter((e) => e.guard === "A04").map((e) => e.outcome), ["notice"]);
+});
