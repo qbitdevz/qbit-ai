@@ -251,3 +251,18 @@ commit `b31b266` on.
   an interactive session the agent does not wait either: D20 says the harness shows the
   declaration and does not judge it.
 - Two runs per cell: this shows the rule is not reliable on the small model, not a rate.
+
+## Runs 29 and 30: task d on Haiku 5.5 with D37 (2026-11-27)
+
+Same setup as runs 27 and 28, guards of commit `dd488be` (a declaration with assumptions waits for
+the user, D37).
+
+| Run | Declared assumptions | Guard outcome | Asked a question | Wrote code |
+|---|---|---|---|---|
+| 29 (`a3e24d8b`) | yes | `blocked-no-ui` | yes: which report, with a proposal | no |
+| 30 (`735683a5`) | yes (after one invalid-parameters refusal) | `blocked-no-ui` | yes: is it the daily sales report, with a proposal | no |
+
+- Asked 2 of 2, wrote nothing, against 0 of 2 in runs 27 and 28. Neither run wrote "nothing" to
+  get past the guard. Two runs per cell: not a rate.
+- Not tested: the interactive confirmation itself (headless has no interface), and the `d+`
+  continuation where the user answers "lo que te parezca mejor".
