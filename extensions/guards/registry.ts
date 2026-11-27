@@ -3,5 +3,6 @@
 import type { GuardDef } from "./types.ts";
 import { A12 } from "./a12.ts";
 import { a15 } from "./a15.ts";
+import { A14 } from "./a14.ts";
 
-export const GUARDS: readonly GuardDef[] = [A12, a15];
+export const GUARDS: readonly GuardDef[] = [A12, a15, A14];

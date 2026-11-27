@@ -186,7 +186,7 @@ Data change: backup <path> | dry run <result> | rollback <how>        (only when
 S1 "<the owner's exact words>" [RN-nn]
 S4 "<client words>" supersedes S1          S1 [superseded by S4]
 ## Tasks
-T1 S1 [RN-nn] <route> <status> <evidence: RED/GREEN, commit or file list>
+T1 S1 [RN-nn] <route> <pending|active|blocked|done|dropped> <evidence: RED/GREEN, commit or file list>
 ## Assumptions
 A1 not defined: <X>; the system does <Y>
 ## Log

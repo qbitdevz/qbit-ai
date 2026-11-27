@@ -1,3 +1,4 @@
+import type { TaskState } from "./task-state.ts";
 // Shared types of the wave 1 guards (docs/build/wave1/00-foundation.md section 2). No Pi imports.
 
 export type GuardId = "A03" | "A04" | "A12" | "A14" | "A15" | "R44" | "F0";
@@ -28,6 +29,8 @@ export type GuardInput = {
   isChild: boolean;
   settings: Settings;
   task?: { file: string; level: TaskLevel };
+  /** Session task state (piece 1 section 6), owned by the runner; A14 reads it. */
+  taskState?: TaskState;
 };
 
 /** `detail` (proposed) is what the event log records; without it the reason is recorded, cut to 200 characters. */
