@@ -45,7 +45,7 @@ export type GuardNotice = { kind: "notice"; id: string; text: string; detail?: s
 export type GuardResult = GuardVerdict | GuardNotice;
 
 export type GuardDef = {
-  id: GuardId;
+  id: GuardId | "R44-hard"; // "R44-hard" is always on: not in GUARD_IDS, so no setting switches it off (D35)
   run: (input: GuardInput) => GuardResult;
 };
 

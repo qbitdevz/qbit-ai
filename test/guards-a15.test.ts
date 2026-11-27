@@ -109,7 +109,7 @@ test("9 guards.A15 off in the home file allows and writes no event", async () =>
   assert.equal(f.events().length, 0);
 });
 
-test("registry runs A12 before A15", async () => {
+test("registry runs the guards in foundation order", async () => {
   const { GUARDS } = await import("../extensions/guards/registry.ts");
-  assert.deepEqual(GUARDS.map((g) => g.id), ["A12", "A15", "A14"]);
+  assert.deepEqual(GUARDS.map((g) => g.id), ["A12", "R44-hard", "R44", "A15", "A14"]);
 });

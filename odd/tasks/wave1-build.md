@@ -21,7 +21,7 @@ rule 2). Test runner: `npm test` (node --test).
 - T2 S1-S5 delegated — done — piece 3 credential guard, ported from gentle-pi 5.0.0 (45 tests; source tests ported, inverted or dropped as listed in a12.ts)
 - T3 S1-S5 delegated — done — piece 4 interface guard (9 tests); both wired in registry.ts by the parent; npm test 136/136
 - T4 S1-S5 delegated — built — piece 1 declaration guard and A03 (14 tests; 137/137 without the r44 files); task.md status words and design block updated (D35); qbit_declare registration not yet run in real Pi; Haiku 5.5 trial pending
-- T5 S1-S5 delegated — piece 2 shell guard (port)
+- T5 S1-S5 delegated — done — piece 2 shell guard ported from gentle-pi 5.0.0 (95 tests); R44-hard always on, wired by the parent; first-command state not persisted across resume (known gap)
 - T6 S1-S5 delegated — piece 5 contract guard
 
 ## Log
