@@ -55,14 +55,27 @@ file through `--append-system-prompt <file>`. A body never mentions the core, le
 
 ## 3. The child process
 
-One child per run, started as `pi` on PATH exactly as `bin/launch.mjs` does (`buildSpawn`, so the
-Windows `.cmd` shim works):
+One child per run. By default it is started as `pi` on PATH exactly as `bin/launch.mjs` does (`buildSpawn`, so the
+Windows `.cmd` shim works). A host that bundles Pi sets `QBIT_PI_COMMAND` (below) and the child is started from that instead:
 
 ```
 pi --mode json -e <package root> --model <model> --tools <role tools> --session-dir <home>/workers/<id>/session
    --no-skills [--skill <path> ...] [--no-context-files, explore and review]
    --append-system-prompt <home>/workers/<id>/role.md "<one-line message>"
 ```
+
+**Host contract: `QBIT_PI_COMMAND`.** qbit-ai never depends on the host (docs/product/product.md section 3); a host that
+bundles Pi provides the Pi command through this environment variable, set before Pi starts so the runner inherits it.
+
+- Value: a JSON array `[executable, ...args]` of non-empty strings (qbit-shell: `[process.execPath, "<bundled pi cli.js>"]`).
+- Set and valid: the runner spawns exactly that executable with an argument array and no shell, then the `args` of the
+  array, then the worker arguments above (`--mode json -e <package root> ...`). On Windows no cmd quoting applies, so the
+  executable must be a real program (`node.exe`), not a `.cmd` shim; a path with spaces is fine.
+- Unset or empty: `pi` from PATH, as above.
+- Set but invalid (not JSON, not a non-empty array, an item that is not a non-empty string, or an item with CR, LF or NUL):
+  `subagent_run` and `subagent_continue` are refused with a message naming `QBIT_PI_COMMAND`; nothing is started and
+  there is no fallback to `pi`.
+- Every other safety is unchanged: `-e <package root>` before anything a model influences, `QBIT_AI_CHILD`, surfaces.
 
 - **The task travels on stdin**, not in the argument list (a long brief breaks the Windows `cmd`
   quoting). Pi prepends piped stdin to the first prompt (`cli.md`), so the brief ends with a blank

@@ -1,7 +1,7 @@
 // docs/build/delegation/01-runner.md section 8. The spawn, clock and timers are injected: no model is started.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { loadDelegationConfig } from "../extensions/delegation/config.ts";
@@ -56,7 +56,7 @@ class FakeChild implements Child {
   }
 }
 
-function fixture(config?: unknown) {
+function fixture(config?: unknown, env: Record<string, string | undefined> = {}) {
   const base = mkdtempSync(join(tmpdir(), "qbit-del-"));
   const home = join(base, "home");
   mkdirSync(home, { recursive: true });
@@ -75,7 +75,7 @@ function fixture(config?: unknown) {
     home,
     packageRoot: join(base, "pkg"),
     config: loadDelegationConfig(join(home, "settings.json")),
-    env: { PI_CODING_AGENT_DIR: home },
+    env: { PI_CODING_AGENT_DIR: home, ...env },
     now: () => clock.t,
     timers: { setInterval: (fn) => (ticks.push(fn), ticks.length), clearInterval: () => {} },
     newId: () => `w${++n}`,
@@ -815,4 +815,58 @@ test("m9 on POSIX the run finishes on exit when close never arrives", { skip: pr
   await new Promise<number | null>((res) => child.onExit(res));
   assert.ok(Date.now() - t0 < 3000);
   child.kill();
+});
+
+// --- the Pi command comes from the host (QBIT_PI_COMMAND), docs/build/delegation/01-runner.md section 3 ---
+const HOST_ENV = "QBIT_PI_COMMAND";
+
+test("h1 QBIT_PI_COMMAND set and valid: spawn uses that executable, its args first, then the worker arguments, no shell", async () => {
+  const f = fixture(undefined, { [HOST_ENV]: JSON.stringify(["/opt/node", "/opt/pi/cli.js"]) });
+  await f.run({ background: true });
+  const spec = f.children[0].spec;
+  assert.equal(spec.command, "/opt/node");
+  assert.deepEqual(spec.args.slice(0, 3), ["/opt/pi/cli.js", "--mode", "json"]);
+  assert.equal(spec.args[3], "-e"); // the package still comes before anything a model can influence
+  assert.equal(spec.args[4], join(f.base, "pkg"));
+  assert.equal(spec.direct, true);
+  assert.equal(spec.env.QBIT_AI_CHILD, "1");
+  assert.equal(spec.env.QBIT_AI_SURFACES, JSON.stringify(["src/a.ts"]));
+});
+
+test("h2 QBIT_PI_COMMAND unset or empty: pi from PATH as before", async () => {
+  for (const env of [{}, { [HOST_ENV]: "" }]) {
+    const f = fixture(undefined, env);
+    await f.run({ background: true });
+    assert.equal(f.children[0].spec.command, "pi");
+    assert.ok(!f.children[0].spec.direct);
+    assert.equal(f.children[0].spec.args[0], "--mode");
+  }
+});
+
+test("h3 QBIT_PI_COMMAND invalid: the run is refused with a clear message, nothing is started", async () => {
+  const bad = ["not json", "{}", "[]", '["node", 3]', '["node", ""]', '["", "x"]', JSON.stringify(["node", "a\nb"]), JSON.stringify(["no\0de"]), JSON.stringify(["node", "a\rb"])];
+  for (const value of bad) {
+    const f = fixture(undefined, { [HOST_ENV]: value });
+    const r = await f.run();
+    assert.equal(r.refused, true, value);
+    assert.match(r.text, /QBIT_PI_COMMAND/);
+    assert.equal(f.children.length, 0);
+  }
+});
+
+test("h4 on Windows a host executable with spaces is spawned directly (no cmd shell), arguments intact", { skip: process.platform !== "win32" }, async () => {
+  const dir = join(mkdtempSync(join(tmpdir(), "qbit-host-")), "Program Files x", "no de");
+  mkdirSync(dir, { recursive: true });
+  const exe = join(dir, "node.exe");
+  copyFileSync(process.execPath, exe);
+  const script = join(dir, "echo cli.js");
+  writeFileSync(script, 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{process.stdout.write(JSON.stringify({got:s,args:process.argv.slice(2)})+"\\n");});');
+  const lines: string[] = [];
+  const child = spawnChild({ command: exe, args: [script, "--mode", "a & b", "100%"], direct: true, env: { ...process.env }, cwd: dir, stdin: "hi" });
+  const split = lineSplitter((l) => lines.push(l));
+  child.onStdout((c) => split.push(c));
+  const code = await new Promise<number | null>((res) => child.onExit(res));
+  split.end();
+  assert.equal(code, 0);
+  assert.deepEqual(JSON.parse(lines[0]), { got: "hi", args: ["--mode", "a & b", "100%"] });
 });
