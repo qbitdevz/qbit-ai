@@ -1093,6 +1093,33 @@ trabajar y por otro lado la shell.." and chose "Sí, dos productos en dos repos 
 
 Alternatives considered and not chosen: one repository with two packages; a single product.
 
+## D49. Answers to the open points of the product document
+
+Date: 2026-11-28. Status: decided by the owner, one by one, on `docs/product/product.md` section 10
+(numbering after D48). The document itself is not marked approved by this entry.
+
+1. Product surface (TUI, commands) starts when qbit-shell has its own Pi (Phase 1 exits), then runs
+   in parallel.
+2. Install commands live in qbit-shell's GitHub Releases.
+3. qbit-shell brings its own private Node.
+4. Method: "ODD, TDD, RDD obligatorios e incluidos en el nucleo. BCDD opcional." Also in the core,
+   mandatory: independent verification by risk and small reviewable work-unit commits. The owner
+   added: "vuelvo a hacer hincapie de incluir las metodologias que hoy tiene gentle-ai, mejorarlas y
+   optimizarlas" - every gentle-ai methodology enters the core, improved; the inventory is shown to
+   the owner before building.
+5. The owner's Working Agreement and Tec5 rules: no pack; "Nada, las pegás a mano si las querés".
+6. Other agents: Claude Code, Codex and OpenCode at the same time ("Los tres a la vez").
+7. One `qbit update` command (with `--check` and `--rollback`); it announces a new version and never
+   installs by itself.
+8. No telemetry; Pi's install telemetry switched off by default.
+9. Real-model evals run by hand before each release, with the owner's subscription, five runs per
+   case.
+10. Providers: three tested paths (an API-key provider, a local model, the Claude bridge); the rest
+    "works if Pi works", stated plainly.
+11. Trust: SHA-256 checksums and GitHub's free build provenance; no paid signing.
+12. Both repositories public and MIT.
+13. qbit-shell pins an exact tested Pi per release; a weekly CI job tries the newest Pi and reports.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.

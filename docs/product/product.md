@@ -575,6 +575,9 @@ A proposed rule for every phase: a release does not bump a version while a ceili
 
 ## 10. Open points for the owner
 
+**All 13 answered on 2026-11-28: see D49 in `docs/design/decisions.md`.** Where an answer differs from the recommendation below (point 4 adds independent verification, work-unit commits and every gentle-ai methodology to the core; point 5 is no pack; point 6 is all three agents at once), D49 wins.
+
+
 Each has a recommendation. They are in the order they block the work. Two points of the first draft are closed by D48 and removed: `qbit-vault` (now an optional integration offered by qbit-shell's installer; the core names no tool) and memory (Engram now behind the save and search interface, qbit-jay later). The rest are renumbered.
 
 1. **When does the product surface start, given C1 ("Las dos cosas juntas")?** The task file has P2 to P6 pending (TUI, commands, permission modes, canvas, extras). C1 already decides they are built together with the core, not after it; the only question is the starting point.

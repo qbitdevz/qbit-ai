@@ -70,3 +70,7 @@ Quedaron cerradas por D48: `qbit-vault` (integración opcional del instalador de
 ## Lo que no leí
 
 Solo ojeé `rules-design.md`, `rules-design-checks.md` y los documentos de `docs/reference/` (los busqué, no los leí enteros). No leí `docs/build/`. No verifiqué licencias de Engram, CodeGraph y Context7. No leí D46 ni D47 (viven en las ramas retenidas) ni sé en qué estado está qbit-jay. Nada se corrió en Mac ni Linux.
+
+## Tus respuestas (28/11)
+
+Respondiste los 13 puntos; quedaron en D49. Donde elegiste distinto de lo recomendado manda tu respuesta: ODD, TDD, RDD, verificación independiente y commits chicos van obligatorios en el núcleo, BCDD opcional, y entran todas las metodologías de gentle-ai mejoradas; tus reglas no van como pack; los tres agentes a la vez.
