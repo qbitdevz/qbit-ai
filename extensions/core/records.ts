@@ -6,7 +6,7 @@ import { join } from "node:path";
 export const LAYERS = ["core", "core-row", "detail", "role", "tool", "skill-line", "mode", "module", "persona"] as const;
 export type Layer = (typeof LAYERS)[number];
 export const KINDS = ["text", "code", "both"] as const;
-const KEYS = ["id", "kind", "layer", "order", "needs", "max", "guard", "file", "evals"] as const;
+const KEYS = ["id", "kind", "layer", "order", "needs", "max", "guard", "file", "evals", "items"] as const;
 const NEEDS = /^(tool|module|host|mode|persona):[A-Za-z0-9_*-]+$/;
 const SECTION = /^## (core|detail|description|parameters|role:[a-z-]+|host:[a-z-]+|module:[a-z-]+)\s*$/;
 
@@ -20,6 +20,8 @@ export interface RuleRecord {
   guard?: string;
   file?: string;
   evals: string[];
+  /** Data a record carries for code: `items:` in the front matter, one JSON object per `- ` line (L01 uses it). Empty when absent. */
+  items?: unknown[];
   /** Section name (`core`, `detail`, `description`, `parameters`, `role:verify`, `host:codex`, ...) to its text, trimmed of surrounding blank lines. */
   sections: Map<string, string>;
 }
@@ -43,11 +45,18 @@ export function splitFrontMatter(text: string, name: string): { fields: Map<stri
   const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(lf(text));
   if (!m) throw new Error(`${name}: no front matter`);
   const fields = new Map<string, string>();
+  let last: string | undefined;
   for (const line of m[1].split("\n")) {
     if (line.trim() === "" || line.trim().startsWith("#")) continue;
+    // a list entry (`  - ...`) continues the key before it
+    if (/^\s+- /.test(line) && last !== undefined) {
+      fields.set(last, `${fields.get(last)}\n${line.trim()}`.replace(/^\n/, ""));
+      continue;
+    }
     const kv = /^([A-Za-z_]+):\s*(.*?)\s*(?:\s#\s.*)?$/.exec(line);
     if (!kv) throw new Error(`${name}: cannot read front matter line "${line}"`);
     fields.set(kv[1], kv[2]);
+    last = kv[1];
   }
   return { fields, body: m[2] };
 }
@@ -114,6 +123,21 @@ export function parseRecord(text: string, fileName: string): RuleRecord {
     max = Number(fields.get("max"));
     if (!Number.isInteger(max) || max <= 0) throw new Error(`${fileName}: max must be a positive whole number`);
   }
+  let items: unknown[] | undefined;
+  if (fields.has("items")) {
+    items = fields
+      .get("items")!
+      .split(/\n/)
+      .filter((l) => l.trim() !== "")
+      .map((l) => {
+        if (!l.startsWith("- ")) throw new Error(`${fileName}: items must be lines like - { "n": 1 }`);
+        try {
+          return JSON.parse(l.slice(2));
+        } catch (e) {
+          throw new Error(`${fileName}: an items line is not valid JSON (${(e as Error).message})`);
+        }
+      });
+  }
   const sections = sectionsOf(body, fileName);
   if (sections.size === 0) throw new Error(`${fileName}: no section`);
   if (layer === "detail" && !fields.has("file")) throw new Error(`${fileName}: a detail record names its file`);
@@ -137,6 +161,7 @@ export function parseRecord(text: string, fileName: string): RuleRecord {
     guard: fields.get("guard"),
     file: fields.get("file"),
     evals,
+    ...(items ? { items } : {}),
     sections,
   };
 }
