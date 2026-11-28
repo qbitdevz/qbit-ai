@@ -2,7 +2,7 @@
   "name": "qbit-ai",
   "version": "0.1.0",
   "private": true,
-  "description": "qbit-ai for Pi: the always-loaded core, guards, the review, memory, the personal-layer import and the interface-design skill.",
+  "description": "qbit-ai for Pi: the always-loaded core, guards, the review, memory, delegation, the question tool, the personal-layer import and the interface-design skill.",
   "type": "module",
   "keywords": [
     "pi-package"
@@ -25,9 +25,10 @@
   "pi": {
     "extensions": [
       "./extensions/qbit-core.ts",
-      "./extensions/qbit-guards.ts",
       "./extensions/qbit-memory.ts",
-      "./extensions/qbit-delegation.ts"
+      "./extensions/qbit-guards.ts",
+      "./extensions/qbit-delegation.ts",
+      "./extensions/qbit-ask.ts"
     ],
     "skills": [
       "./skills"

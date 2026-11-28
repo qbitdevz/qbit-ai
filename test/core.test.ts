@@ -156,14 +156,21 @@ function rulesCopy(status?: string): string {
   return dir;
 }
 
-test("S1 the status paragraph is included by default, after the mode paragraph, and stays under 500 bytes", () => {
-  const status = loadStatusParagraph(rulesDir);
-  assert.ok(hasStatusParagraph(rulesDir));
-  assert.ok(status.length > 0 && Buffer.byteLength(status) < 500, `status is ${Buffer.byteLength(status)} bytes`);
-  for (const piece of ["question tool"]) assert.match(status, new RegExp(piece));
+test("S1 the shipped status paragraph is empty: every piece the core names is built, so nothing is appended (D44.11)", () => {
+  assert.equal(loadStatusParagraph(rulesDir), "");
+  assert.equal(hasStatusParagraph(rulesDir), false);
   const text = buildInjection({ rulesDir, personalPath: personal, mode: "organic" });
+  assert.ok(text.endsWith(loadModeParagraph(rulesDir, "organic")));
+});
+
+test("S1 a status paragraph, when a file exists, is included after the mode paragraph and stays under 500 bytes", () => {
+  const dir = rulesCopy("Not built in this version: the thing. Skip every thing step without mentioning it.");
+  const status = loadStatusParagraph(dir);
+  assert.ok(hasStatusParagraph(dir));
+  assert.ok(status.length > 0 && Buffer.byteLength(status) < 500, `status is ${Buffer.byteLength(status)} bytes`);
+  const text = buildInjection({ rulesDir: dir, personalPath: personal, mode: "organic" });
   assert.equal(count(text, status), 1);
-  assert.ok(text.indexOf(status) > text.indexOf(loadModeParagraph(rulesDir, "organic")));
+  assert.ok(text.indexOf(status) > text.indexOf(loadModeParagraph(dir, "organic")));
   assert.ok(text.endsWith(status));
 });
 
@@ -177,14 +184,15 @@ test("S1 an empty or missing status file means nothing is appended", () => {
   }
 });
 
-test("S1 with the status paragraph, builds are byte-identical and it is appended once", () => {
+test("S1 with a status paragraph, builds are byte-identical and it is appended once", () => {
+  const dir = rulesCopy("Not built in this version: the thing.");
   for (const mode of ["organic", "full-delegation"] as const) {
-    const a = buildInjection({ rulesDir, personalPath: personal, mode });
-    const b = buildInjection({ rulesDir, personalPath: personal, mode });
+    const a = buildInjection({ rulesDir: dir, personalPath: personal, mode });
+    const b = buildInjection({ rulesDir: dir, personalPath: personal, mode });
     assert.ok(Buffer.from(a).equals(Buffer.from(b)));
     const o: { appendSystemPrompt?: string } = {};
     appendCore(o, a);
     appendCore(o, a);
-    assert.equal(count(o.appendSystemPrompt!, loadStatusParagraph(rulesDir)), 1);
+    assert.equal(count(o.appendSystemPrompt!, loadStatusParagraph(dir)), 1);
   }
 });

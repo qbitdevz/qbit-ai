@@ -1,9 +1,10 @@
 // Keys, entry content, queries and the text sent to the agent (docs/build/memory/01-memory.md sections 4 and 6).
 // Pure. No Pi imports.
 import { basename } from "node:path";
+import { NOTICE_PREFIX } from "../guards/a09.ts";
 import type { Found, MemoryType } from "./types.ts";
 
-export const NOTICE = "[qbit-ai harness notice: memory]";
+export const NOTICE = NOTICE_PREFIX;
 export const TEXT_MAX = 290;
 export const LINE_MAX = 300;
 export const TITLE_MAX = 80;
