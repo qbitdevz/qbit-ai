@@ -1,6 +1,6 @@
 # qbit-ai
 
-A Pi package. Today it does one thing: it injects into Pi's system prompt, in this order, the always-loaded
+A Pi package. At its base it injects into Pi's system prompt, in this order, the always-loaded
 core rules (`rules/core.md`), one working-mode paragraph (`rules/mode-*.md`) and a short status paragraph
 (`rules/status.md`). The core points to on-demand files in `rules/` (`task.md`, `test.md`) that the model reads
 when needed.
@@ -9,7 +9,7 @@ The status paragraph says which pieces the core names are not built yet (indepen
 question tool) and how to report their absence in one line. It is temporary: when `rules/status.md` is empty or
 missing, nothing is appended, so deleting the file removes it with no code change.
 
-Not built yet: tool-call guards, the subagent runner, the contract reader, memory. The core text
+Also shipped: the tool-call guards, the review, the personal-layer import and the design skill. Not built yet: the subagent runner, the contract reader, memory. The core text
 names some tools that do not exist yet.
 
 ## Try it
@@ -27,8 +27,22 @@ inside that home.
 
 ## Personal rules
 
-Put your own rules in `AGENTS.md` inside that home (`~/.qbit-ai/agent/AGENTS.md`). Pi loads it as a
-user context file; qbit-ai never touches it. The core names its path as `{P}`.
+Your own rules live in `AGENTS.md` inside that home (`~/.qbit-ai/agent/AGENTS.md`). Pi loads it as a user
+context file; qbit-ai never rewrites it. The core names its path as `{P}`.
+
+On the first launch, when that file does not exist yet, the launcher copies your existing rules into it
+(`bin/personal.mjs`): from `~/.pi/agent/AGENTS.md`, or from the file named by `QBIT_PERSONAL_SOURCE`. Blocks that
+other tools manage (`<!-- tool:name -->` ... `<!-- /tool:name -->`) are left out, the rest is copied as written, and
+one line says what was imported. An existing file is never overwritten; edit the copy by hand. When a personal rule
+contradicts a qbit-ai rule, the qbit-ai rule applies and you are told (rule A13).
+
+## Design skill
+
+The package ships the skill `interface-design` (`skills/interface-design/`, declared in `package.json` under
+`pi.skills`). It writes a project's `design/system.md`, prototypes new screens as HTML directions under
+`design/<slug>/`, and checks built screens against the system. The interface guard (A15) refuses interface code
+until `design/system.md` exists and points to this skill. Design: `docs/design/design-step.md`; build specification:
+`docs/build/personal-design/`.
 
 ## Modes
 

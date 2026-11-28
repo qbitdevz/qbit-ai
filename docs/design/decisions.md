@@ -822,6 +822,46 @@ completa. no te detengas por favor si necesitas algo pidemelo ahora".
 Alternatives considered and not chosen: building only what already has a specification; the wave
 order of D19; leaving memory until qbit-jay exists; keeping everything local.
 
+## D40. Personal layer and design skill: open points of both build specifications
+
+Date: 2026-11-28. Status: decided by Opus, pending owner review. Under D39, each point takes the
+recommended option. Specifications: `docs/build/personal-design/01-personal-layer.md` and
+`02-design-skill.md`.
+
+Personal layer (D23, D25, D28):
+
+1. **Source.** `~/.pi/agent/AGENTS.md`, overridable with the environment variable `QBIT_PERSONAL_SOURCE`.
+2. **What is copied.** The whole file, without the blocks that other tools manage (comment pairs
+   `<!-- ns:name -->` to `<!-- /ns:... -->`); no interactive choice of parts until the installer.
+   D23 rejected pointing to the file because those blocks come along.
+3. **When the source is missing.** Nothing is written; silent for the default source, one line
+   when the user named the source and it does not exist.
+4. **Safety.** The file is never overwritten (exclusive create); an import failure prints one
+   line and the launch goes on.
+5. **No numbering.** The `P1`, `P2` numbering "by the launcher" of `rules-design.md` is dropped:
+   the copy is byte for byte what the user wrote; the model numbers by order of appearance.
+6. **No contradiction list at import.** The hash and the notice need a session hook; they wait
+   for the installer. D28 holds through the core's A13 text only.
+7. **How it reaches the model.** As Pi's own user context file in the home (the launcher sets the
+   agent directory); the extension injects nothing. `{P}` stays a pointer for on-demand use.
+8. **Output.** One line on stderr when something is imported, with the byte count.
+9. **No size cap**; the line states the size so a large file is noticed.
+
+Design skill (D26, D27, D31):
+
+10. **Name and place.** `interface-design`, `skills/interface-design/`, declared by `pi.skills`
+    in `package.json`. The A15 text already names it; no guard change.
+11. **Template path.** `design-system.md` sits next to `SKILL.md` and is cited by a relative
+    path, since a skill body has no `{R}` substitution.
+12. **Text.** The approved draft of `design-step.md` section 8, with the "Design system: none"
+    line (only the user states it) and the live library check made explicit; at most 6,000 bytes.
+13. **Trial round** (arms A, B, C of `design-step.md` section 9) is not part of this build; the
+    owner's use of it on the first app is the first trial.
+
+Alternatives considered and not chosen: pointing `{P}` at the user's own file; copying managed
+blocks too; asking the user which parts to import in the launcher; numbering the rules in the
+copy; injecting the personal file from the extension (it would appear twice in the prompt).
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
