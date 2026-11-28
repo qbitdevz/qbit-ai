@@ -111,4 +111,6 @@ test("R2-10 a month file at the cap makes cap-reached", () => {
   assert.deepEqual(r.capped, ["2026-10.jsonl"]);
   const p = findPatterns(r.events, r.capped);
   assert.deepEqual(p.map((x) => [x.id, x.key]), [["cap-reached", "2026-10.jsonl"]]);
+  // a capped month entirely before `since` is not reported again
+  assert.deepEqual(readEvents(h, new Date("2026-11-01T00:00:00.000Z")).capped, []);
 });

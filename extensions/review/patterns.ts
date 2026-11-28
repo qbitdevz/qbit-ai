@@ -59,13 +59,13 @@ export function readEvents(home: string, since?: Date): ReadResult {
   const fromMonth = since ? since.toISOString().slice(0, 7) : "";
   const sinceIso = since ? since.toISOString() : "";
   for (const name of names) {
+    if (name.slice(0, 7) < fromMonth) continue;
     const file = join(dir, name);
     try {
       if (statSync(file).size >= EVENT_CAP_BYTES) out.capped.push(name);
     } catch {
       // a file that cannot be stat'ed is read below or skipped
     }
-    if (name.slice(0, 7) < fromMonth) continue;
     let text: string;
     try {
       text = readFileSync(file, "utf8");
