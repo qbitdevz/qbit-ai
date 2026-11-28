@@ -803,6 +803,25 @@ Alternatives considered and not chosen: a review that runs on its own at session
 proposals inside the qbit-ai repository; trial events in a separate file or counted like any
 other; designing the correction and check events in this pass.
 
+## D39. While the owner is away, Opus builds the rest and decides open details
+
+Date: 2026-11-28. Status: decided by the owner. The owner said verbatim: "me voy a ir al gym, la
+idea es que vayas construyendo todo.. despues yo voy a probar el ecosistema desarrollando una app
+completa. no te detengas por favor si necesitas algo pidemelo ahora".
+
+- **Open details.** Opus writes each missing build specification, picks the recommended option on
+  every open point and records it as "decided by Opus, pending owner review"; then builds it.
+- **Order.** What an app build needs first: the personal layer (D23) and the design skill (D26);
+  then memory (D24); then delegation and wave 2 (D21, D19); then wave 3; then the installer (D25).
+- **Memory.** Engram behind a small save/search interface (D33) until qbit-jay exists.
+- **Permissions.** Trial runs with models; merging each finished piece into main once tests,
+  verification and review pass; pushing to GitHub; "ademas todo lo que necesites para no detenerte
+  y avanzar". The repository is public at github.com/qbitdevz/qbit-ai (the owner asked for a public
+  repository on the qbitdevz account).
+
+Alternatives considered and not chosen: building only what already has a specification; the wave
+order of D19; leaving memory until qbit-jay exists; keeping everything local.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
