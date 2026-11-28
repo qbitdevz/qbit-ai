@@ -338,15 +338,12 @@ test("E5 a ref that exists is extracted beside the current tree, without touchin
   };
   git("init", "-q");
   mkdirSync(join(repo, "extensions", "guards"), { recursive: true });
-  writeFileSync(join(repo, "package.json"), "{}
-");
-  writeFileSync(join(repo, "extensions", "guards", "a06.ts"), "// Technical choices are yours
-");
+  writeFileSync(join(repo, "package.json"), "{}\n");
+  writeFileSync(join(repo, "extensions", "guards", "a06.ts"), "// Technical choices are yours\n");
   git("add", "-A");
   git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "old");
   const ref = git("rev-parse", "--short", "HEAD");
-  writeFileSync(join(repo, "extensions", "guards", "a06.ts"), "// changed
-");
+  writeFileSync(join(repo, "extensions", "guards", "a06.ts"), "// changed\n");
   const dir = tmp();
   const pkg = prepareArm({ name: "before", ref }, { repoRoot: repo, baseDir: dir });
   assert.ok(existsSync(join(pkg, "package.json")));
