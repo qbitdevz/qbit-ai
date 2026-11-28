@@ -1171,6 +1171,23 @@ Alternatives considered and not chosen: also running CI on `windows-11-arm` or `
 a nightly CI schedule now (the weekly newest-Pi check belongs to the scripted-provider piece);
 caching `npm` (the package has no dependencies).
 
+## D51. Phase 4 open points
+
+Date: 2026-11-28. Status: decided by the owner on `docs/build/phase4/00-plan.md` section 10. The
+technical choices marked "decided by Opus, pending owner review" in the phase 4 unit documents stay
+pending the owner's review.
+
+1. Code review with lenses runs only on high-risk changes, offered with one yes/no per change.
+2. The BCDD module ships the owner's `bcdd` skill with the three D14 changes, after the owner reads it.
+3. qbit-ai ships a qbitdev persona ("Una persona qbitdev dentro de qbit-ai"; the recommendation was
+   none). It stays optional; unit 13 defines its default and budget.
+4. Behavior evals: each unit runs its own cases on the small model; a release runs the gate cases
+   on both models.
+5. The task document is mirrored in memory, with a switch to turn it off.
+
+Also: qbit-shell Phase 1 skeleton merged and CI green on three systems (run 46159379240); open
+items: workers still call a global `pi` (qbit-ai runner) and the scripted-provider session.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
