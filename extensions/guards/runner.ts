@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { capReached, clip, monthFile, writeEvent } from "./events.ts";
 import { a03Notice, taskFileRel } from "./a03.ts";
 import { bcddDetail, resolveBcdd, type Bcdd } from "../core/modules.ts";
-import { declare as declareTask } from "./a14.ts";
+import { declare as declareTask, DECLINED_ASSUMPTION } from "./a14.ts";
 import { isDocumentation, rowsDetail, type CloseBridge, type CloseFacts, type CloseRecord } from "./a16.ts";
 import { floorMatches, packageRiskItems } from "../core/l01.ts";
 import { createTracker, type Tracker } from "./delegation.ts";
@@ -556,9 +556,7 @@ No contract in this project: rules at stake ignored.` }];
       const ok = await ctx.ui.confirm("Assumptions", `${toolResult.content[0].text}\n\nGo on with these assumptions?`);
       if (!ok) {
         event(ctx, "A14", "declined", "qbit_declare", "assumptions not confirmed", isChild);
-        return notDeclared(
-          "Not declared: the user did not confirm the assumptions. Ask the user what they meant, then declare again with their answer.",
-        );
+        return notDeclared(DECLINED_ASSUMPTION);
       }
       commit();
       event(ctx, "A14", ev.outcome, "qbit_declare", `${ev.detail} confirmed`, isChild);

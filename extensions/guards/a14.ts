@@ -24,6 +24,10 @@ export const INTERFACES: readonly Interface[] = ["none", "existing screen", "new
 export const BLOCK_NO_DECLARATION = "A14 Blocked: call qbit_declare before the first write of this task.";
 export const blockMissingTaskFile = (file: string) => `A14 Blocked: the task file ${file} does not exist yet. Write it first.`;
 
+/** D52: what the model is told when the user declines a declared assumption (D37 stays: it waits for the user). */
+export const DECLINED_ASSUMPTION =
+  "Not declared: the user did not confirm the assumptions. If the assumption was technical (how to do it: library, structure, naming, implementation detail), pick another reasonable option, record it, and go on without asking, declaring again with it. If it was about the business or the scope (what to do: rules, behavior a person sees, what is in or out), ask the user one question, then declare again with their answer.";
+
 export type DeclareResult = {
   content: { type: "text"; text: string }[];
   details: { declaration?: Omit<Declaration, "prompt">; refused?: true };
