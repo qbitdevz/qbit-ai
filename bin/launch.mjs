@@ -36,6 +36,8 @@ const CMD_META = /([()\][%!^"`<>&|;, *?])/g;
  */
 export function quoteForCmdShim(arg) {
   let a = String(arg);
+  // A CR, LF or NUL ends the command line cmd.exe reads: everything after it is dropped (the `-e <package>` with it).
+  if (/[\r\n\0]/.test(a)) throw new Error("qbit-ai: an argument holds a control character (CR, LF or NUL) and cannot be passed to the Windows shim");
   a = a.replace(/(\\*)"/g, '$1$1\\"');
   a = a.replace(/(\\+)$/, "$1$1");
   a = '"' + a + '"';

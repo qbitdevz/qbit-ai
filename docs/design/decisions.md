@@ -908,6 +908,58 @@ Alternatives considered and not chosen: the HTTP API, the MCP server and the SQL
 transports; a project name `qbit-ai` for every entry; one entry per project and key; saving
 trial runs under a separate project; a corrections-only offer at every repeat.
 
+## D42. Delegation and wave 2: open points of their build specifications
+
+Date: 2026-11-28. Status: decided by Opus, pending owner review. Under D39, each point takes the
+recommended option; D21 decided the frame (default mode, model per role, worker limits, own runner).
+Specifications: `docs/build/delegation/01-runner.md` and `02-wave2-guards.md`.
+
+1. **Tools and agents.** `subagent_run`, `subagent_continue`, `subagent_status`, `subagent_result`,
+   `subagent_cancel` (the names the core and the guards already use); agents `explore`, `worker`,
+   `verify`, `review`. `writer`, the name in the design and the core table, is accepted as `worker` by the guards and
+   the runner (the core is tested byte for byte against the design, so it keeps `writer`). Nothing is ported from gentle-pi (written from the design; no licence header).
+2. **Transport.** Each worker is `pi --mode json` with the brief on stdin and a fixed one-line message;
+   not RPC. In JSON mode `hasUI` is false, so confirmations in a worker block as the foundation says
+   and nothing has to answer dialogs; stdin avoids the Windows `cmd` quoting limit. Sessions go to
+   `<home>/workers/<id>/session`; the package is loaded in the child with `-e` so A12, R44 and A15 apply.
+3. **What a worker gets.** Role body as a file (`--append-system-prompt`), the tools its role needs
+   (`--tools`), no skills except paths passed (`--no-skills`, `--skill`), Pi's context files kept for
+   `worker` and `verify`, dropped for `explore` and `review`. Never the core (R45).
+4. **Models.** Defaults, bare ids: explore `claude-haiku-5-5`, worker `claude-sonnet-5-5`, verify and
+   review `claude-opus-5-5` (the review is strong, as the design proposed); `inherit` passes no model.
+   Set in the home `settings.json`, key `delegation.models`.
+5. **Limits (estimates).** Turns: explore 12, worker 40, verify 30, review 20. Silent minutes: explore
+   5, the others 10, tripled while a tool is running. Two workers at once; a third is refused, not
+   queued. No wall-clock cap. Report at most 2,000 bytes; task at most 8,000 bytes.
+6. **Run shape.** `subagent_run` waits by default and returns the report; `background: true` returns an
+   id for `subagent_result`. Run records in `<home>/workers/<id>/run.json`, not pruned.
+7. **Cut-off.** A cap, quota, error or cancel stops the process and ends the run with a status and the
+   session path; the files of the `write` and `edit` calls seen are listed. Nothing continues by itself;
+   `subagent_continue` reuses the same run and session with a new cap window.
+8. **A08 unit.** `agent|spec`, or `agent|sha-1 of the task`; only a run that did not end `done` and has a
+   session file blocks a fresh launch.
+9. **R09 admission.** Narrow surface: no root, no `..`, no glob without a folder before the wildcard,
+   at most 20. A writer without `Spec:` only at Routine, at most 2,000 bytes; in organic also needs the
+   backstop or a second writer with disjoint surfaces (running, or in the same assistant message).
+   Verifier at Sensitive or with a rule at stake; reviewer at Sensitive or `requested: true`; both need
+   `Spec:`. A worker enforces its own surfaces on `write` and `edit` (`QBIT_AI_SURFACES`).
+10. **Full-delegation path guard.** `odd/` and `bcdd/` `.md` files and the contract file, real paths;
+    a notice on `bash` redirects, `tee` and `sed -i`. The mode stays the launcher's `QBIT_MODE`; no
+    `mode` key in the config.
+11. **R15.** `Spec:` first item must be an existing regular file in the project; an interface task's
+    brief names `design/system.md` and `interface-design`.
+12. **R08.** Discovery lookup: `read`, `grep`, `find`, `ls`, `codegraph` tools, shell `rg grep find ls
+    cat head tail git grep`; not `odd/` or `bcdd/` reads or failed calls. More than 3 or 40,000 bytes
+    per request gives one notice; organic stops counting once declared.
+13. **R12.** One notice at `min(150,000, 15% of window)`, re-armed after the usage falls below; it also
+    admits an organic Routine writer.
+14. **R45.** Reads the marker at load, no event. Every wave 2 guard has `guards.<ID>`; R45 included.
+15. **Status paragraph.** `rules/status.md` now names only the question tool as not built (verifier and
+    reviewer exist as agents).
+
+Alternatives considered and not chosen: RPC mode for children; the task in the argument list; a queue
+for a third worker; prompts for the model per task; pruning run records; a wall-clock cap.
+
 ## D43. Installer: setup on the first run, open points of its build specification
 
 Date: 2026-11-28. Status: decided by Opus, pending owner review. Under D39, each point takes the

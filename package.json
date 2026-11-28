@@ -26,7 +26,8 @@
     "extensions": [
       "./extensions/qbit-core.ts",
       "./extensions/qbit-guards.ts",
-      "./extensions/qbit-memory.ts"
+      "./extensions/qbit-memory.ts",
+      "./extensions/qbit-delegation.ts"
     ],
     "skills": [
       "./skills"

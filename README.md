@@ -5,12 +5,11 @@ core rules (`rules/core.md`), one working-mode paragraph (`rules/mode-*.md`) and
 (`rules/status.md`). The core points to on-demand files in `rules/` (`task.md`, `test.md`) that the model reads
 when needed.
 
-The status paragraph says which pieces the core names are not built yet (independent verifier, reviewer,
-question tool) and how to report their absence in one line. It is temporary: when `rules/status.md` is empty or
+The status paragraph says which pieces the core names are not built yet (the question tool) and how to skip them. It is temporary: when `rules/status.md` is empty or
 missing, nothing is appended, so deleting the file removes it with no code change.
 
-Also shipped: the tool-call guards, the review, memory, the personal-layer import and the design skill. Not built yet: the subagent runner, the contract reader. The core text
-names some tools that do not exist yet.
+Also shipped: the tool-call guards, the review, memory, the personal-layer import and the design skill. Delegation and the wave 2 guards (below) are built. Not built yet: the question tool (A06), wave 3 (R21, R35, A09). The core text
+names the question tool, which does not exist yet.
 
 ## Install and first run
 
@@ -73,6 +72,35 @@ Memory never blocks a session: when `engram` is missing or fails, one line says 
 - `engram` must be on PATH, or set `QBIT_ENGRAM_BIN`. `ENGRAM_DATA_DIR` is passed through.
 - `QBIT_MEMORY=off` switches memory off. Workers have none.
 - Design: `docs/design/decisions.md` D24, D33, D41; build specification: `docs/build/memory/01-memory.md`.
+
+## Delegation
+
+Workers are separate `pi` processes started by qbit-ai's own runner (D21; no dependency on gentle-pi). The main agent
+has five tools: `subagent_run` (agents `explore`, `worker`, `verify`, `review`; it waits and returns the worker's
+report, at most 2,000 bytes), `subagent_continue`, `subagent_status`, `subagent_result`, `subagent_cancel`. A worker runs with
+`QBIT_AI_CHILD=1`: it gets no core (R45), only its role body and a bounded brief (task, `Spec:` line, allowed edit
+surfaces), and the guards A12, R44 and A15 still apply to it. At most 2 workers run at once.
+
+Each role has a model and caps, set in `<home>/settings.json` under `delegation` (every key optional):
+
+```json
+{ "delegation": {
+  "models": { "explore": "claude-haiku-5-5", "worker": "claude-sonnet-5-5", "verify": "claude-opus-5-5", "review": "claude-opus-5-5" },
+  "caps": { "worker": { "turns": 40, "silentMinutes": 10 } },
+  "maxParallel": 2 } }
+```
+
+The values shown are the defaults (turns: explore 12, worker 40, verify 30, review 20; silent minutes: explore 5, others
+10); they are estimates to adjust. A worker that reaches a cap, hits the provider's quota or fails is stopped and reports
+its session path and the files it touched; nothing retries or continues it, you decide and the agent then calls
+`subagent_continue`. Run records and sessions are kept in `<home>/workers/<id>/`.
+
+Guards of wave 2, each switched off only by `guards.<ID>: "off"` in the home settings: R08 (a notice after more than 3
+lookups or 40,000 bytes in one request), R09 (writer admission, narrow edit surfaces, no overlap, and in full delegation
+the main agent writes only `odd/` and `bcdd/` documents), R12 (a notice when the context reaches 15% of the window, at
+most 150,000 tokens), R15 (the `Spec:` must name an existing task file; an interface task's brief names `design/system.md`
+and the `interface-design` skill), R45 (no core in a worker), A08 (a cut-off unit is continued, not relaunched).
+Specifications: `docs/build/delegation/`; decisions D21 and D42. Not measured yet: the cost and wall time of full delegation.
 
 ## Modes
 

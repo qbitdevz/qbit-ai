@@ -1,8 +1,8 @@
 import type { TaskState } from "./task-state.ts";
 // Shared types of the wave 1 guards (docs/build/wave1/00-foundation.md section 2). No Pi imports.
 
-export type GuardId = "A03" | "A04" | "A12" | "A14" | "A15" | "R44" | "F0";
-export const GUARD_IDS: readonly GuardId[] = ["A03", "A04", "A12", "A14", "A15", "R44", "F0"];
+export type GuardId = "A03" | "A04" | "A08" | "A12" | "A14" | "A15" | "R08" | "R09" | "R12" | "R15" | "R44" | "R45" | "F0";
+export const GUARD_IDS: readonly GuardId[] = ["A03", "A04", "A08", "A12", "A14", "A15", "R08", "R09", "R12", "R15", "R44", "R45", "F0"];
 
 export type Settings = {
   /** `guards.<ID>`: only values from the home file count. Missing means on. */
@@ -18,6 +18,22 @@ export const DEFAULT_WRITER_AGENTS: readonly string[] = ["worker", "gentle-ai-wo
 
 export type TaskLevel = "Routine" | "Tracked" | "Sensitive";
 
+/** What the runner of workers lets the delegation guards see (docs/build/delegation/02-wave2-guards.md section 1). */
+export type DelegationSource = {
+  running(): { id: string; agent: string; surfaces: string[] }[];
+  continuable(unit: string, cwd: string): { id: string; status: string } | undefined;
+};
+
+/** The view of delegation one guard call gets. */
+export type DelegationView = {
+  running: { id: string; agent: string; surfaces: string[] }[];
+  continuable(unit: string): { id: string; status: string } | undefined;
+  /** `subagent_run` calls of the assistant message being executed, this call included. */
+  siblings: { agent: string; surfaces: string[] }[];
+  /** R12: the context is at or above the line. */
+  backstop: boolean;
+};
+
 export type GuardInput = {
   tool: string;
   input: Record<string, unknown>;
@@ -29,6 +45,11 @@ export type GuardInput = {
   isChild: boolean;
   settings: Settings;
   task?: { file: string; level: TaskLevel };
+  /** `organic` or `full-delegation`, from QBIT_MODE. */
+  mode?: "organic" | "full-delegation";
+  delegation?: DelegationView;
+  /** A worker's own allowed edit surfaces (QBIT_AI_SURFACES); only set in a child process. */
+  surfaces?: string[];
   /** Session task state (piece 1 section 6), owned by the runner; A14 reads it. */
   taskState?: TaskState;
   /** Persists that the first post-Data-change command of a task file asked (R44); the runner's. */

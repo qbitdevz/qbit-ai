@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 import { capReached, clip, monthFile, writeEvent } from "./events.ts";
 import { a03Notice, taskFileRel } from "./a03.ts";
 import { declare as declareTask } from "./a14.ts";
+import { createTracker, type Tracker } from "./delegation.ts";
+import { resolveMode } from "../qbit-core-lib.ts";
 import { makeF0 } from "./f0.ts";
 import { GUARDS } from "./registry.ts";
 import {
@@ -17,13 +19,15 @@ import {
 } from "./settings.ts";
 import { DATA_CHANGE_ENTRY, newTaskState, onInput, openTask, rebuild, readTaskFile, type TaskState } from "./task-state.ts";
 import { extractPaths, normalisePath, normaliseToolName } from "./tools.ts";
-import type { EventOutcome, GuardDef, GuardInput, GuardResult } from "./types.ts";
+import type { DelegationSource, DelegationView, EventOutcome, GuardDef, GuardInput, GuardResult } from "./types.ts";
 
 export type GuardCtx = {
   cwd: string;
   hasUI: boolean;
   ui: { notify(message: string, level?: string): void; confirm(title: string, message: string): Promise<boolean> };
   sessionManager: { getSessionId(): string; getBranch?(): readonly unknown[] };
+  /** R12: `ctx.getContextUsage()`; missing or null means no reading. */
+  getContextUsage?(): { tokens?: number | null; contextWindow?: number | null } | undefined | null;
 };
 
 export type ToolCallLike = { toolName: string; toolCallId: string; input: Record<string, unknown> };
@@ -45,6 +49,8 @@ export type RunnerOptions = {
   git?: (cwd: string) => string | undefined;
   /** `pi.appendEntry`, for the data-change entries (piece 1 section 6). */
   appendEntry?: (customType: string, data: unknown) => void;
+  /** The runner of workers, for the delegation guards (R09, A08); missing means no run is known. */
+  delegation?: () => DelegationSource | undefined;
 };
 
 export const noUiReason = (question: string) =>
@@ -65,7 +71,40 @@ function gitTopLevel(cwd: string): string | undefined {
 }
 
 /** A14 and A04 do not apply in a child process (section 6). */
-const CHILD_EXEMPT = new Set(["A14", "A04"]);
+const CHILD_EXEMPT = new Set(["A14", "A04", "R08", "R12", "R15", "A08"]);
+
+/**
+ * A worker's own edit surfaces. Fails closed: a worker (role `worker`) with no variable, an empty one or an unreadable
+ * one gets an empty list, which allows no write. Only a missing variable outside a worker means no check.
+ */
+function childSurfaces(raw: string | undefined, role: string | undefined): string[] | undefined {
+  if (raw === undefined || raw === "") return role === "worker" ? [] : undefined;
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** `subagent_run` calls of the assistant message at the end of the branch (this call included), writers only. */
+function siblingLaunches(ctx: GuardCtx, writers: readonly string[]): { agent: string; surfaces: string[] }[] {
+  try {
+    const branch = ctx.sessionManager.getBranch?.() ?? [];
+    const last = branch[branch.length - 1] as any;
+    const m = last?.message ?? last;
+    if (!m || m.role !== "assistant" || !Array.isArray(m.content)) return [];
+    return m.content
+      .filter((c: any) => c?.type === "toolCall" && normaliseToolName(String(c.name)) === "subagent_run")
+      .map((c: any) => ({
+        agent: String(c.arguments?.agent ?? ""),
+        surfaces: Array.isArray(c.arguments?.surfaces) ? c.arguments.surfaces.filter((s: unknown) => typeof s === "string") : [],
+      }))
+      .filter((s: { agent: string }) => s.agent === "worker" || writers.includes(s.agent));
+  } catch {
+    return [];
+  }
+}
 
 /**
  * The D32 review's proposal files are harness output, not project work: A14 does not apply to a
@@ -108,6 +147,7 @@ export function createGuards(opts: RunnerOptions) {
   let guardFailurePrinted = false;
   const pendingNotices = new Map<string, string>();
   let taskState: TaskState = newTaskState();
+  let tracker: Tracker = createTracker();
 
   const print = (ctx: GuardCtx, message: string) => {
     try {
@@ -130,6 +170,7 @@ export function createGuards(opts: RunnerOptions) {
     loaded = undefined;
     eventFailurePrinted = false;
     guardFailurePrinted = false;
+    tracker = createTracker();
     rebuildState(ctx);
   };
 
@@ -186,6 +227,16 @@ export function createGuards(opts: RunnerOptions) {
     }
   };
 
+  const delegationView = (ctx: GuardCtx, tool: string, writers: readonly string[]): DelegationView => {
+    const src = opts.delegation?.();
+    return {
+      running: src ? src.running() : [],
+      continuable: (unit) => src?.continuable(unit, cwd),
+      siblings: tool === "subagent_run" ? siblingLaunches(ctx, writers) : [],
+      backstop: tracker.backstop(),
+    };
+  };
+
   const toolCall = async (ev: ToolCallLike, ctx: GuardCtx): Promise<{ block: true; reason: string } | undefined> => {
     let current = "foundation";
     const tool = normaliseToolName(String(ev.toolName));
@@ -193,7 +244,9 @@ export function createGuards(opts: RunnerOptions) {
     try {
       if (!loaded) init(ctx);
       const { settings } = settingsNow();
-      const input = (ev.input ?? {}) as Record<string, unknown>;
+      let input = (ev.input ?? {}) as Record<string, unknown>;
+      // The design and the core table say `writer`; the agent is `worker` (docs/build/delegation/01-runner.md section 2).
+      if (tool === "subagent_run" && input.agent === "writer") input = { ...input, agent: "worker" };
       const guardInput: GuardInput = {
         tool,
         input,
@@ -204,6 +257,9 @@ export function createGuards(opts: RunnerOptions) {
         vcs,
         isChild,
         settings,
+        mode: resolveMode(envOf()).mode,
+        delegation: delegationView(ctx, tool, settings.writerAgents),
+        surfaces: isChild ? childSurfaces(envOf().QBIT_AI_SURFACES, envOf().QBIT_AI_ROLE) : undefined,
         task: openTask(taskState, projectRoot),
         taskState,
         markDataChangeAsked,
@@ -212,7 +268,8 @@ export function createGuards(opts: RunnerOptions) {
       const ordered = [makeF0(protectedFiles, platform), ...registry];
       for (const guard of ordered) {
         current = guard.id;
-        if (settings.guards[guard.id] === "off") continue;
+        // a worker's edit surfaces are a limit the runner set, not a rule of the user's: R09 off does not lift them
+        if (settings.guards[guard.id] === "off" && !(isChild && guard.id === "R09")) continue;
         if (isChild && CHILD_EXEMPT.has(guard.id)) continue;
         if (guard.id === "A14" && (tool === "write" || tool === "edit") && proposalOnly(guardInput.paths, normalisePath(`${home}/proposals`, cwd, opts.userHome, platform))) continue;
         const result: GuardResult = guard.run(guardInput);
@@ -267,8 +324,45 @@ export function createGuards(opts: RunnerOptions) {
     }
     const a03 = taskFileNotice(ev, ctx);
     if (a03) texts.push(a03);
+    texts.push(...delegationNotices(ev, ctx));
     if (texts.length === 0) return undefined;
     return { content: [...ev.content, { type: "text", text: texts.join("\n") }] };
+  };
+
+  /** R08 and R12 (docs/build/delegation/02-wave2-guards.md sections 6 and 7). Never blocks. */
+  const delegationNotices = (ev: ToolResultLike, ctx: GuardCtx): string[] => {
+    try {
+      if (!loaded || envOf().QBIT_AI_CHILD === "1") return [];
+      const { settings } = settingsNow();
+      const tool = normaliseToolName(String(ev.toolName ?? ""));
+      const input = (ev.input ?? {}) as Record<string, unknown>;
+      const text = (ev.content ?? [])
+        .map((c) => (c && typeof c === "object" && typeof (c as any).text === "string" ? (c as any).text : ""))
+        .join("");
+      let usage: ReturnType<NonNullable<GuardCtx["getContextUsage"]>>;
+      try {
+        usage = ctx.getContextUsage?.();
+      } catch {
+        usage = undefined;
+      }
+      const found = tracker.check({
+        tool,
+        input,
+        paths: extractPaths(input, cwd, opts.userHome, platform),
+        text,
+        isError: ev.isError === true,
+        projectRoot,
+        mode: resolveMode(envOf()).mode,
+        declaredThisRequest: taskState.declaredAtPrompt === taskState.prompt,
+        r08: settings.guards.R08 !== "off",
+        r12: settings.guards.R12 !== "off",
+        usage,
+      });
+      for (const c of found) event(ctx, c.id, "notice", tool, c.detail, false);
+      return found.map((c) => c.text);
+    } catch {
+      return [];
+    }
   };
 
   /** A03 (piece 1 section 7): after a successful write or edit of odd/tasks/*.md. Never blocks. */
@@ -295,7 +389,10 @@ export function createGuards(opts: RunnerOptions) {
   };
 
   /** An `input` event: a source other than `extension` is a new user message. */
-  const input = (ev: { source?: unknown }) => onInput(taskState, ev?.source);
+  const input = (ev: { source?: unknown }) => {
+    onInput(taskState, ev?.source);
+    if (ev?.source !== "extension") tracker.newRequest();
+  };
 
   const notDeclared = (text: string) => ({
     content: [{ type: "text" as const, text }],

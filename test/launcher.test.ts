@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
-import { buildLaunch, buildSpawn, resolveHome } from "../bin/launch.mjs";
+import { buildLaunch, buildSpawn, quoteForCmdShim, resolveHome } from "../bin/launch.mjs";
 
 const userHome = resolve("/users/someone");
 const pkg = resolve("/opt/qbit-ai");
@@ -81,4 +81,12 @@ test("S5 on Windows every argument reaches a .cmd shim unchanged", { skip: proce
   const r = spawnSync(s.command, { shell: true, encoding: "utf8", env: { ...process.env, PATH: dir + ";" + process.env.PATH } });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout), args);
+});
+
+test("B1 quoteForCmdShim refuses CR, LF and NUL; buildSpawn on Windows refuses them", () => {
+  for (const bad of ["a\nb", "a\rb", "a\0b", "x\n"]) {
+    assert.throws(() => quoteForCmdShim(bad), /control|newline|NUL/i, JSON.stringify(bad));
+    assert.throws(() => buildSpawn({ command: "pi", args: ["--skill", bad, "-e", "P"] }, "win32"));
+  }
+  assert.doesNotThrow(() => quoteForCmdShim("fine\ttab"));
 });
