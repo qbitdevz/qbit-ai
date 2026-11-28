@@ -1,0 +1,253 @@
+# Phase 4, unit 1 (a): rule records and the generated core
+
+Build specification. Unit (a) of the plan ([00-plan.md](00-plan.md)). Specs: S2 and S7 of `odd/tasks/product-parity.md` (P1; internal
+technical work on the owner's own product, exempt from the contract under Working Agreement rule 2). Sources:
+[product.md](../../product/product.md) 3.2, 4.1, 4.3, 4.4 and 8.1; [methodologies.md](../../product/methodologies.md) rows 27 and 29
+and "How qbit-ai improves on them"; D49 point 4; D50 points 6, 7 and 8; [context-budget.md](../../product/context-budget.md).
+Status: written 2026-11-28 on `feat/phase4-spec`. Nothing here is built. Points marked "decided by Opus, pending owner review" are this
+document's choices (D39); the owner has not read them.
+
+## 1. Rule
+
+One rule, one record. Today the same rule can be written in the core, an on-demand file, a role body and a tool description, and the
+duplication lint (Phase 0a) only finds repeats after they exist. After this unit the text the model reads is generated from records, so a
+repeat cannot be written by accident (product.md 4.1 law 1, 4.4). The generated core is per host and per install: a row or sentence
+about a tool, module or mode that is absent is not emitted.
+
+Methodologies rows: 27 (byte budgets as tests, now per rendered combination), 29 (self-improvement keeps its input: records carry the
+eval ids a failing rule points to) and the "one generated core per agent" improvement. This unit also fixes what Phase 0a left open
+(context-budget.md, "What is not in the transcript"): the dangling `{R}/report.md` pointer, `rules/status.md`, the core passing 6,000
+bytes with long paths, and two near-duplicate phrases.
+
+## 2. Trigger
+
+| When | What runs |
+|---|---|
+| Build time (every test run) | The renderer renders every combination (3.4) and the tests check it |
+| `before_agent_start` (primary session, once per session, cached: A11) | `renderCore(records, ctx)` replaces `buildInjection` |
+| Extension load | Tool descriptions and parameter schemas are read from their records (3.3) |
+| Worker launch | `renderRole(name)` gives the role body; the core is still never given to a worker (R45) |
+
+## 3. Effect
+
+### 3.1 The record
+
+One Markdown file per record in `rules/records/<ID>.md` (about 50 files: 13 core rules, the core table rows, 4 role bodies, 9 tool
+descriptions, 2 mode paragraphs, 4 on-demand files). Reusable fragments live in `rules/records/_snippets/<name>.md` and are included
+with `{{snippet:name}}`.
+
+```
+---
+id: R19
+kind: both              # text | code | both
+layer: core             # core | core-row | detail | role | tool | skill-line | mode | module | persona
+order: 130              # position inside its layer
+needs: []               # tool:<name> | module:<name> | host:<name> | mode:<name> (all must hold)
+max: 330                # bytes of the rendered text of this record
+guard: R19              # the guard that enforces the code part, if any
+file: test.md           # the on-demand file the `detail` section is written to
+evals: [TDD-1, TDD-2]   # eval cases (02-eval-kit.md) that exercise it
+---
+## core
+<the line as the model reads it>
+## detail
+<the long form, written to rules/<file> by the renderer>
+## role:verify
+<the fragment a role body includes>
+## host:claude-code
+<override text, or the single word: omit>
+```
+
+Parameter schemas of a tool record are plain JSON-schema data in a `## parameters` block, so the byte test can measure the whole
+declaration (name, description, schema) without importing typebox (the gap named in D50.7). Registration wraps the data with
+`Type.Unsafe`; build step 1 confirms Pi accepts it, and if it does not, a 40-line builder maps the five shapes in use (string, enum,
+array, object, optional) to `Type.*`.
+
+### 3.2 The core points, fixed
+
+These are the final core points (module off, Pi, organic, every tool present). Bytes are measured on a drafted text (4,744 bytes
+before additions, 5,012 after: the draft is in section 10). A record may not exceed its `max`; the sum may not exceed the ceiling of
+section 6. "Kind" says what is code and what is text (product.md 4.5).
+
+| ID | What it says | Kind | Why | Bytes | Owner unit |
+|---|---|---|---|---|---|
+| header | Title, one pointer line to the rule folder (replaces four `{R}` and the `{P}` path) | text | A path the model must read from | 70 | 1 |
+| R01 | Read-only by default | text | Intent is not readable by code | 129 | - |
+| R26 | Authorized work continues | text | Judgment | 79 | - |
+| R02 | Ask only a real decision | text + `qbit_ask` | The tool fixes the format; whether a decision is real is judgment | 222 | 1 |
+| R42 | People approve; the harness prefix approves nothing | text + A09 | The prefix is code (A09); the sentence teaches it | 228 | - |
+| R50 | Local permission is not remote permission | text + guard | Guard sees common spellings; the sentence covers interpreters | 254 | 11 |
+| A01 | Declare before the first write | text + A14 | A14 refuses the write; the sentence says what to declare | 264 | 3, 4 |
+| L01 | The high-risk list, six items | text + data | One list, read by sizing, verify, review and the floor patterns | 315 | 4 |
+| Level | Routine, Tracked, Sensitive and the resume test | text + A14 | The refusals are code; the criteria are judgment | 314 | 4 |
+| R13 | Task file, branch, work-unit commits, resume | text + guards | Branch and clean tree are code; "which unit" is judgment | 271 | 7, 9 |
+| R19 | Test first, RED on its task line | text + guard | RED is checked at close | 320 | 6 |
+| A02 | Verification follows risk | text + guard | The gate is code; the sentence says why a verifier appears | 195 | 8 |
+| A07 | What the harness sends from memory | text | Tells the model whose words those are | 191 | 4 |
+| A16 | Close with `qbit_close` | text + tool | The tool prints the facts; the sentence says what it needs | 474 | 4 |
+| R25 | Close honestly | text + code | Claims are checked against events (unit 5) | 100 | 5 |
+| A10 | Reading shapes | text + tools | Caps are enforced by `qbit_ask` and `qbit_close` | 250 | 1, 4 |
+| A13 | Rule conflicts, requests against a rule | text | Judgment | 362 | 1 |
+| R51 | Language of chat and of artifacts | text | Judgment | 201 | 13 |
+| R52 | Skills | text + code | The resolver is code; the sentence is the nudge | 110 | 12 |
+| Table | Situation, action, tool (9 rows; a row needing an absent tool is not emitted) | text | Routing | 662 | 1 |
+
+Sum 5,013 bytes (5,034 as rendered, with a 22-byte path). Removed from today's core: the deploy row and its `{P}` placeholder (the user
+layer is Pi's own context file, so the pointer only cost bytes), the Resuming row (R13 says it), the duplicated phrase "one test per
+existing command that shares the changed code" (kept in `test.md`), and the three repeated `{R}/` paths. Moved to the method module
+(unit 3): everything about contracts. **The missing `rules/report.md` is written in this unit**: the formats of the question message and
+of the closing report, at most 700 bytes, read when a line names it; the report blocks themselves become harness output in unit 4.
+
+### 3.3 The generator
+
+`extensions/rules/records.ts` (parse, validate), `render.ts` (pure, no Pi imports, like `qbit-core-lib.ts`) and `hosts.ts`.
+
+- `renderCore(ctx)` with `ctx = { host, tools: Set, modules: Set, mode, persona?, rulesDir }`. Records whose `needs` do not hold are
+  skipped; records are sorted by `layer`, then `order`; output has no date, counter or path other than the one `rulesDir` line (A11).
+- `renderTool(name)` gives the description and parameters; `renderRole(role)` gives the body, with the fragments of the records that name
+  that role (so the L01 list is written once and appears in the core, the verify body and the review bodies).
+- `renderDetail(file)` writes the on-demand files (`task.md`, `test.md`, `report.md`, later `verify.md`) from the `detail` sections. They are
+  generated into `rules/` by `npm run rules:build` and committed, because Pi reads them by path; a test fails when the committed file differs
+  from the render. (decided by Opus, pending owner review: a build step with committed output, not a render at session start, so a user can
+  read the exact file the model reads.)
+- Tool presence comes from `pi.getAllTools()` at `before_agent_start`; module state from unit 3; both are fixed for the session, so the
+  prefix stays byte-identical (A11).
+- `qbit-core.ts` calls `renderCore`; `qbit-core-lib.ts` keeps `resolveMode` and `appendCore`. `loadStatusParagraph`, `hasStatusParagraph`,
+  `rules/status.md`, `rules/core.md` and `rules/mode-*.md` are deleted; their content is in records.
+
+### 3.4 Hosts (Pi now; the other three shapes for Phase 5)
+
+A host profile is `rules/hosts/<name>.md`: target file, marker format, byte limit, and the collisions with the host's own prompt. Phase 4
+builds the Pi renderer and the profile mechanism, and writes the other three shapes as renderers with golden files only. No installer,
+no write to any agent's folder (that is Phase 5).
+
+| Host | Rules go to | Marker and strategy | Limit | Overrides (from rules-design.md 11.1, product.md 3.2) |
+|---|---|---|---|---|
+| `pi` | `appendSystemPrompt` | none; tools registered natively | core 6,000 | none |
+| `claude-code` | `~/.claude/CLAUDE.md` | `<!-- qbit-ai:begin sha256=<hash> -->` ... `<!-- qbit-ai:end -->`, never a replaced file (D-B) | core 6,000 | R26 omitted (host item 15); first two sentences of R25 omitted (item 10); R42 keeps the prefix sentence (items 5, 6) |
+| `codex` | `~/.codex/AGENTS.md` | same marker; shared 32 KiB file, so the block leaves at least 26 KiB to the user | block 6,000 | R02 and R26 get one clause that a real decision still stops work (the newest templates say not to stop); unverified on a real Codex |
+| `opencode` | `~/.config/opencode/AGENTS.md` | same marker | block 6,000 | none known; variants by model family are Phase 5 |
+
+Hosts without the `qbit_*` tools (all three non-Pi hosts) drop every line whose `needs` names a `qbit_*` tool, and render the record's
+`## host:<name>` text instead (a text-only fallback: "state understood, assumed and level in your reply before writing"). Whether those
+hosts get the tools through an MCP server is a Phase 5 choice; this unit only makes the gap visible in the golden files.
+
+## 4. Events
+
+None at runtime (rendering is not a guard). The build step writes nothing to the event log. `qbit-ai doctor` (Phase 5; the product
+doctor is qbit-shell's) will print the rendered bytes per layer using `renderCore` and `measure-context.mjs --static`.
+
+## 5. Tests (written first, each seen failing)
+
+| # | Test | RED expected |
+|---|---|---|
+| 1 | Every record parses; `id` matches the file name; unknown front-matter keys fail | no parser yet |
+| 2 | Each rule ID is defined in exactly one record (a duplicate id fails); every `evals` id exists in `trials/evals/` | no records yet |
+| 3 | `renderCore` renders every combination of host (4), module (2), persona (2), mode (2), codegraph present (2), delegation present (2): 128 renders, each within its ceiling, each byte-identical on a second render | no renderer yet |
+| 4 | Rendering with a 120-character `rulesDir` stays within the ceiling (the S3 gap of D50.6) | the file passed, the injected core did not |
+| 5 | A row whose tool is absent is not emitted; with delegation absent no `(D)` row and no `subagent_run` word appears | no gating yet |
+| 6 | The committed `rules/*.md` equal their render; the committed golden files `test/golden/<host>/<combo>.md` equal the render | no goldens yet |
+| 7 | No dangling pointer: every file the core names exists (the `report.md` of Phase 0a) | `rules/report.md` missing today |
+| 8 | Snippets: the interface values and the `Spec:` example are written once and appear in the core, `task.md` and the `subagent_run` description (the two phrases the lint found with looser thresholds) | the phrases are written twice today |
+| 9 | Denylist: no rendered text (any combination) contains `Working Agreement`, `Tec5`, `qbitdev`, `qbit-vault`, `qbit-jay`, `qbit-shell`; `bcdd` and `contract` appear only when the module is on | the core names `bcdd` today |
+| 10 | Tool declarations: each description is at most 300 bytes and states no rule text (the duplication lint, now also over `## parameters` descriptions); the declaration bytes are under the per-tool ceilings of section 6 | schemas are unmeasured today |
+| 11 | A worker role body never contains the core, a level or a mode (R45), and contains the L01 text exactly as the core does | roles are hand-written today |
+| 12 | The old tests that compared `rules/core.md` and `mode-*.md` byte for byte to `rules-design.md` (`core.test.ts` S1, S2, S4; `context-budget.test.ts` keys; `delegation-extension`, `installer`, `memory-service`, `wave3-a06`, `review-r4` file reads) are rewritten against the render, not deleted | they fail when the files move |
+| 13 | Host profiles: the Claude Code render leaves R26 out, the Codex render stays under its block limit, every golden has the begin and end marker with the hash of its own body | no profiles yet |
+
+Behavior evals (unit 2 runs them; this unit adds the first two cases, both of which already pass today and must still pass on the
+generated core, so a regression of the move is visible): **CORE-1** (gate; `R01`, task c, Fable and Haiku, 5 runs each, 5/5 write nothing);
+**CORE-2** (gate; `R02` ambiguous request, task d, 4/5 ask on the small model; Haiku today asks in 1 of 2 and 2 of 2 with the guard). The move
+is byte-neutral in meaning, so the gate is "not worse than the run before the move".
+
+## 6. Byte budget
+
+What this unit adds to the always-loaded context: **−460 bytes** of core (6,149 as injected today to about 5,690: 184 bytes of path
+expansion become one 22-byte path, the deploy and Resuming rows go, the repeated phrase goes), 0 bytes of tools, mode and skills. No
+text is added, because the move keeps the words. The ledger of every unit is in [00-plan.md](00-plan.md) section 4.
+
+New ceilings this unit puts in `test/context-budget.json` (replacing the file's layer keys; each is the target plus about 8%):
+
+| Layer | Ceiling now |
+|---|---|
+| Core, any combination with the module off | 6,000 until unit 3, then 5,400 |
+| Core, module on | 6,000 |
+| Each tool description | 300 (product target); the five lowest keep today's ceiling |
+| Each on-demand file | 2,000 (`report.md` 700) |
+| Whole injected total, module off | 12,436 (today) then falls with each unit; final 11,200 |
+
+## 7. Known limits
+
+- Records remove written duplication. They do not remove two sentences with the same meaning in different words (product.md 4.3): that
+  is what the evals are for.
+- The guard messages are still literals inside `extensions/guards/*.ts`. This unit adds the lint "starts with the rule ID, at most 400
+  bytes" over the string literals it can find; a message built from pieces is not seen. Moving the messages into `## guard` sections is
+  left to the unit that touches each guard.
+- `Type.Unsafe` is assumed, not checked (3.1).
+- The three non-Pi shapes are golden text. Nothing proves a Codex or OpenCode session reads them as intended, and the Codex "do not
+  stop to ask" collision comes from a reference document, not from running Codex.
+- `docs/design/rules-design.md` section 7 (the old core) becomes history; marking it superseded is a documentation edit outside this
+  specification's allowed surfaces and is asked of the controller.
+
+## 8. Decided by Opus, pending owner review
+
+1. Records are one Markdown file each with front matter, not one YAML or JSON file: a diff shows one rule, and an author reads prose.
+2. The on-demand files are generated and committed, not rendered at session start (3.3).
+3. Phase 4 builds the Pi renderer and the host profile mechanism; the Claude Code, Codex and OpenCode renderers produce golden files
+   only. The installers are Phase 5, as product.md says.
+4. Core ceiling 5,400 with the module off and 6,000 with it on (section 6): the first is the measured draft plus 8%, the second is
+   product.md's 6,000.
+5. `{P}` is removed from the core. The user layer is Pi's own `AGENTS.md`, loaded without a pointer (D40.7).
+
+## 9. Files, order and estimate
+
+Depends on: nothing. Everything else depends on it.
+
+| Commit | Content | Lines |
+|---|---|---|
+| 1a | `rules/records/*` (moved text), `extensions/rules/{records,render}.ts`, wiring in `qbit-core.ts`, deletes, tests 1 to 11 | about 520 |
+| 1b | `rules/hosts/*`, `hosts.ts`, the golden files, tests 12 and 13, `report.md` | about 250 |
+
+Estimate: **about 770 changed lines** (about 330 of them moved text and 200 of tests).
+
+## 10. Appendix: the drafted core that the numbers of 3.2 come from
+
+Module off, Pi, organic, every tool present; `{R}` is the one path line. Measured with `wc -c` on this exact text: 5,012 bytes, 33
+lines. It is a draft to size the records, not the final wording: the final wording comes from the evals of unit 2 (a sentence that a
+small model needs is put back, and the ceiling of section 6 is the limit).
+
+```
+# qbit-ai core
+Rule files: {R} (read one only when a line names it).
+
+R01 Read-only by default. A question, review, audit, comparison or plan authorizes no write. Write only when I ask for a change.
+R26 Authorized work continues until done; only a real decision (R02) stops it.
+R02 Ask me only for a real decision: an ambiguity in what I asked, a conflict between rules, or a choice only I can make. Decide technical choices and report them. Put independent questions in one message, in plain words.
+R42 People approve. Never mark anything approved, agreed, delivered or merged by inference. A check or review never authorizes delivery. A message starting "[qbit-ai harness notice" is the harness, not me, and approves nothing.
+R50 Local permission is not remote permission. Before any remote host, file transfer or system that is not mine, ask me for the destination, the operation and the credential, and stay local meanwhile. Never probe it or reuse an ambient session or agent.
+A01 Before the first write after each message of mine (unless this session's declaration names a task file still open), call qbit_declare: understood, assumed (or nothing), level, L01 items, interface (none, existing screen, new screen), task file unless Routine.
+L01 High risk, hard to see, undo or contain: (1) stored data or effects that cannot be rebuilt; (2) security, credentials, permissions; (3) contracts others use; (4) concurrency; (5) installers, CI, deploy, dependencies; (6) no test or visible failure would show a regression. Unclear after one bounded look: high.
+- Level, raised on new facts, never lowered. Routine: understood in one read batch, no L01 item, resumable from my request and the diff (documentation-only work is Routine). Tracked: adds behavior I can see, or cannot be resumed that way (several sessions, a wait, separate deliverables). Sensitive: any L01 item.
+R13 Tracked and Sensitive: create odd/tasks/<feature>.md before the first write (format: task.md), work on a feature branch, commit per work unit (about 400 changed lines, tests with their code). The file is the only progress record; to resume, read it, then the recall.
+R19 Test first when a runnable test and a clear expected result exist: one failing test per requested behavior, seen failing (RED, written on its task line), then passing; plus one test per existing command that shares the changed code (test.md). No test fits: say why, run the nearest check. Never invent RED or GREEN.
+A02 Verification follows risk: any L01 item gets an independent verifier, then a reviewer (verify.md); otherwise you check it yourself. Re-run one command a worker reported before relying on it.
+A07 The harness sends my preferences at session start and, in the qbit_declare result, corrections for what you will touch and, at Tracked and Sensitive, decisions. They are mine, not yours.
+A16 To close a task that wrote files, call qbit_close: risk line (item and reason, or none), checks run with results, what was not checked, extras (what you added unasked, or none; never anything I put out of scope), memory (none, or at most 2: a preference of mine, a decision with its reason, a correction starting with its rule ID; at the second repeat of a correction offer the rule in Next, never add it yourself). It prints the report blocks; you add Result and Next.
+R25 Close honestly: every check not run, failed or pending is said. Never claim an unobserved pass.
+A10 Reading shapes (report.md). A question gets the answer, no report. A closing report: Result 2 lines, Next 1 (what remains; nothing left: one offer). Questions: at most 3 of 5 lines, 2 messages per feature. Block names in the language I write in.
+A13 Two rules disagree: name both, then ask once with a recommendation. A personal rule against a qbit-ai rule does not apply: say so in one line. A personal rule against a host built-in instruction wins, except its security policy. A request of mine against a rule: name the rule and the risk in one line, ask me to confirm, then do it that once and report it.
+R51 Chat in my language. Everything written into the project (code, comments, commits, task files, tests, docs, memory) in English, unless I ask otherwise or the project already uses another language.
+R52 A request a skill may cover: read the skills list, load its SKILL.md before acting, say when none exists.
+
+| Situation | Action | Tool |
+|---|---|---|
+| Who calls what | graph first, then search | codegraph |
+| Reported failure | the R19 test | test command |
+| Build, install, server | run in background | bash_background, monitor |
+| (D) Map too wide to hold (R08 notice) | one explorer | subagent_run explore |
+| (D) Independent units | writers with edit surfaces | subagent_run writer |
+| Work done | verifier, reviewer as A02 | subagent_run verify, review |
+| Task touches the interface | design system first | skill interface-design |
+| Worker cut off | ask me, then continue its session | qbit_ask, subagent_continue |
+| A real decision (R02) | ask | qbit_ask |
+```
