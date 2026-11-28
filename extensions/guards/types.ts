@@ -1,8 +1,8 @@
 import type { TaskState } from "./task-state.ts";
 // Shared types of the wave 1 guards (docs/build/wave1/00-foundation.md section 2). No Pi imports.
 
-export type GuardId = "A03" | "A04" | "A08" | "A12" | "A14" | "A15" | "R08" | "R09" | "R12" | "R15" | "R44" | "R45" | "F0";
-export const GUARD_IDS: readonly GuardId[] = ["A03", "A04", "A08", "A12", "A14", "A15", "R08", "R09", "R12", "R15", "R44", "R45", "F0"];
+export type GuardId = "A03" | "A04" | "A08" | "A12" | "A14" | "A15" | "R08" | "R09" | "R12" | "R15" | "R21" | "R35" | "R44" | "R45" | "F0";
+export const GUARD_IDS: readonly GuardId[] = ["A03", "A04", "A08", "A12", "A14", "A15", "R08", "R09", "R12", "R15", "R21", "R35", "R44", "R45", "F0"];
 
 export type Settings = {
   /** `guards.<ID>`: only values from the home file count. Missing means on. */
