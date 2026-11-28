@@ -1188,6 +1188,19 @@ pending the owner's review.
 Also: qbit-shell Phase 1 skeleton merged and CI green on three systems (run 46159379240); open
 items: workers still call a global `pi` (qbit-ai runner) and the scripted-provider session.
 
+## D52. Phase 4 unit 4 owner decisions: declined assumptions and the core size
+
+Date: 2026-11-28. Status: decided by the owner after unit 4's evals (ASK-2 failed because a declined
+technical assumption sent the model to ask the user).
+
+1. A declined assumption: "Que pregunte solo si era algo tuyo". If the declined assumption was
+   technical (how to do it), the agent picks another option and goes on; if it was about the business
+   or the scope (what to do), it asks the user. Narrows D37's refusal text; D37 itself stays (an
+   assumption still waits for the user).
+2. Core size: "Aceptar el tamaño de hoy y fijar el tope ahí". The unit 4 ledger row assumed 779 bytes
+   for the A10 block list (it is 399), so the core fell 61 bytes, not 730. The ceilings are fixed at
+   today's measure; the target is revisited with the behavior evals, not by blind cuts.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
