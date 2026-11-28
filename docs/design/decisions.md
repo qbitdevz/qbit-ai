@@ -1078,6 +1078,13 @@ trabajar y por otro lado la shell.." and chose "Sí, dos productos en dos repos 
 - **qbit-shell** (github.com/qbitdevz/qbit-shell, public): the product on Pi, like gentle-shell. Its
   own Node and pinned Pi, one-command install, launcher, TUI with the qbitdev identity, commands,
   doctor, backups, update, uninstall, extras. It installs a pinned qbit-ai version.
+- **Optional integrations offered by qbit-shell's installer**, at the owner's words "qbit-shell ya
+  traeria integrado qbit-ai con la opcion de instalar qbit-vault para secretos y el sistema de
+  memoria que estoy armando que es qbit-jay": qbit-vault (secrets) and qbit-jay (memory), each
+  optional. Until qbit-jay is ready, memory uses Engram behind the existing save/search interface
+  (D33); when qbit-jay is ready the implementation is swapped and the installer offers qbit-jay
+  ("Engram por ahora, después qbit-jay (recomendado)"). qbit-ai itself names neither tool in its
+  rules: they are integrations, not part of the core.
 - qbit-ai never depends on qbit-shell. A change that needs both ships qbit-ai first, then qbit-shell
   raises its pin.
 - The held branches move to qbit-shell after the product document is approved: `feat/p1-install`
