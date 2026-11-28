@@ -1065,6 +1065,27 @@ apalancandome de gentle-shell y gentle-ai que estan bastante maduros".
 Alternatives considered and not chosen: writing everything from scratch; leaving desktop, Tower,
 voice, music and sounds out.
 
+## D48. Two products in two repositories: qbit-ai and qbit-shell
+
+Date: 2026-11-28. Status: decided by the owner. The owner proposed verbatim: "si quieres y
+recomiendas podemos hacer qbit-ai por un lado y qbit-shell por otro. separamos bien los productos.
+asi logramos tener toda la ingenieria, harness, rules, skills y formas de como el agente tiene que
+trabajar y por otro lado la shell.." and chose "Sí, dos productos en dos repos (recomendado)".
+
+- **qbit-ai** (this repository): the engineering. Rules, skills, system prompt, guards, memory
+  interface, delegation, review, behavior evals, and its own installer that puts the core into each
+  agent (Pi, Claude Code, Codex, OpenCode), like gentle-ai.
+- **qbit-shell** (github.com/qbitdevz/qbit-shell, public): the product on Pi, like gentle-shell. Its
+  own Node and pinned Pi, one-command install, launcher, TUI with the qbitdev identity, commands,
+  doctor, backups, update, uninstall, extras. It installs a pinned qbit-ai version.
+- qbit-ai never depends on qbit-shell. A change that needs both ships qbit-ai first, then qbit-shell
+  raises its pin.
+- The held branches move to qbit-shell after the product document is approved: `feat/p1-install`
+  (D46, install scripts) and `feat/p1-commands` (D47, doctor, backup, update, upgrade). Their D46
+  and D47 entries live on those branches, not on main yet.
+
+Alternatives considered and not chosen: one repository with two packages; a single product.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
