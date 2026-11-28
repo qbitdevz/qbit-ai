@@ -3,6 +3,7 @@ id: ROW-scope
 kind: text
 layer: core-row
 order: 30
+needs: [module:bcdd]
 max: 120
 ---
 ## core

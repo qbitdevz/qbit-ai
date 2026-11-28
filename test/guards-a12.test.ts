@@ -11,16 +11,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createGuards } from "../extensions/guards/runner.ts";
-import {
-  A12,
-  NO_VAULT_MESSAGE,
-  VAULT_MESSAGE,
-  makeA12,
-  matchCredentialPath,
-  vaultOnPath,
-} from "../extensions/guards/a12.ts";
+import { A12, CREDENTIAL_MESSAGE, makeA12, matchCredentialPath } from "../extensions/guards/a12.ts";
 
-function fixture(opts: { vault?: boolean; child?: boolean; homeSettings?: object } = {}) {
+function fixture(opts: { child?: boolean; homeSettings?: object } = {}) {
   const base = mkdtempSync(join(tmpdir(), "qbit-a12-"));
   const home = join(base, "home");
   const project = join(base, "project");
@@ -34,7 +27,7 @@ function fixture(opts: { vault?: boolean; child?: boolean; homeSettings?: object
     sessionManager: { getSessionId: () => "sess-1" },
   };
   const g = createGuards({
-    guards: [makeA12({ vaultOnPath: () => opts.vault ?? false })],
+    guards: [makeA12()],
     env: { QBIT_HOME: home, ...(opts.child ? { QBIT_AI_CHILD: "1" } : {}) },
     userHome: base,
     now: () => new Date("2026-11-27T19:40:12.345Z"),
@@ -42,7 +35,7 @@ function fixture(opts: { vault?: boolean; child?: boolean; homeSettings?: object
   });
   const events = () => {
     const f = join(home, "events", "2026-11.jsonl");
-    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((e: any) => e.guard !== "MOD") : [];
   };
   const call = (tool: string, input: Record<string, unknown>) =>
     g.toolCall({ toolName: tool, toolCallId: "c1", input }, ctx);
@@ -52,7 +45,7 @@ function fixture(opts: { vault?: boolean; child?: boolean; homeSettings?: object
 const denied = (r: unknown) => (r as { block?: boolean } | undefined)?.block === true;
 const reasonOf = (r: unknown) => (r as { reason: string }).reason;
 
-test("1 read of credential files is denied with the exact no-vault text", async () => {
+test("1 read of credential files is denied with the exact generic text", async () => {
   const f = fixture();
   for (const [path, pattern] of [
     [".env", ".env*"],
@@ -61,11 +54,11 @@ test("1 read of credential files is denied with the exact no-vault text", async 
     ["certs/server.PEM", "*.pem"],
   ] as const) {
     const r = await f.call("read", { path });
-    assert.deepEqual(r, { block: true, reason: NO_VAULT_MESSAGE(pattern) }, path);
+    assert.deepEqual(r, { block: true, reason: CREDENTIAL_MESSAGE(pattern) }, path);
   }
   assert.equal(
-    NO_VAULT_MESSAGE(".env*"),
-    'A12 Blocked: this path matches ".env*", a credential file. The agent never reads or writes credential files. Ask the user how they want to provide what you need; never ask them to paste a secret into the conversation.',
+    CREDENTIAL_MESSAGE(".env*"),
+    'A12 Blocked: this path matches ".env*", a credential file. The agent never reads or writes credential files. Ask the user to supply what you need.',
   );
 });
 
@@ -95,29 +88,17 @@ test("5 the same denial happens in a child process", async () => {
   assert.equal(denied(await f.call("bash", { command: "cat .env" })), true);
 });
 
-test("6 vault text when present (PATH probe or home setting), ask-the-user text when absent", async () => {
-  const withPath = fixture({ vault: true });
-  assert.equal(reasonOf(await withPath.call("read", { path: ".env" })), VAULT_MESSAGE(".env*"));
-  const withSetting = fixture({ homeSettings: { vault: "qbit-vault" } });
-  assert.equal(reasonOf(await withSetting.call("read", { path: ".env" })), VAULT_MESSAGE(".env*"));
-  const none = fixture();
-  assert.equal(reasonOf(await none.call("read", { path: ".env" })), NO_VAULT_MESSAGE(".env*"));
+test("6 the message names an integration only when the home settings give one (integrations.vault); no executable is probed", async () => {
+  const named = fixture({ homeSettings: { integrations: { vault: "acme-vault" } } });
+  assert.equal(reasonOf(await named.call("read", { path: ".env" })), CREDENTIAL_MESSAGE(".env*", "acme-vault"));
   assert.equal(
-    VAULT_MESSAGE(".ssh"),
-    'A12 Blocked: this path matches ".ssh", a credential file. The agent never reads or writes credential files. Use qbit-vault to use the credential without seeing it.',
+    CREDENTIAL_MESSAGE(".ssh", "acme-vault"),
+    'A12 Blocked: this path matches ".ssh", a credential file. The agent never reads or writes credential files. Ask the user to supply what you need. Use acme-vault to use the credential without seeing it.',
   );
-  const other = fixture({ homeSettings: { vault: "other" } });
-  assert.equal(reasonOf(await other.call("read", { path: ".env" })), NO_VAULT_MESSAGE(".env*"));
-});
-
-test("6b vaultOnPath finds an executable qbit-vault on PATH", () => {
-  const dir = mkdtempSync(join(tmpdir(), "qbit-a12-path-"));
-  assert.equal(vaultOnPath({ PATH: dir }, "linux"), false);
-  writeFileSync(join(dir, "qbit-vault"), "#!/bin/sh\n", { mode: 0o755 });
-  assert.equal(vaultOnPath({ PATH: dir }, "linux"), true);
-  const win = mkdtempSync(join(tmpdir(), "qbit-a12-win-"));
-  writeFileSync(join(win, "qbit-vault.EXE"), "");
-  assert.equal(vaultOnPath({ PATH: win, PATHEXT: ".EXE;.CMD" }, "win32"), true);
+  const none = fixture();
+  assert.equal(reasonOf(await none.call("read", { path: ".env" })), CREDENTIAL_MESSAGE(".env*"));
+  const odd = fixture({ homeSettings: { integrations: { vault: "not a tool name" } } });
+  assert.equal(reasonOf(await odd.call("read", { path: ".env" })), CREDENTIAL_MESSAGE(".env*"));
 });
 
 test("7 the event has guard A12, outcome denied, the pattern in detail and no path", async () => {

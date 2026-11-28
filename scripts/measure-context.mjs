@@ -3,7 +3,7 @@
 // docs/product/product.md section 4.2; build spec docs/build/phase0/01-phase0.md.
 //
 //   node scripts/measure-context.mjs <session.jsonl | rpc-output.jsonl> [--json]
-//   node scripts/measure-context.mjs --static [--json]
+//   node scripts/measure-context.mjs --static [--module bcdd] [--json]   (--module measures an optional module as on)
 //
 // Input 1: a Pi session file, or the JSON lines `pi --mode rpc` prints. Both carry the first system message with
 //   every prompt section (`preamble`, `tools`, `rules`, `docs`, `addendum`, `project_context`, `skills`, `cwd`, ...)
@@ -265,19 +265,25 @@ export function registeredToolNames(root = repoRoot) {
  * present, no module, the reference rules path of 22 characters); the on-demand files are the committed files the records write.
  * Returns rows { id, group, label, bytes }.
  */
-export async function staticLayers(root = repoRoot) {
+/** Skills that belong to an optional module: skill name to module name. They are listed only while the module is on. */
+export const MODULE_SKILLS = { bcdd: "bcdd" };
+
+/** `modules`: the optional modules to measure as on (names, e.g. ["bcdd"]); none by default, which is a clean install. */
+export async function staticLayers(root = repoRoot, modules = []) {
+  const on = new Set(modules);
   const rows = [];
   const add = (id, group, label, text) => rows.push({ id, group, label, bytes: bytes(text) });
   const { loadRecordSet } = await import(pathToFileURL(join(root, "extensions/core/records.ts")).href);
   const { contextFor, detailFiles, renderCoreParts } = await import(pathToFileURL(join(root, "extensions/core/render.ts")).href);
   const set = loadRecordSet(join(root, "rules"));
-  add("core", "core", "core, rendered from rules/records (Pi, every tool, organic)", renderCoreParts(set, contextFor({ mode: "organic" })).core);
-  for (const mode of ["organic", "full-delegation"]) add(`mode:${mode}`, "mode", `mode paragraph ${mode} (rendered)`, renderCoreParts(set, contextFor({ mode })).mode);
+  const tag = on.size === 0 ? "" : `, modules: ${[...on].join(" ")}`;
+  add("core", "core", `core, rendered from rules/records (Pi, every tool, organic${tag})`, renderCoreParts(set, contextFor({ mode: "organic", modules: on })).core);
+  for (const mode of ["organic", "full-delegation"]) add(`mode:${mode}`, "mode", `mode paragraph ${mode} (rendered${tag})`, renderCoreParts(set, contextFor({ mode, modules: on })).mode);
   const declarations = [...(await toolDeclarations(root))].sort(([a], [b]) => a.localeCompare(b));
   for (const [name, d] of declarations) add(`tool:${name}`, "tool", `${name} description`, d.description);
   // What the provider receives for a tool: name, description and parameters as JSON (the same measure as a session's `tools-qbit` layer).
   for (const [name, d] of declarations) add(`decl:${name}`, "decl", `${name} declaration`, JSON.stringify({ name, description: d.description, parameters: d.parameters }));
-  for (const s of repoSkills(root)) add(`skill:${s.name}`, "skill", `${s.path} frontmatter description`, s.description);
+  for (const s of repoSkills(root)) if (!(s.name in MODULE_SKILLS) || on.has(MODULE_SKILLS[s.name])) add(`skill:${s.name}`, "skill", `${s.path} frontmatter description`, s.description);
   for (const f of detailFiles(set)) add(`rule:${f}`, "rule", `rules/${f}`, read(join(root, "rules", f)));
   return rows;
 }
@@ -309,9 +315,10 @@ export function formatStatic(rows) {
 
 async function main(argv) {
   const json = argv.includes("--json");
-  const args = argv.filter((a) => !a.startsWith("--"));
+  const args = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--module");
   if (argv.includes("--static")) {
-    const rows = await staticLayers();
+    const modules = argv.flatMap((a, i) => (a.startsWith("--module=") ? [a.slice(9)] : a === "--module" && argv[i + 1] ? [argv[i + 1]] : []));
+    const rows = await staticLayers(repoRoot, modules);
     console.log(json ? JSON.stringify(rows, null, 2) : formatStatic(rows));
     return 0;
   }

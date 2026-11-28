@@ -106,7 +106,7 @@ test("S3 two builds with the same inputs are byte-identical", () => {
 test("S2 the rendered core is the records' core text, in record order, and no hand-written core file is read", () => {
   const core = coreOf();
   let at = 0;
-  for (const r of records.records.filter((x) => x.layer === "core").sort((x, y) => x.order - y.order)) {
+  for (const r of records.records.filter((x) => x.layer === "core" && !x.needs.some((n) => n.startsWith("module:"))).sort((x, y) => x.order - y.order)) {
     const head = r.sections.get("core")!.split("\n")[0].slice(0, 40);
     const found = core.indexOf(head, at);
     assert.ok(found >= at, `${r.id} is out of order or missing`);
@@ -116,8 +116,10 @@ test("S2 the rendered core is the records' core text, in record order, and no ha
 
 test("S4 the mode paragraphs equal the section 5 paragraphs of the design byte for byte", () => {
   const sec5 = section("## 5. The two working modes", "## 6. The rule set");
-  assert.equal(modeOf("organic"), fencedBlock(sec5, "Mode: organic."));
-  assert.equal(modeOf("full-delegation"), fencedBlock(sec5, "Mode: full delegation."));
+  // The design's paragraph names bcdd/: it is the module-on text (unit 3); with the module off the folder is not named.
+  const withModule = (mode: "organic" | "full-delegation") => renderCoreParts(records, contextFor({ mode, rulesDir, modules: new Set(["bcdd"]) })).mode;
+  assert.equal(withModule("organic"), fencedBlock(sec5, "Mode: organic."));
+  assert.equal(withModule("full-delegation"), fencedBlock(sec5, "Mode: full delegation."));
 });
 
 test("S2 task.md carries the section 4.2 task-document format", () => {

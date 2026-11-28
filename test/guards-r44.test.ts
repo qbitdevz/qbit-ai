@@ -41,7 +41,7 @@ function fixture(deps: Parameters<typeof makeR44>[0] = {}) {
   });
   const events = () => {
     const f = join(home, "events", "2026-11.jsonl");
-    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((e: any) => e.guard !== "MOD") : [];
   };
   const call = async (command: string, tool = "bash") => {
     await g.sessionStart({}, ctx);

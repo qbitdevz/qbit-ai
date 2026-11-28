@@ -13,6 +13,7 @@ const budget = JSON.parse(readFileSync(join(import.meta.dirname, "context-budget
   mode: Record<string, number>;
   tools: Record<string, number>;
   skills: Record<string, number>;
+  moduleSkills: Record<string, number>;
   rules: Record<string, number>;
   declarations: Record<string, number>;
   declarationsTotal: number;
@@ -47,9 +48,39 @@ test("B3 each qbit tool description is at most its ceiling, and every registered
   assert.deepEqual([...registeredToolNames(root)].sort(), Object.keys(budget.tools).sort(), "a tool is registered without a ceiling (or the reverse)");
 });
 
-test("B4 each skill's frontmatter description is at most its ceiling, and every skill has one", () => {
+test("B4 each skill's frontmatter description is at most its ceiling, and every skill has one (a module's skill has its own list)", () => {
   check("skill", budget.skills, (k) => `the description of skill ${k}`);
-  assert.deepEqual(repoSkills(root).map((s: any) => s.name).sort(), Object.keys(budget.skills).sort());
+  assert.deepEqual(rows.filter((r: any) => r.group === "skill").map((r: any) => r.id.slice("skill:".length)).sort(), Object.keys(budget.skills).sort(), "with no module on, only the always-listed skills are measured");
+  assert.deepEqual(repoSkills(root).map((s: any) => s.name).sort(), [...Object.keys(budget.skills), ...Object.keys(budget.moduleSkills)].sort());
+});
+
+// ---- unit 3: the optional module
+
+const withModule = await staticLayers(root, ["bcdd"]);
+
+test("B12 the core with the contract module on is at most its ceiling, and larger than with it off", () => {
+  const on = withModule.find((r: any) => r.id === "core")!.bytes;
+  assert.ok(on <= budget.core["pi-module-bcdd"], `the module-on core is ${on} bytes, over ${budget.core["pi-module-bcdd"]}`);
+  assert.ok(on > rows.find((r: any) => r.id === "core")!.bytes + 400, "the contract wording is what the module adds");
+  for (const r of withModule.filter((x: any) => x.group === "mode")) assert.ok(r.bytes <= budget.mode[r.id.slice("mode:".length)], r.id);
+});
+
+test("B13 a module's skill is measured only with its module on, within its ceiling, and its ceiling stays close to its text", () => {
+  assert.equal(rows.some((r: any) => r.id === "skill:bcdd"), false);
+  const n = withModule.find((r: any) => r.id === "skill:bcdd")?.bytes;
+  assert.notEqual(n, undefined);
+  assert.ok((n as number) <= budget.moduleSkills.bcdd, `the module skill description is ${n} bytes, over ${budget.moduleSkills.bcdd}`);
+  assert.ok(budget.moduleSkills.bcdd <= Math.ceil((n as number) * 1.15) + 10, "the module skill ceiling stays close to its text");
+});
+
+test("B14 the always-loaded total with the module on (core, mode, declarations, both skills' descriptions) stays under its own ceiling; with the module off it is under the ledger's 12,436", () => {
+  const sumOf = (r: any[], group: string) => r.filter((x: any) => x.group === group).map((x: any) => x.bytes);
+  const total = (r: any[]) =>
+    r.find((x: any) => x.id === "core")!.bytes + Math.max(...sumOf(r, "mode")) + sumOf(r, "decl").reduce((a: number, b: number) => a + b, 0) + sumOf(r, "skill").reduce((a: number, b: number) => a + b, 0);
+  assert.ok(total(rows) <= 12436, `module off: ${total(rows)}`);
+  // The owner chose the long skill description (2026-11-28, "Larga, como la original"): with the module on the total passes the old 12,436
+  // by the description's length. This ceiling is measured plus a small margin; it is the price of a project that uses the contract.
+  assert.ok(total(withModule) <= 13050, `module on: ${total(withModule)}`);
 });
 
 test("B5 each on-demand rules file is at most its ceiling, and every file has one", () => {

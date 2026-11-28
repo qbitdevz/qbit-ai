@@ -10,7 +10,7 @@
 //   - The list is matched on path segments, not regular expressions, and always case-insensitively.
 //   - `.env*` means a file name starting with `.env` (the source needed `.env` then `.`, `_`, `-` or
 //     the end); `.env.example`, `.env.sample` and `.env.template` are exempt.
-//   - The two messages are qbit-ai's own, with or without qbit-vault; the source named the path.
+//   - The message is qbit-ai's own and generic; the source named the path.
 //   - The verdict is a qbit-ai deny with the event detail `matched <pattern> via <tool>`, never the path.
 //   - Not ported: the desktop action folders (a gentle-shell product feature), the execution-surface
 //     and delivered-test checks, the verifier-preparer shared list, permission modes, the realpath
@@ -18,11 +18,9 @@
 //   - Path tools read the raw path strings of the call, not the absolute ones, so a project that
 //     lives under a folder named `secrets` is not blocked as a whole.
 //   - `grep` and `find` also check their `glob` (and for `find`, `pattern`) argument.
-//   - qbit-vault presence: executable on PATH (checked once per guard instance, on first use) or the
-//     home setting `vault: "qbit-vault"`.
-import { accessSync, constants, statSync } from "node:fs";
-import { delimiter, join } from "node:path";
-import type { GuardDef, GuardInput, GuardResult } from "./types.ts";
+//   - No tool is named by default. When the home settings hold `integrations.vault` (a tool name set by whatever
+//     installed it), the message adds a hint to use that tool (docs/build/phase4/03-method-module.md 3.3).
+import type { GuardDef, GuardResult } from "./types.ts";
 
 type Pattern = { label: string; test: (segments: string[]) => boolean };
 
@@ -137,38 +135,11 @@ function rawPaths(tool: string, input: Record<string, unknown>): string[] {
 
 const PATH_TOOLS = new Set(["read", "write", "edit", "grep", "find", "ls"]);
 
-export const VAULT_MESSAGE = (pattern: string) =>
-  `A12 Blocked: this path matches "${pattern}", a credential file. The agent never reads or writes credential files. Use qbit-vault to use the credential without seeing it.`;
-export const NO_VAULT_MESSAGE = (pattern: string) =>
-  `A12 Blocked: this path matches "${pattern}", a credential file. The agent never reads or writes credential files. Ask the user how they want to provide what you need; never ask them to paste a secret into the conversation.`;
+export const CREDENTIAL_MESSAGE = (pattern: string, integration?: string) =>
+  `A12 Blocked: this path matches "${pattern}", a credential file. The agent never reads or writes credential files. Ask the user to supply what you need.` +
+  (integration ? ` Use ${integration} to use the credential without seeing it.` : "");
 
-/** True when an executable `qbit-vault` is on PATH. */
-export function vaultOnPath(env: Record<string, string | undefined> = process.env, platform: NodeJS.Platform = process.platform): boolean {
-  const path = env.PATH ?? env.Path ?? "";
-  const exts = platform === "win32" ? ["", ...(env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";").filter(Boolean)] : [""];
-  for (const dir of path.split(delimiter)) {
-    if (!dir) continue;
-    for (const ext of exts) {
-      const file = join(dir, `qbit-vault${ext}`);
-      try {
-        if (!statSync(file).isFile()) continue;
-        if (platform !== "win32") accessSync(file, constants.X_OK);
-        return true;
-      } catch {
-        // not here
-      }
-    }
-  }
-  return false;
-}
-
-export function makeA12(opts: { vaultOnPath?: () => boolean } = {}): GuardDef {
-  const probe = opts.vaultOnPath ?? (() => vaultOnPath());
-  let cached: boolean | undefined;
-  const vaultPresent = (g: GuardInput) => {
-    cached ??= probe();
-    return cached || g.settings.vault === "qbit-vault";
-  };
+export function makeA12(): GuardDef {
   return {
     id: "A12",
     run: (g): GuardResult => {
@@ -185,7 +156,7 @@ export function makeA12(opts: { vaultOnPath?: () => boolean } = {}): GuardDef {
       return {
         kind: "deny",
         id: "A12",
-        reason: vaultPresent(g) ? VAULT_MESSAGE(pattern) : NO_VAULT_MESSAGE(pattern),
+        reason: CREDENTIAL_MESSAGE(pattern, g.settings.integrations?.vault),
         detail: `matched ${pattern} via ${g.tool}`,
       };
     },

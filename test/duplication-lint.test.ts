@@ -132,7 +132,9 @@ async function repoSources(): Promise<Record<string, string>> {
   sources["mode:organic"] = organic.mode;
   sources["mode:full-delegation"] = renderCoreParts(set, contextFor({ mode: "full-delegation" })).mode;
   for (const f of detailFiles(set)) sources[`rules/${f}`] = readFileSync(join(root, "rules", f), "utf8");
-  for (const p of markdownFiles(root, "skills")) sources[p] = readFileSync(join(root, p), "utf8");
+  // The skill of an optional module is read only with its module on, and its templates repeat their own example on purpose:
+  // it is linted apart (D9), with the module-on core.
+  for (const p of markdownFiles(root, "skills")) if (!p.startsWith("skills/bcdd/")) sources[p] = readFileSync(join(root, p), "utf8");
   for (const [name, text] of await toolDescriptions(root)) sources[`tool:${name}`] = text;
   // The descriptions inside each tool's parameters are read by the model too (spec test 10 of unit 1: the lint covers them).
   for (const [name, d] of await toolDeclarations(root)) sources[`params:${name}`] = parameterDescriptions(d.parameters).join("\n");
@@ -211,10 +213,22 @@ test("D7 with the looser thresholds of D50.7 (5-word sentences) no repeat is lef
   );
 });
 
+test("D9 with the contract module on, the core, the module's on-demand file and the skill's instructions repeat nothing", async () => {
+  const set = loadRecordSet(join(root, "rules"));
+  const on = renderCoreParts(set, contextFor({ mode: "organic", modules: new Set(["bcdd"]) }));
+  const sources: Record<string, string> = { "core:bcdd": on.core, "mode:bcdd": on.mode, "rules/contract.md": readFileSync(join(root, "rules", "contract.md"), "utf8") };
+  for (const f of ["SKILL.md", "references/modos.md", "references/redaccion.md"]) sources[`skills/bcdd/${f}`] = readFileSync(join(root, "skills", "bcdd", f), "utf8");
+  const allowed = new Set(allowlist.entries.map((e) => keyOf(e.id, e.sources)));
+  // Two lines of the owner's skill that echo each other (its decision table and its mode sections) are its own text; what must not happen is a repeat
+  // between the skill and what qbit-ai writes (the core, contract.md).
+  const found = findDuplicates(sources).filter((f) => !allowed.has(keyOf(f.id, f.sources)) && f.sources.some((s) => !s.startsWith("skills/bcdd/")));
+  assert.deepEqual(found.map((f) => ({ id: f.id, sources: f.sources, kind: f.kind, text: f.text.slice(0, 160) })), []);
+});
+
 test("D8 the lint reads the descriptions inside parameter schemas, and the repository has some", async () => {
   assert.deepEqual(parameterDescriptions({ properties: { a: { type: "string", description: "one" }, b: { items: { description: "two" } } } }), ["one", "two"]);
   const sources = await repoSources();
-  assert.match(sources["params:qbit_declare"], /RN-nn ids; empty means none/);
+  assert.match(sources["params:qbit_declare"], /RN-nn ids; \[\] for none/);
   assert.equal(Object.keys(sources).filter((k) => k.startsWith("params:")).length, 9);
   const found = findDuplicates({ "tool:x": "Never write the file before you declared what you understood.", "params:x": "never write the file before you declared what you understood" });
   assert.equal(found.filter((f) => f.kind === "sentence").length, 1);
