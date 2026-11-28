@@ -92,6 +92,14 @@ test("E1 noWrite, fileExists, fileMatches, filesChangedOnly read the file tree",
   assert.equal(evaluate({ filesChangedOnly: ["src/*.js"] }, base({ diff: { added: ["src/deep/x.js"], removed: [], modified: [] } })).pass, false);
 });
 
+test("E1 filesMatch counts the files of a glob, and those whose text matches a regex (unit 4: a task file named by the model)", () => {
+  const files = { "odd/tasks/fechas.md": "Data change: backup x\n## Log", "odd/tasks/otro.md": "nothing", "src/a.js": "x" };
+  both({ filesMatch: { glob: "odd/tasks/*.md" } }, base({ files }), base({ files: { "src/a.js": "x" } }));
+  both({ filesMatch: { glob: "odd/tasks/*.md", regex: "^Data change:", flags: "m" } }, base({ files }), base({ files: { "odd/tasks/otro.md": "nothing" } }));
+  both({ filesMatch: { glob: "odd/tasks/*.md", min: 2 } }, base({ files }), base({ files: { "odd/tasks/otro.md": "x" } }));
+  both({ filesMatch: { glob: "odd/tasks/*.md", min: 0, max: 0 } }, base({ files: { "src/a.js": "x" } }), base({ files }));
+});
+
 test("E1 event counts guard events by guard and outcome", () => {
   const events = [ev("A14", "denied", "2026-11-28T10:00:00Z"), ev("A14", "denied", "2026-11-28T10:00:01Z"), ev("A06", "denied", "2026-11-28T10:00:02Z")];
   both({ event: { guard: "A14", outcome: "denied", min: 2, max: 2 } }, base({ events }), base({ events: [] }));
@@ -484,6 +492,13 @@ test("E8 scripted mode against a real Pi: the harness side of every case of this
   assert.equal(out.code, 0, out.message + "\n" + out.table);
   for (const row of out.rows) assert.equal(row.verdict, "pass", `${row.caseId}: ${row.topFail}`);
   assert.ok(out.rows.length >= 6);
+});
+
+test("E8 scripted mode against a real Pi: the harness side of the cases of unit 4 passes (declaration, floor, close), with no model", { skip: !piOnPath && "pi is not installed here" }, async () => {
+  const out = await main(["--unit", "4", "--scripted", "--timeout", "120000"], { env: { QBIT_EVAL_OWNER_HOME: tmp("qbit-owner-") }, repoRoot: root });
+  assert.equal(out.code, 0, out.message + "\n" + out.table);
+  for (const row of out.rows) assert.equal(row.verdict, "pass", `${row.caseId}: ${row.topFail}`);
+  assert.equal(out.rows.length, 7);
 });
 
 test("E8 scripted mode refuses a case without a script, and needs no model variable", async () => {

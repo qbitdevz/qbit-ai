@@ -206,7 +206,7 @@ test("7 verifier and reviewer admission", async () => {
   const s = fx();
   await s.g.sessionStart({}, s.ctx);
   s.put("odd/tasks/x.md");
-  await s.declare({ level: "Sensitive", reason: "data", taskFile: "odd/tasks/x.md" });
+  await s.declare({ level: "Sensitive", reason: "data", risk: [1], taskFile: "odd/tasks/x.md" });
   assert.equal(await s.call("subagent_run", { agent: "verify", task: "t", spec }), undefined);
   assert.equal(await s.call("subagent_run", { agent: "review", task: "t", spec }), undefined);
 });

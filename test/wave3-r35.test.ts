@@ -35,7 +35,7 @@ function fx(opts: { env?: Record<string, string>; settings?: unknown; log?: stri
   let n = 0;
   const wrote = () => g.toolResult({ toolCallId: `w${++n}`, toolName: "write", input: { path: "src/a.ts" }, content: [{ type: "text", text: "ok" }], isError: false }, ctx);
   const declare = (over: Record<string, unknown> = {}) =>
-    g.declare({ understood: "u", assumed: "nothing", level: "Sensitive", reason: "r", rulesAtStake: ["RN-01"], interface: "none", taskFile: "odd/tasks/x.md", ...over }, ctx);
+    g.declare({ understood: "u", assumed: "nothing", level: "Sensitive", reason: "r", risk: [1], rulesAtStake: ["RN-01"], interface: "none", taskFile: "odd/tasks/x.md", ...over }, ctx);
   const settle = (entries: unknown[] = []) => g.settle({ entries }, ctx) as Promise<any>;
   const user = () => g.input({ source: "interactive" });
   const ready = async () => {
@@ -103,7 +103,7 @@ test("11 other levels, the switches, a child and no write give nothing", async (
   await tracked.g.sessionStart({}, tracked.ctx);
   tracked.task([], "Tracked");
   tracked.user();
-  await tracked.declare({ level: "Tracked" });
+  await tracked.declare({ level: "Tracked", risk: [] });
   await tracked.wrote();
   assert.equal(await tracked.settle(), undefined);
 
@@ -112,7 +112,7 @@ test("11 other levels, the switches, a child and no write give nothing", async (
   await high.g.sessionStart({}, high.ctx);
   high.task();
   high.user();
-  await high.declare({ level: "Tracked", rulesAtStake: [], reason: "r" });
+  await high.declare({ level: "Tracked", risk: [], rulesAtStake: [], reason: "r" });
   await high.wrote();
   assert.ok(await high.settle());
 

@@ -228,7 +228,7 @@ test("12 never lower: Sensitive stays, Routine naming a Tracked file becomes Tra
   await f.g.sessionStart({}, f.ctx);
   f.put("odd/tasks/x.md", "# f\nLevel: Tracked - r\nRules at stake: none\n## Tasks\nT1 active\n");
   f.user();
-  const s = await f.declare({ level: "Sensitive", reason: "money", taskFile: "odd/tasks/x.md" });
+  const s = await f.declare({ level: "Sensitive", reason: "money", risk: [1], taskFile: "odd/tasks/x.md" });
   assert.equal(s.details.declaration.level, "Sensitive");
   assert.ok(!text(s).includes("Level and rules at stake from"));
   const r = await f.declare({ level: "Routine", taskFile: "odd/tasks/x.md" });
@@ -255,7 +255,7 @@ test("14 an accepted Tracked declaration with a new screen writes one declared e
   const ev = f.events();
   assert.equal(ev.length, 1);
   assert.equal(ev[0].outcome, "declared");
-  assert.equal(ev[0].detail, "Tracked new screen");
+  assert.equal(ev[0].detail, "Tracked new screen risk=none");
 });
 
 // D37: a declaration with assumptions waits for the user's confirmation.
@@ -270,7 +270,7 @@ test("15. a declaration with assumptions asks the user; yes records it, the writ
   assert.equal(asked.length, 1);
   assert.match(asked[0], /^Assumptions\|Understood: add a button {2}Assumed: reports means the daily sales report\n\nGo on with these assumptions\?$/);
   assert.equal(await f.write("src/a.ts"), undefined);
-  assert.deepEqual(f.events().map((e) => [e.outcome, e.detail]), [["declared", "Routine none confirmed"]]);
+  assert.deepEqual(f.events().map((e) => [e.outcome, e.detail]), [["declared", "Routine none risk=none confirmed"]]);
 });
 
 test("16. declined assumptions record nothing and the write stays blocked", async () => {

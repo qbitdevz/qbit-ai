@@ -21,7 +21,7 @@ import { MEMORY_TYPES, MemoryUnavailable, type Found, type MemoryStore, type Mem
 export const MAX_ITEMS = 2;
 const FIND_LIMIT = 100;
 export const unavailableText = (reason: string) =>
-  `Memory is not available (${reason}). Nothing was saved; continue without it and write no Memory line.`;
+  `Memory is not available (${reason}). Nothing was saved; continue without it.`;
 
 export type Declared = { rules?: string[]; taskFile?: string };
 export type RememberResult = { text: string; saved: number; refused?: true; unavailable?: string };
@@ -44,7 +44,7 @@ export function createMemoryService(opts: ServiceOptions) {
   const { store } = opts;
 
   const refuse = (why: string): RememberResult => ({
-    text: `Refused: ${why} Nothing was saved; call qbit_remember again.`,
+    text: `Refused: ${why} Nothing was saved; call qbit_close again.`,
     saved: 0,
     refused: true,
   });
@@ -58,25 +58,43 @@ export function createMemoryService(opts: ServiceOptions) {
     return found.find((f) => keyOf(f) === key);
   }
 
-  async function remember(rawItems: unknown, declared: Declared = {}): Promise<RememberResult> {
+  type Clean = { type: MemoryType; text: string; key: string };
+
+  /** The items as they will be saved (redacted, keyed), or the reason they are refused. Saves nothing. */
+  function prepare(rawItems: unknown): { clean: Clean[]; anyRedacted: boolean } | { why: string } {
     const items = Array.isArray(rawItems) ? rawItems : [];
-    if (items.length === 0) return { text: "Nothing to remember recorded. Write no Memory line.", saved: 0 };
-    if (items.length > MAX_ITEMS) return refuse(`at most ${MAX_ITEMS} items per close.`);
-    const clean: { type: MemoryType; text: string; key: string }[] = [];
+    if (items.length > MAX_ITEMS) return { why: `at most ${MAX_ITEMS} items per close.` };
+    const clean: Clean[] = [];
     let anyRedacted = false;
     for (const raw of items) {
       const it = (raw ?? {}) as { type?: unknown; text?: unknown; topic?: unknown };
-      if (!(MEMORY_TYPES as readonly unknown[]).includes(it.type)) return refuse("type is preference, decision or correction.");
-      if (typeof it.text !== "string" || it.text.trim() === "") return refuse("every item has a text.");
+      if (!(MEMORY_TYPES as readonly unknown[]).includes(it.type)) return { why: "type is preference, decision or correction." };
+      if (typeof it.text !== "string" || it.text.trim() === "") return { why: "every item has a text." };
       const type = it.type as MemoryType;
       const r = redact(it.text.trim());
       anyRedacted ||= r.redacted;
       const t = typeof it.topic === "string" ? redact(it.topic) : undefined;
       anyRedacted ||= t?.redacted ?? false;
       const k = buildKey({ type, text: r.text, topic: t?.text });
-      if ("refusal" in k) return refuse(k.refusal);
+      if ("refusal" in k) return { why: k.refusal };
       clean.push({ type, text: r.text, key: k.key });
     }
+    return { clean, anyRedacted };
+  }
+
+  /** The refusal row (`Refused: ...`) the items would get, or undefined when they are fine. Saves nothing. */
+  function check(rawItems: unknown): string | undefined {
+    const p = prepare(rawItems);
+    return "why" in p ? `Refused: ${p.why}` : undefined;
+  }
+
+  async function remember(rawItems: unknown, declared: Declared = {}): Promise<RememberResult> {
+    const items = Array.isArray(rawItems) ? rawItems : [];
+    if (items.length === 0) return { text: "Nothing to remember recorded.", saved: 0 };
+    const prepared = prepare(items);
+    if ("why" in prepared) return refuse(prepared.why);
+    const { clean } = prepared;
+    let { anyRedacted } = prepared;
 
     const rules = declared.rules?.map((x) => redact(String(x)));
     const task = typeof declared.taskFile === "string" ? redact(declared.taskFile) : undefined;
@@ -172,5 +190,5 @@ export function createMemoryService(opts: ServiceOptions) {
     }
   }
 
-  return { remember, recall, preferences, lookup, textOf };
+  return { remember, check, recall, preferences, lookup, textOf };
 }

@@ -357,7 +357,7 @@ test("7c end to end: a declined ask asks again, a yes marks it and persists the 
     appendEntry: (t, d) => entries.push([t, d]),
   });
   await g.sessionStart({}, f.ctx);
-  await g.declare({ understood: "x", assumed: "nothing", level: "Sensitive", rulesAtStake: [], interface: "none", reason: "data", taskFile: "odd/tasks/t.md" }, f.ctx);
+  await g.declare({ understood: "x", assumed: "nothing", level: "Sensitive", rulesAtStake: [], interface: "none", reason: "data", risk: [1], taskFile: "odd/tasks/t.md" }, f.ctx);
   const run = () => g.toolCall({ toolName: "bash", toolCallId: "c", input: { command: "node a.js" } }, f.ctx);
   f.setAnswer(false);
   assert.equal((await run())?.block, true);

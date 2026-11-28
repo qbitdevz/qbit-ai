@@ -14,8 +14,8 @@ const records = loadRecordSet(rulesDir);
 const render = (mode: "organic" | "full-delegation" = "organic") => renderCore(records, contextFor({ mode, rulesDir }));
 const coreOf = (mode: "organic" | "full-delegation" = "organic") => renderCoreParts(records, contextFor({ mode, rulesDir })).core;
 const modeOf = (mode: "organic" | "full-delegation") => renderCoreParts(records, contextFor({ mode, rulesDir })).mode;
-// The 12 core rules that head a line; the 13th, A05, is the table and has no heading line.
-const CORE_IDS = ["R01", "R26", "R02", "R42", "A01", "A02", "R13", "R19", "R25", "A10", "A07", "A13"];
+// The 13 core rules that head a line; the 13th, A05, is the table and has no heading line.
+const CORE_IDS = ["R01", "R26", "R02", "R42", "A01", "A02", "R13", "R19", "R25", "A10", "A07", "A16", "A13"];
 
 /** Lines of the fenced block whose first line starts with `first`, up to the closing fence. */
 function fencedBlock(markdown: string, first: string): string {

@@ -16,10 +16,8 @@ const bytes = (s: string) => Buffer.byteLength(s, "utf8");
 
 const ROLE = (name: string, body: string) =>
   parseRecord(`---\nid: ROLE-${name}\nkind: text\nlayer: role\norder: 1\n---\n## role:${name}\n${body}\n`, `ROLE-${name}.md`);
-const FRAGMENT = parseRecord(
-  "---\nid: L99\nkind: both\nlayer: core\norder: 995\n---\n## core\nL99 The high-risk list.\n## role:verify\nL99 The high-risk list.\n",
-  "L99.md",
-);
+const FRAGMENT_TEXT = "---\nid: L99\nkind: both\nlayer: core\norder: 995\n---\n## core\nL99 The high-risk list.\n## role:verify\nL99 The high-risk list.\n";
+const FRAGMENT = parseRecord(FRAGMENT_TEXT, "L99.md");
 
 test("TR-5 there is one role record per role, and the body of each is rendered from it", () => {
   assert.deepEqual(set.records.filter((r) => r.layer === "role").map((r) => r.id).sort(), ROLES.map((r) => `ROLE-${r}`).sort());
@@ -42,7 +40,9 @@ test("TR-5 a role record names its role, a missing record fails, and the report 
 // ---- test 11
 
 test("TR-6 a role body never contains the core, a level or a mode (R45), and stays within 1,600 bytes", () => {
-  const coreLines = renderCore(set, contextFor({ mode: "full-delegation" })).split("\n").filter((l) => l.trim().split(/\s+/).length >= 6);
+  // A fragment (`## role:<name>`) is written in the core and in the role on purpose: the L01 list of unit 4 is one source for both.
+  const fragments = new Set(set.records.flatMap((r) => (r.layer === "role" ? [] : [...r.sections].filter(([k]) => k.startsWith("role:")).map(([, t]) => t))));
+  const coreLines = renderCore(set, contextFor({ mode: "full-delegation" })).split("\n").filter((l) => l.trim().split(/\s+/).length >= 6 && !fragments.has(l));
   assert.ok(coreLines.length > 20);
   for (const role of ROLES) {
     const body = renderRole(set, role);
@@ -53,12 +53,12 @@ test("TR-6 a role body never contains the core, a level or a mode (R45), and sta
 });
 
 test("TR-6 a fragment (## role:<name>) of any record is in that role's body exactly as the record writes it, and as the core does", () => {
-  const withFragment = { ...set, records: [...set.records.filter((r) => r.id !== "ROLE-verify"), ROLE("verify", "You verify.\n{{fragments}}\nEnd."), FRAGMENT] };
+  const withFragment = { ...set, records: [...set.records.filter((r) => r.id !== "ROLE-verify" && r.id !== "L01"), ROLE("verify", "You verify.\n{{fragments}}\nEnd."), FRAGMENT] };
   const body = renderRole(withFragment, "verify");
   assert.equal(body, "You verify.\nL99 The high-risk list.\nEnd.");
   assert.ok(renderCore(withFragment, contextFor({})).includes(FRAGMENT.sections.get("role:verify")!));
   assert.equal(renderRole(withFragment, "explore"), before.explore, "a fragment for verify is not in the explorer's body");
-  // every real fragment follows the same rule (the L01 list arrives with unit 4)
+  // every real fragment follows the same rule (L01, unit 4, is in the verify and review bodies)
   for (const r of set.records) {
     for (const [name, text] of r.sections) {
       if (!name.startsWith("role:") || r.layer === "role") continue;
@@ -69,6 +69,7 @@ test("TR-6 a fragment (## role:<name>) of any record is in that role's body exac
 });
 
 test("TR-6 a fragment with no {{fragments}} place in the body fails instead of being dropped", () => {
-  const broken = { ...set, records: [...set.records, FRAGMENT] };
-  assert.throws(() => renderRole(broken, "verify"), /fragments/);
+  const forExplore = parseRecord(FRAGMENT_TEXT.replace("role:verify", "role:explore"), "L99.md");
+  const broken = { ...set, records: [...set.records, forExplore] };
+  assert.throws(() => renderRole(broken, "explore"), /fragments/);
 });

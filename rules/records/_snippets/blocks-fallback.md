@@ -1,0 +1,1 @@
+- Closing report blocks, max lines: Result 2, Not checked 2, Extras 2 (Tracked, Sensitive, if any: what you added unasked; never a changed rule: ask), Review 2 (Sensitive), Set aside 1 (if any, once per rule per session: P<n> (meets <ID>)), Next 1 (what remains). Totals: Routine 7, Tracked 9, Sensitive 11.
