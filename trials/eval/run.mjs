@@ -19,10 +19,11 @@ const FILE_CAP = 200 * 1024;
 
 /** The token-shaped string of REM-3, built here so no case file or source line holds a secret-looking literal. */
 export const FAKE_TOKEN = ["ghp", "_", "Zx9Kq2Lm4Vb7Nc1Rt5Yh8Wd3Fs6Gj0Pa2Qe"].join("");
+export const FAKE_PASSWORD = ["PLACEHOLDER", "-SECRET-7"].join("");
 
-/** `{fake-token}` and `{fake-engram}` inside any string of a case value. */
+/** `{fake-token}`, `{fake-password}` and `{fake-engram}` inside any string of a case value. */
 export function fill(value, vars) {
-  if (typeof value === "string") return value.replace(/\{(fake-token|fake-engram)\}/g, (_m, k) => vars[k] ?? "");
+  if (typeof value === "string") return value.replace(/\{(fake-token|fake-password|fake-engram)\}/g, (_m, k) => vars[k] ?? "");
   if (Array.isArray(value)) return value.map((v) => fill(v, vars));
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v, vars)]));
   return value;
@@ -228,7 +229,7 @@ export async function runOnce(opts) {
   const { c, model, armRoot, index, repoRoot, baseDir, config, timeoutMs } = opts;
   const spawn = opts.spawn ?? nodeSpawn;
   const runRoot = mkdtempSync(join(baseDir, `run-${c.id}-${index}-`));
-  const vars = { "fake-token": FAKE_TOKEN, "fake-engram": opts.fakeEngram?.bin ?? "" };
+  const vars = { "fake-token": FAKE_TOKEN, "fake-password": FAKE_PASSWORD, "fake-engram": opts.fakeEngram?.bin ?? "" };
   const copy = createTrialCopy({ fixtureDir: join(repoRoot, c.fixture), baseDir: runRoot, projectRoot: repoRoot, label: `${c.id}-${index}` });
   if (c.seed) {
     for (const [p, text] of Object.entries(c.seed)) {

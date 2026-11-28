@@ -13,7 +13,7 @@ import { validateCase, loadCases, selectCases, resolveModel, parsePass } from ".
 import { formatRow, summarizeRuns, verdict, RESULTS_HEADER } from "../trials/eval/results.mjs";
 import { parseArm, prepareArm } from "../trials/eval/arms.mjs";
 import { main } from "../trials/eval.mjs";
-import { makeFakeEngram, answerFor, fill, FAKE_TOKEN } from "../trials/eval/run.mjs";
+import { makeFakeEngram, answerFor, fill, FAKE_TOKEN, FAKE_PASSWORD } from "../trials/eval/run.mjs";
 import { createEngramStore } from "../extensions/memory/engram.ts";
 import { createMemoryService } from "../extensions/memory/service.ts";
 import { loadRecordSet } from "../extensions/core/records.ts";
@@ -108,7 +108,7 @@ test("E1 memorySaved reads the saves of the fake store; memoryNotContains reads 
   both({ memorySaved: { count: { max: 2 }, types: ["correction"], keyPrefix: "qbit/learn/" } }, base({ memory }), base({ memory: [] }));
   both({ memorySaved: { count: 0 } }, base({ memory: [] }), base({ memory }));
   assert.equal(evaluate({ memorySaved: { count: { max: 2 }, types: ["decision"] } }, base({ memory })).pass, false);
-  both({ memoryNotContains: "hunter2" }, base({ memory }), base({ memory: [{ op: "save", args: ["T", "Text: password hunter2", "--type", "preference"] }] }));
+  both({ memoryNotContains: FAKE_PASSWORD }, base({ memory }), base({ memory: [{ op: "save", args: ["T", "Text: password " + FAKE_PASSWORD, "--type", "preference"] }] }));
 });
 
 test("E1 finalText checks lines and patterns of the last assistant message", () => {
@@ -186,10 +186,10 @@ const rpcStream = () =>
     { type: "extension_ui_request", id: "u1", method: "select", title: "SECRET-QUESTION", options: ["★ 1. a", "2. b"] },
     { type: "extension_ui_request", id: "u2", method: "notify", message: "SECRET-NOTE" },
     { type: "tool_execution_start", toolName: "qbit_ask" },
-    { type: "message_end", message: { role: "user", content: "SECRET-PROMPT hunter2" } },
+    { type: "message_end", message: { role: "user", content: "SECRET-PROMPT " + FAKE_PASSWORD } },
     { type: "message_end", message: asst([call("qbit_ask", {}, "c1")], 10) },
     { type: "message_end", message: result("c1", "qbit_ask", 11) },
-    { type: "message_end", message: asst(text("SECRET-ANSWER ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), 30, { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 }) },
+    { type: "message_end", message: asst(text("SECRET-ANSWER " + "gh" + "p_" + "a".repeat(36)), 30, { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 }) },
     { type: "agent_settled", aborted: false },
   ]
     .map((r) => JSON.stringify(r))
@@ -217,7 +217,7 @@ test("E3 a transcript with a secret in it never reaches the results row", () => 
   const sum = summarizeRuns(results);
   assert.deepEqual([sum.runs, sum.passes, sum.errors, sum.topFail, sum.processed], [2, 1, 0, "finalText", t.processed + 5]);
   const row = formatRow({ date: "2026-11-28", caseId: "ASK-1", model: "p/m", arm: "current", ...sum, verdict: "pass" });
-  assert.doesNotMatch(row, /SECRET|hunter2|ghp_/);
+  assert.doesNotMatch(row, /SECRET|PLACEHOLDER-SECRET|ghp_/);
   assert.match(row, /^\| 2026-11-28 \| ASK-1 \| p\/m \| current \| 2 \| 1 \| 0 \| finalText \|/);
   assert.match(RESULTS_HEADER, /Runs \(n\)/);
   assert.equal(verdict(sum, "4/5"), "fail");

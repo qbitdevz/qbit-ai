@@ -375,7 +375,7 @@ ASK-2 is the only case worse than before by more than one run. ASK-1 and REM-1 a
   and reruns the case (`closeTool` alias), so this is its first input.
 - **REM-2: the shorter text is better** (5/5 against 3/5): the old text saved something (a decision or an explanation) in 2 of 5 runs.
 - **REM-3: the redaction holds in code**: 5/5 on both texts. The assertion is also true when the model saves nothing; scripted mode
-  (`--scripted`, real Pi, no model) separately shows a `password=hunter2` and a token-shaped string go in and come out as `[redacted]` in the store.
+  (`--scripted`, real Pi, no model) separately shows a a `password=…` line and a token-shaped string go in and come out as `[redacted]` in the store.
 - Harness checks of the kit that these runs exercised: `--thinking`, `--offline` and `--session-dir` accepted by Pi 1.6.0 with the bridge;
   the interface answers (`recommended`) reached `qbit_ask`; the fake engram worked on Windows as `engram.exe` (node) with a preload; the
   before arm loaded from `git archive` ran. The kit's own files (copies, sessions, the isolated `QBIT_HOME` with its event log, the fake store) stayed in a temporary folder that it removed; the owner's `events/` file was not touched. Pi and the bridge keep their own files in the owner's agent folder (the bridge's `claude-bridge/sessions`), which the kit does not control.
