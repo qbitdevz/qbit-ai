@@ -10,9 +10,14 @@ import { DECLARE_DESCRIPTION, INTERFACES, LEVELS } from "./guards/a14.ts";
 import { createGuards } from "./guards/runner.ts";
 import { qbitHome } from "./guards/settings.ts";
 import { registerReview } from "./review/command.ts";
+import { sharedSource } from "./delegation/state.ts";
 
 export default function qbitGuards(pi: ExtensionAPI) {
-  const guards = createGuards({ userHome: homedir(), appendEntry: (type, data) => pi.appendEntry(type, data) });
+  const guards = createGuards({
+    userHome: homedir(),
+    appendEntry: (type, data) => pi.appendEntry(type, data),
+    delegation: sharedSource, // R09, A08: the runner of qbit-delegation.ts
+  });
   // The D32 review (docs/build/review/01-review.md): `registerCommand`, `sendUserMessage`.
   const review = registerReview(pi, {
     home: () => qbitHome(process.env, homedir()),

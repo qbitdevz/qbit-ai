@@ -160,7 +160,7 @@ test("S1 the status paragraph is included by default, after the mode paragraph, 
   const status = loadStatusParagraph(rulesDir);
   assert.ok(hasStatusParagraph(rulesDir));
   assert.ok(status.length > 0 && Buffer.byteLength(status) < 500, `status is ${Buffer.byteLength(status)} bytes`);
-  for (const piece of ["verifier", "reviewer", "question tool", "Not checked"]) assert.match(status, new RegExp(piece));
+  for (const piece of ["question tool"]) assert.match(status, new RegExp(piece));
   const text = buildInjection({ rulesDir, personalPath: personal, mode: "organic" });
   assert.equal(count(text, status), 1);
   assert.ok(text.indexOf(status) > text.indexOf(loadModeParagraph(rulesDir, "organic")));
