@@ -862,6 +862,52 @@ Alternatives considered and not chosen: pointing `{P}` at the user's own file; c
 blocks too; asking the user which parts to import in the launcher; numbering the rules in the
 copy; injecting the personal file from the extension (it would appear twice in the prompt).
 
+## D41. Memory over Engram: open points of its build specification
+
+Date: 2026-11-28. Status: decided by Opus, pending owner review. Under D39, each point takes the
+recommended option; the owner chose "Engram detrás de una interfaz chica" (D33). Specification:
+`docs/build/memory/01-memory.md`.
+
+1. **Interface.** Two methods, `save` and `search`, and one error, `MemoryUnavailable`. Nothing of
+   Engram (ids, sessions, timeline) crosses it; qbit-jay implements the same two methods.
+2. **Transport.** The Engram CLI, one child process per call (`engram save`, `engram search`), no
+   daemon, no HTTP. Observed on this machine: both work with the daemon stopped or running and
+   with an isolated `ENGRAM_DATA_DIR`. The HTTP API needs the daemon; the MCP server is a
+   long-running process; reading the SQLite file couples qbit-ai to Engram's schema.
+3. **Binary and switches.** `engram` on PATH, `QBIT_ENGRAM_BIN` overrides it; `QBIT_MEMORY=off`
+   switches memory off; workers (`QBIT_AI_CHILD=1`) have no memory hooks.
+4. **Never in the way.** Timeout 4 seconds per call; every failure becomes a normal tool result that
+   says memory is not available; the session-start read is the probe and prints one line once;
+   after a failure recall and the settle continuation are skipped. Memory writes no guard events.
+5. **Project name.** The folder name of the git top level (else of the working folder), lower-cased,
+   as Engram detects it. Scope is `personal` for every entry (finding 13). A key that already exists
+   in another project is updated under that project, so there is one entry per topic (D24).
+6. **Keys.** Preference `qbit/pref/<slug>`, decision `qbit/decision/<slug>`, correction
+   `qbit/learn/<rule ID>`, a conflict answer `qbit/conflict/<idA>-<idB>`; the slug is the first six
+   words of the text or an optional `topic` the model passes (the recall prints keys so it can
+   update). A correction that does not start with a rule ID is refused.
+7. **Entry content.** `Key`, `Seen` (corrections), `RN`, `Task`, `Text`, head lines first because
+   Engram cuts the display near 300 characters; text at most 290 characters.
+8. **Secrets.** The text is redacted before saving: credential paths (the A12 patterns), private
+   key blocks, common token shapes, `password=` pairs, URL credentials, long hex or base64 runs.
+9. **Numbers (estimates, D24 and open point 22).** Two items per close; preferences 10 entries and
+   1,500 bytes; recall 3 entries of 160 characters, corrections first; query of at most 12 terms of
+   4 letters or more.
+10. **Reads.** Preferences at `startup` and `new` as a hidden message queued for the next prompt
+    (never in the prefix); recall in the `qbit_declare` result; plus a small read tool
+    `qbit_recall(query)` for A13's conflict lookup and resuming, since the design leaves that one
+    search to the model and gives it no tool.
+11. **Repeat.** The offer of a rule is made at exactly the second `Seen`, not at the third and later.
+12. **Close.** `qbit_remember` result carries the `Memory` line text; at `agent_before_settle` one
+    continuation per user message when files were written and the tool was not called; the R35
+    notice joins that continuation when R35 is built.
+13. **Core.** `rules/core.md` is not changed (it names `qbit_remember` and A07 already and has no
+    spare bytes); `rules/status.md` drops "memory entries" and the instruction to skip memory steps.
+
+Alternatives considered and not chosen: the HTTP API, the MCP server and the SQLite file as
+transports; a project name `qbit-ai` for every entry; one entry per project and key; saving
+trial runs under a separate project; a corrections-only offer at every repeat.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
