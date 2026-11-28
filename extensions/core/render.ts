@@ -1,5 +1,6 @@
 // The generated core: pure functions from rule records and a context to the text the model reads.
 // No Pi imports (like qbit-core-lib.ts). Docs: docs/build/phase4/01-rule-records.md section 3.3.
+import { LAYERS, parseParameters } from "./records.ts";
 import type { RecordSet, RuleRecord } from "./records.ts";
 
 export const HOST_NAMES = ["pi", "claude-code", "codex", "opencode"] as const;
@@ -115,3 +116,45 @@ export function renderDetail(set: RecordSet, file: string): string {
   if (text === undefined) throw new Error(`${r.id} has no detail section`);
   return expand(text, set) + "\n";
 }
+
+// ---- tools and roles (unit 1b): what a tool declares and what a worker is told
+
+/** Names of the tools that have a record (`TOOL-<name>`), in record order. */
+export function toolRecordNames(set: RecordSet): string[] {
+  return layer(set, "tool").map((r) => r.id.slice("TOOL-".length));
+}
+
+export interface ToolDeclaration {
+  description: string;
+  /** The tool's JSON schema as plain data; the caller wraps it with `Type.Unsafe` (Pi accepts it as is: spike 11.1). */
+  parameters: Record<string, any>;
+}
+
+/** The description (snippets expanded) and the parameters of one tool record. */
+export function renderTool(set: RecordSet, name: string): ToolDeclaration {
+  const r = layer(set, "tool").find((x) => x.id === `TOOL-${name}`);
+  if (!r) throw new Error(`no tool record for ${name}`);
+  return { description: expand(r.sections.get("description")!, set), parameters: parseParameters(r.sections.get("parameters")!, r.id) };
+}
+
+/**
+ * The body of one worker role: its `ROLE-<role>` record, with the `## role:<role>` fragments of the other records written
+ * where the body says `{{fragments}}`. A fragment with no such place is an error, never dropped silently. The core is
+ * never part of a body (R45).
+ */
+export function renderRole(set: RecordSet, role: string): string {
+  const r = layer(set, "role").find((x) => x.id === `ROLE-${role}`);
+  if (!r) throw new Error(`no role record for ${role}`);
+  const fragments = set.records
+    .filter((x) => x.layer !== "role" && x.sections.has(`role:${role}`))
+    .sort((a, b) => LAYER_ORDER(a) - LAYER_ORDER(b) || byOrder(a, b))
+    .map((x) => expand(x.sections.get(`role:${role}`)!, set));
+  let body = r.sections.get(`role:${role}`)!;
+  if (fragments.length > 0) {
+    if (!body.includes("{{fragments}}")) throw new Error(`ROLE-${role} has no {{fragments}} place for ${fragments.length} fragment(s)`);
+    body = body.replace("{{fragments}}", () => fragments.join("\n"));
+  }
+  return expand(body.replace("{{fragments}}", ""), set);
+}
+
+const LAYER_ORDER = (r: RuleRecord) => LAYERS.indexOf(r.layer);

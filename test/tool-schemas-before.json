@@ -1,0 +1,247 @@
+{
+  "qbit_declare": {
+    "type": "object",
+    "required": [
+      "understood",
+      "assumed",
+      "level",
+      "rulesAtStake",
+      "interface",
+      "reason"
+    ],
+    "properties": {
+      "understood": {
+        "type": "string",
+        "minLength": 1
+      },
+      "assumed": {
+        "type": "string",
+        "description": "\"nothing\" when nothing is assumed"
+      },
+      "level": {
+        "type": "string",
+        "enum": [
+          "Routine",
+          "Tracked",
+          "Sensitive"
+        ]
+      },
+      "rulesAtStake": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "RN-nn ids; empty means none"
+      },
+      "interface": {
+        "type": "string",
+        "enum": [
+          "none",
+          "existing screen",
+          "new screen"
+        ]
+      },
+      "taskFile": {
+        "type": "string",
+        "description": "project-relative path under odd/tasks/ ending in .md; required unless Routine"
+      },
+      "reason": {
+        "type": "string",
+        "description": "the reason for the level; may be empty only at Routine"
+      }
+    }
+  },
+  "qbit_ask": {
+    "type": "object",
+    "required": [
+      "question",
+      "options",
+      "recommendation",
+      "reason"
+    ],
+    "properties": {
+      "question": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 240,
+        "description": "one line, in business language"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "label",
+            "consequence"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "consequence": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "description": "what happens if this option is chosen, one line"
+            }
+          }
+        },
+        "minItems": 2,
+        "maxItems": 3
+      },
+      "recommendation": {
+        "type": "string",
+        "description": "the label of the option you recommend"
+      },
+      "reason": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160,
+        "description": "why you recommend it, one line"
+      },
+      "cutoff": {
+        "type": "boolean",
+        "description": "true only for a worker that is at a cap or cut off"
+      }
+    }
+  },
+  "qbit_remember": {
+    "type": "object",
+    "required": [
+      "items"
+    ],
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "type",
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "preference",
+                "decision",
+                "correction"
+              ]
+            },
+            "text": {
+              "type": "string",
+              "description": "a correction starts with the rule ID it concerns, e.g. R19"
+            },
+            "topic": {
+              "type": "string",
+              "description": "short name to update an earlier entry"
+            }
+          }
+        },
+        "description": "empty when there is nothing to remember; at most 2"
+      }
+    }
+  },
+  "qbit_recall": {
+    "type": "object",
+    "required": [
+      "query"
+    ],
+    "properties": {
+      "query": {
+        "type": "string",
+        "minLength": 1,
+        "description": "a few words to look up"
+      }
+    }
+  },
+  "subagent_run": {
+    "type": "object",
+    "required": [
+      "agent",
+      "task"
+    ],
+    "properties": {
+      "agent": {
+        "type": "string",
+        "description": "explore, worker, verify or review"
+      },
+      "task": {
+        "type": "string",
+        "description": "what to do, self-contained"
+      },
+      "spec": {
+        "type": "string",
+        "description": "task file reference: odd/tasks/<feature>.md, T<k>, S<n>"
+      },
+      "surfaces": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "worker only: narrow files or folders it may write"
+      },
+      "skills": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "paths of skills the worker may read"
+      },
+      "background": {
+        "type": "boolean",
+        "description": "return at once; read the report with subagent_result"
+      },
+      "requested": {
+        "type": "boolean",
+        "description": "review only: true when the user asked for a review"
+      }
+    }
+  },
+  "subagent_continue": {
+    "type": "object",
+    "required": [
+      "id"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "message": {
+        "type": "string"
+      }
+    }
+  },
+  "subagent_status": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      }
+    }
+  },
+  "subagent_result": {
+    "type": "object",
+    "required": [
+      "id"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      }
+    }
+  },
+  "subagent_cancel": {
+    "type": "object",
+    "required": [
+      "id"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      }
+    }
+  }
+}

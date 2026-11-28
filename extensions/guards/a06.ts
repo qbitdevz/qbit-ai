@@ -1,6 +1,7 @@
 // A06, the question format as a tool (docs/build/wave3/01-wave3.md section 4). No Pi imports: `registerAsk` takes the
 // small structural shape of `pi` and the schema, so tests drive it with fakes (the typebox schema lives in qbit-ask.ts).
 // Pi API used (through the caller): `registerTool`, `on("input")`, `ctx.hasUI`, `ctx.ui.select`, `ctx.ui.input`.
+import { toolDeclaration } from "../core/declarations.ts";
 import { clip, writeEvent } from "./events.ts";
 import { rebuild } from "./task-state.ts";
 import type { EventOutcome } from "./types.ts";
@@ -13,8 +14,8 @@ export const MAX_OPTIONS = 3;
 export const MAX_QUESTIONS_PER_MESSAGE = 3;
 export const MAX_MESSAGES_PER_FEATURE = 2;
 
-export const ASK_DESCRIPTION =
-  "Ask the user one real decision (R02). Give 2 or 3 options, each with what happens if it is chosen, and your recommendation with its reason. At most 3 questions in one message and 2 question messages per feature; a worker that is cut off is asked about with cutoff: true.";
+/** The description of `qbit_ask`: rules/records/TOOL-qbit_ask.md. */
+export const ASK_DESCRIPTION = toolDeclaration("qbit_ask").description;
 
 export const NO_UI_TEXT =
   "No interface is available here, so the question was not asked. Ask it in your reply as text, in the same shape: one question, up to 3 options each with what happens if chosen, and your recommendation. Do not assume an answer.";
@@ -156,11 +157,11 @@ export function registerAsk(pi: AskPi, opts: AskOptions): void {
   const count = (ctx: any, cutoff: boolean): { text: string; detail: string } | undefined => {
     const { feature, message } = where(ctx);
     if ((perMessage.get(message) ?? 0) >= MAX_QUESTIONS_PER_MESSAGE) {
-      return { text: `Refused: a question message has at most ${MAX_QUESTIONS_PER_MESSAGE} questions. ${OVER_CAP}`, detail: "questions per message" };
+      return { text: `A06 Refused: a question message has at most ${MAX_QUESTIONS_PER_MESSAGE} questions. ${OVER_CAP}`, detail: "questions per message" };
     }
     const seen = messagesOf.get(feature) ?? new Set<string>();
     if (!cutoff && !seen.has(message) && seen.size >= MAX_MESSAGES_PER_FEATURE) {
-      return { text: `Refused: this feature already had ${MAX_MESSAGES_PER_FEATURE} question messages. ${OVER_CAP}`, detail: "messages per feature" };
+      return { text: `A06 Refused: this feature already had ${MAX_MESSAGES_PER_FEATURE} question messages. ${OVER_CAP}`, detail: "messages per feature" };
     }
     perMessage.set(message, (perMessage.get(message) ?? 0) + 1);
     if (!cutoff) {
@@ -184,7 +185,7 @@ export function registerAsk(pi: AskPi, opts: AskOptions): void {
       const parsed = validateAsk(params);
       if (!parsed.ok) {
         log(ctx, "denied", parsed.why);
-        return result(`Refused: ${parsed.why}.`, true);
+        return result(`A06 Refused: ${parsed.why}.`, true);
       }
       if (!ctx?.hasUI) {
         log(ctx, "blocked-no-ui", "no interface");

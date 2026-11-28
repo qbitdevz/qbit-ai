@@ -1,6 +1,7 @@
 // Pi wiring of memory over structural types, so tests drive it with a fake `pi`
 // (docs/build/memory/01-memory.md sections 5 to 8). The schemas come from the caller (typebox lives in qbit-memory.ts).
 // Pi API used: `on` (`session_start`, `input`, `tool_result`, `agent_before_settle`), `registerTool`, `sendMessage`.
+import { toolDeclaration } from "../core/declarations.ts";
 import { normaliseToolName } from "../guards/tools.ts";
 import { NOTICE } from "./format.ts";
 import { createMemoryService, unavailableText } from "./service.ts";
@@ -22,10 +23,9 @@ export type RegisterOptions = {
   schemas: { remember: unknown; recall: unknown };
 };
 
-export const REMEMBER_DESCRIPTION =
-  "At task close, before the closing report, record what to remember (A07). items: an empty list when there is nothing, else at most 2. Never secrets. topic (optional): a short name to update an earlier entry, as printed in a recall. The result is the Memory line to copy into the report.";
-export const RECALL_DESCRIPTION =
-  "Look up saved memory by a few words (for example two rule IDs to find a saved conflict answer). Returns at most 3 one-line entries.";
+/** The descriptions of `qbit_remember` and `qbit_recall`: rules/records/TOOL-qbit_remember.md and TOOL-qbit_recall.md. */
+export const REMEMBER_DESCRIPTION = toolDeclaration("qbit_remember").description;
+export const RECALL_DESCRIPTION = toolDeclaration("qbit_recall").description;
 
 export const SETTLE_NOTICE = `${NOTICE} This run wrote files. Before the closing report, call qbit_remember: an empty list if there is nothing to remember, else at most 2 items (preference, decision, correction).`;
 const OFF_TEXT = "Memory is off here (QBIT_MEMORY=off or a worker session). Nothing was saved; write no Memory line.";

@@ -4,9 +4,9 @@
 // The logic lives in guards/runner.ts; pieces 1 to 5 add their guards in guards/registry.ts.
 import { homedir } from "node:os";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { StringEnum } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
-import { DECLARE_DESCRIPTION, INTERFACES, LEVELS } from "./guards/a14.ts";
+import { toolDeclaration } from "./core/declarations.ts";
+import { DECLARE_DESCRIPTION } from "./guards/a14.ts";
 import { createGuards } from "./guards/runner.ts";
 import { qbitHome } from "./guards/settings.ts";
 import { registerReview } from "./review/command.ts";
@@ -39,19 +39,12 @@ export default function qbitGuards(pi: ExtensionAPI) {
   // R35: one notice, in the continuation memory may already have requested (qbit-memory.ts loads first).
   pi.on("agent_before_settle", (event, ctx) => guards.settle(event as any, ctx as any) as any);
 
+  // Description and parameters come from rules/records/TOOL-qbit_declare.md; Pi takes the raw schema through Type.Unsafe.
   pi.registerTool({
     name: "qbit_declare",
     label: "Declare",
     description: DECLARE_DESCRIPTION,
-    parameters: Type.Object({
-      understood: Type.String({ minLength: 1 }),
-      assumed: Type.String({ description: '"nothing" when nothing is assumed' }),
-      level: StringEnum(LEVELS as unknown as readonly string[]),
-      rulesAtStake: Type.Array(Type.String(), { description: "RN-nn ids; empty means none" }),
-      interface: StringEnum(INTERFACES as unknown as readonly string[]),
-      taskFile: Type.Optional(Type.String({ description: "project-relative path under odd/tasks/ ending in .md; required unless Routine" })),
-      reason: Type.String({ description: "the reason for the level; may be empty only at Routine" }),
-    }),
+    parameters: Type.Unsafe(toolDeclaration("qbit_declare").parameters),
     async execute(_id, params, _signal, _onUpdate, ctx) {
       return (await guards.declare(params as any, ctx as any)) as any;
     },
