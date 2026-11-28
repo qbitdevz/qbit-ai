@@ -7,6 +7,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { toolDeclaration } from "./core/declarations.ts";
 import { DECLARE_DESCRIPTION } from "./guards/a14.ts";
+import { setCloseBridge } from "./guards/a16.ts";
 import { createGuards } from "./guards/runner.ts";
 import { qbitHome } from "./guards/settings.ts";
 import { registerReview } from "./review/command.ts";
@@ -19,6 +20,7 @@ export default function qbitGuards(pi: ExtensionAPI) {
     delegation: sharedSource, // R09, A08: the runner of qbit-delegation.ts
     markNotices: true, // A09: every appended notice starts with the harness prefix
   });
+  setCloseBridge(guards.closeBridge); // qbit-memory.ts registers qbit_close and asks these guards for its facts (A16)
   // The D32 review (docs/build/review/01-review.md): `registerCommand`, `sendUserMessage`.
   const review = registerReview(pi, {
     home: () => qbitHome(process.env, homedir()),
