@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { registerAsk, NO_UI_TEXT } from "../extensions/guards/a06.ts";
+import { defaultCore } from "../extensions/core/default.ts";
 
 const OPTIONS = [
   { label: "Keep both", consequence: "two screens stay; more to maintain" },
@@ -170,5 +171,5 @@ test("20 the extension is listed, exists, and the status paragraph no longer say
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.ok(pkg.pi.extensions.includes("./extensions/qbit-ask.ts"));
   assert.ok(existsSync(new URL("../extensions/qbit-ask.ts", import.meta.url)));
-  assert.doesNotMatch(readFileSync(new URL("../rules/status.md", import.meta.url), "utf8"), /question tool/i);
+  assert.doesNotMatch(defaultCore(), /not built in this version/i); // the status paragraph is gone (unit 1)
 });

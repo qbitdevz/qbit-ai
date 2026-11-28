@@ -337,11 +337,12 @@ test("M17b settle does nothing for a child, with memory off, or after the store 
 
 // 18
 import { existsSync, readFileSync } from "node:fs";
+import { defaultCore } from "../extensions/core/default.ts";
 test("M18 the extension is listed in package.json and the status paragraph no longer says memory is missing", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.ok(pkg.pi.extensions.includes("./extensions/qbit-memory.ts"));
   assert.ok(existsSync(new URL("../extensions/qbit-memory.ts", import.meta.url)));
-  assert.doesNotMatch(readFileSync(new URL("../rules/status.md", import.meta.url), "utf8"), /memory/i);
+  assert.doesNotMatch(defaultCore(), /not built in this version/i); // the status paragraph is gone (unit 1)
 });
 
 // Redaction before the store (verification B1, M-a)

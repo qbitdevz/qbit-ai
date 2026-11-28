@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { markdownFiles, registeredToolNames, repoSkills, staticLayers } from "../scripts/measure-context.mjs";
+import { registeredToolNames, repoSkills, staticLayers } from "../scripts/measure-context.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const budget = JSON.parse(readFileSync(join(import.meta.dirname, "context-budget.json"), "utf8")) as {
@@ -27,14 +27,14 @@ function check(group: string, ceilings: Record<string, number>, label: (k: strin
   }
 }
 
-test("B1 the core is at most its ceiling", () => {
+test("B1 the rendered core is at most its ceiling", () => {
   const n = rows.find((r: any) => r.id === "core")!.bytes;
-  assert.ok(n <= budget.core["rules/core.md"], `rules/core.md is ${n} bytes, over ${budget.core["rules/core.md"]}`);
+  assert.ok(n <= budget.core["pi-default"], `the rendered core is ${n} bytes, over ${budget.core["pi-default"]}`);
 });
 
 test("B2 each mode paragraph is at most its ceiling, and every mode has one", () => {
-  check("mode", budget.mode, (k) => `rules/mode-${k}.md`);
-  const modes = markdownFiles(root, "rules").filter((p) => /^rules\/mode-/.test(p)).map((p) => p.slice("rules/mode-".length, -3));
+  check("mode", budget.mode, (k) => `the mode paragraph ${k}`);
+  const modes = rows.filter((r: any) => r.group === "mode").map((r: any) => r.id.slice("mode:".length));
   assert.deepEqual(modes.sort(), Object.keys(budget.mode).sort());
 });
 
@@ -50,8 +50,8 @@ test("B4 each skill's frontmatter description is at most its ceiling, and every 
 
 test("B5 each on-demand rules file is at most its ceiling, and every file has one", () => {
   check("rule", budget.rules, (k) => `rules/${k}`);
-  const files = markdownFiles(root, "rules").filter((p) => p !== "rules/core.md" && !/^rules\/mode-/.test(p)).map((p) => p.slice("rules/".length));
-  assert.deepEqual(files.sort(), Object.keys(budget.rules).sort());
+  const files = rows.filter((r: any) => r.group === "rule").map((r: any) => r.id.slice("rule:".length));
+  assert.deepEqual(files.sort(), Object.keys(budget.rules).sort(), "a record writes an on-demand file without a ceiling (or the reverse)");
 });
 
 test("B6 what qbit-ai always loads (core, the larger mode, every tool description, every skill description) stays under its total", () => {

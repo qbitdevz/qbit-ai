@@ -268,18 +268,22 @@ export function registeredToolNames(root = repoRoot) {
   return names;
 }
 
-/** What qbit-ai controls, from the files. Returns rows { id, group, label, bytes }. */
+/**
+ * What qbit-ai controls. The core and the mode paragraphs are rendered from the rule records (a default Pi session: every tool
+ * present, no module, the reference rules path of 22 characters); the on-demand files are the committed files the records write.
+ * Returns rows { id, group, label, bytes }.
+ */
 export async function staticLayers(root = repoRoot) {
   const rows = [];
   const add = (id, group, label, text) => rows.push({ id, group, label, bytes: bytes(text) });
-  add("core", "core", "rules/core.md", read(join(root, "rules", "core.md")));
-  for (const mode of ["organic", "full-delegation"]) add(`mode:${mode}`, "mode", `rules/mode-${mode}.md`, read(join(root, "rules", `mode-${mode}.md`)));
+  const { loadRecordSet } = await import(pathToFileURL(join(root, "extensions/core/records.ts")).href);
+  const { contextFor, detailFiles, renderCoreParts } = await import(pathToFileURL(join(root, "extensions/core/render.ts")).href);
+  const set = loadRecordSet(join(root, "rules"));
+  add("core", "core", "rules/core.md, rendered from rules/records (Pi, every tool, organic)", renderCoreParts(set, contextFor({ mode: "organic" })).core);
+  for (const mode of ["organic", "full-delegation"]) add(`mode:${mode}`, "mode", `mode paragraph ${mode} (rendered)`, renderCoreParts(set, contextFor({ mode })).mode);
   for (const [name, text] of [...(await toolDescriptions(root))].sort(([a], [b]) => a.localeCompare(b))) add(`tool:${name}`, "tool", `${name} description`, text);
   for (const s of repoSkills(root)) add(`skill:${s.name}`, "skill", `${s.path} frontmatter description`, s.description);
-  for (const p of markdownFiles(root, "rules")) {
-    if (p === "rules/core.md" || /^rules\/mode-/.test(p)) continue;
-    add(`rule:${p.slice("rules/".length)}`, "rule", p, read(join(root, p)));
-  }
+  for (const f of detailFiles(set)) add(`rule:${f}`, "rule", `rules/${f}`, read(join(root, "rules", f)));
   return rows;
 }
 
