@@ -392,6 +392,8 @@ Mode: full delegation. Write documents under odd/ and bcdd/ only, never code. Re
 
 ## 7. The core text
 
+> Superseded for the current core by the rule records in `rules/records/` (Phase 4, unit 1: `docs/build/phase4/01-rule-records.md`); the core text below is history.
+
 The injected core, `{R}` the rules folder and `{P}` the personal file, `<qbit-ai home>/AGENTS.md`, both filled by the launcher (D25). The 13 core rules and the table (A05). **There is no opening line that claims to override built-in instructions.** Each rule that meets a host item is written so that it fits inside that item's own exception (R13 against item 18, A07 against item 17); host items that are fixed (security policy, item 2) are never contested; see 11.1.
 
 ```

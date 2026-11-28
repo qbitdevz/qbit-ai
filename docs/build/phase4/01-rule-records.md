@@ -4,7 +4,8 @@ Build specification. Unit (a) of the plan ([00-plan.md](00-plan.md)). Specs: S2 
 technical work on the owner's own product, exempt from the contract under Working Agreement rule 2). Sources:
 [product.md](../../product/product.md) 3.2, 4.1, 4.3, 4.4 and 8.1; [methodologies.md](../../product/methodologies.md) rows 27 and 29
 and "How qbit-ai improves on them"; D49 point 4; D50 points 6, 7 and 8; [context-budget.md](../../product/context-budget.md).
-Status: written 2026-11-28 on `feat/phase4-spec`. Nothing here is built. Points marked "decided by Opus, pending owner review" are this
+Status: written 2026-11-28 on `feat/phase4-spec`. Built in part on `feat/p4-u1` (uncommitted): section 11 says what was built,
+measured and deferred to unit 1b. Points marked "decided by Opus, pending owner review" are this
 document's choices (D39); the owner has not read them.
 
 ## 1. Rule
@@ -251,3 +252,96 @@ R52 A request a skill may cover: read the skills list, load its SKILL.md before 
 | Worker cut off | ask me, then continue its session | qbit_ask, subagent_continue |
 | A real decision (R02) | ask | qbit_ask |
 ```
+
+## 11. Build record (2026-11-28, `feat/p4-u1`, uncommitted)
+
+### 11.1 Build step 1: the two spikes, run first
+
+Both ran on Pi 1.6.0 against a scripted OpenAI-compatible server (no key, no network; the method of Phase 0a, 2.5), with a throwaway
+extension kept outside the repository.
+
+- **`Type.Unsafe` with a raw schema works.** A tool registered with `parameters: Type.Unsafe(<plain JSON-schema object>)` (a string with a
+  description, an enum, an array of strings, a nested object with `required`, an optional property) reached the model request byte for
+  byte (the server compared the `tools` entry), and Pi validated the arguments against it: `mode: "zzz"` was refused with
+  `Validation failed for tool "spike_tool": - mode: expected one of ["a","b"]`; a valid call ran. **The 40-line `Type.*` builder is not
+  needed.** Unit 1b reads each tool's `## parameters` block as JSON data and wraps it with `Type.Unsafe`.
+- **`pi.getAllTools()` at `before_agent_start` lists every registered tool, including tools Pi keeps inactive** (the same call returned
+  `powershell`, `grep`, `find`, `ls`, which the model request did not carry). The declared set is `pi.getActiveTools()`, so the renderer
+  uses that, with `getAllTools()` as the fallback and "every tool the records name" for a host with neither (a test double). Tools of
+  later extensions are visible at that moment: in a real session through `-e <worktree>`, `qbit-core` (first in `package.json`) rendered
+  the `subagent_run` rows although `subagent_run` is registered by `qbit-delegation`.
+
+### 11.2 What was built
+
+- `rules/records/`: 36 records (header, 12 core rules with A10 in five records and A01 in three, 10 table rows, 2 mode paragraphs, 4
+  on-demand files) and 3 snippets (`interface`, `spec-example`, `declare-fallback`). The words are today's words (11.4, point 1).
+- `extensions/core/`: `records.ts` (parse, validate, load), `render.ts` (`renderCore`, `renderCoreParts`, `renderDetail`, `contextFor`),
+  `hosts.ts` (profiles, the block with markers and hash), `tools.ts` (tool presence), `default.ts` (the default core, for tests).
+  `qbit-core.ts` renders once per session; `qbit-core-lib.ts` keeps `resolveMode`, `personalRulesPath` and `appendCore`.
+- `rules/hosts/{pi,claude-code,codex,opencode}.md` profiles; `scripts/rules-build.mjs` (writes the on-demand files and
+  `scripts/golden/<host>/<combo>.md`, 7 golden files; `--check` for CI).
+- `rules/report.md` (458 bytes): the shapes of the closing report and of a question, as a template; A10 keeps the line counts. The
+  Phase 0a dangling pointer is fixed, and the same test finds no other (the old `{R}/contract.md` pointed at a file that never existed
+  and is dropped).
+- Tests: `test/rule-records.test.ts` (22 tests: spec tests 1 to 9 and 13; RR-6 also checks that no extension code reads the removed
+  files), `test/core.test.ts` rewritten against the render (spec test 12), `test/context-budget.test.ts` and `.json` and
+  `test/duplication-lint.test.ts` read the rendered layers (the duplication lint gets a D7 with the looser 5-word threshold of D50.7; the
+  allow-list stays empty). Five other test files changed by one to four lines each to read the render instead of the removed files:
+  `delegation-extension`, `installer`, `memory-service`, `wave3-a06`, `personal` (approved by the controller).
+
+### 11.3 Measured
+
+| What | Bytes | Note |
+|---|---|---|
+| Core rendered, Pi, every tool, organic, 22-character rules path | 5,890 | `node scripts/measure-context.mjs --static` |
+| Same with a 120-character rules path (test RR-4) | 5,988 | ceiling 6,000; 12 bytes of headroom |
+| Core as injected in a real Pi session from this checkout (40-character path, no CodeGraph, so no `codegraph` row) | 5,850 | `measure-context.mjs` on the session file |
+| Mode paragraphs, organic / full delegation | 116 / 244 | unchanged |
+| Always loaded by qbit-ai, whole session (core 5,850 + mode 117 + tool declarations 5,740 + skill entry 430) | 12,137 | scripted-provider session; first-call tokens are not measurable without a real model |
+| Same, the default render at the 22-character path with CodeGraph (5,890 + 117 + 5,740 + 430) | 12,177 | |
+| Before this unit (context-budget.md, run B) | 12,436 (core 6,149) | |
+| This unit's row in the ledger of 00-plan.md 4.3 | 11,977 (core 5,690) | **not met: about 200 bytes over** (11.4, point 1) |
+
+Static ceiling total (descriptions only, test B6): 8,504 measured, ceiling 9,360 (was 8,579 and 9,440).
+
+### 11.4 Decided by Opus, pending owner review (added by the build)
+
+1. **The words stay today's words.** Section 6 says "no text is added, because the move keeps the words"; the drafted core of section 10
+   does not (it holds unit 3 and unit 4 text: L01, `qbit_close`). Taking section 6, the rendered core is 5,890 bytes, not 5,690: it
+   falls by 174 bytes at equal paths (deploy and Resuming rows, the repeated test phrase, `{P}`, four paths) and the ledger row for
+   unit 1 is about 200 bytes over. Where the draft is shorter and costs no rule, it was taken: R02 "in plain words"; the repeated phrase
+   became "(method: test.md)". "To resume, read it." was added to R13 because the Resuming row left.
+2. **Module wording stays in the core until unit 3** (the ledger row has it in). `needs: [module:<name>]` gating is built and tested with
+   a synthetic record; the module is named `bcdd` (unit 3's name). The part of test 9 that says "`bcdd` and `contract` appear only when
+   the module is on" cannot hold before the wording moves: unit 3.
+3. **The renderer lives in `extensions/core/`**, not `extensions/rules/` (the allowed surface of this unit).
+4. **Tool presence is `pi.getActiveTools()`** (11.1). `codegraph` counts as present when a tool named `codegraph*` or `mcp*` is active; a
+   machine whose CodeGraph is reached some other way loses the row until the alias list is extended.
+5. **A record whose tool is absent renders its `## host:<name>` text when it has one, else it is dropped.** A01 has the text fallback;
+   A07, the A10 line about the harness-printed declaration, and the rows are dropped. A10's Memory block still names `qbit_remember` on
+   the three non-Pi hosts: visible in the golden files, as section 3.4 allows.
+6. **A10 is five records and A01 three** (the line and its bullets), so a host can drop the bullet that names a tool.
+7. **`report.md` is a template of shapes**, not a second copy of A10's counts (the lint would flag one).
+8. **Golden files live in `scripts/golden/`**, not `test/golden/`: `test/` is outside this unit's surface, and `scripts/` is not packaged.
+9. **`evals:` ids are checked for shape now and for existence once `trials/evals/` exists** (unit 2 creates it).
+10. **A heading in a record body is a section only when it is `core`, `detail`, `parameters`, `role:<x>` or `host:<x>`, outside a code
+    fence**; any other heading, such as the `## Specs` of the task format, is text.
+11. **The generated files stay committed** (section 3.3) and RR-6 fails when one differs; `node scripts/rules-build.mjs` rewrites them.
+    The `rules:build` npm script needs a line in `package.json`, which this unit may not edit (deferred).
+
+### 11.5 Deferred to unit 1b
+
+Each needs an edit outside this unit's allowed surface, or a unit that does not exist yet.
+
+- Tool records (9) with their `## parameters`, read at registration by `extensions/guards/a14.ts`, `guards/a06.ts`,
+  `memory/register.ts`, `delegation/register.ts`, `qbit-ask.ts`, `qbit-memory.ts`, `qbit-delegation.ts`; spec test 10 (declaration bytes
+  and per-tool ceilings, the lint over parameter descriptions); the `Spec:` snippet in the `subagent_run` description.
+- Role records and `renderRole` (`extensions/delegation/roles.ts`); spec test 11.
+- The guard-message lint (section 7: starts with the rule ID, at most 400 bytes): today's messages start with "Blocked:", so the guards
+  have to change first.
+- `"rules:build": "node scripts/rules-build.mjs"` in `package.json`, and `--check` in CI.
+- Deleting `rules/core.md`, `rules/status.md`, `rules/mode-organic.md` and `rules/mode-full-delegation.md`: nothing reads them any more;
+  RR-6 stays red until they are removed (done by the controller).
+- `test/context-meter.test.ts` M9 still matches `rules/core.md` in the `--static` label, so the label keeps that name ("rules/core.md,
+  rendered from rules/records"); change both together.
+- Moving the goldens to `test/golden/`; the module and persona records (units 3 and 13); the eval-id existence check (unit 2).
