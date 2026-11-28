@@ -7,7 +7,8 @@ import { join, resolve, delimiter } from "node:path";
 import { spawnSync } from "node:child_process";
 import { importPersonal } from "../bin/personal.mjs";
 import { buildLaunch } from "../bin/launch.mjs";
-import { buildInjection, loadCore, personalRulesPath } from "../extensions/qbit-core-lib.ts";
+import { personalRulesPath } from "../extensions/qbit-core-lib.ts";
+import { defaultCore } from "../extensions/core/default.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const rulesDir = join(root, "rules");
@@ -175,13 +176,11 @@ test("S1 {P} is <home>/AGENTS.md: the file the import writes, Pi's context file 
   const p = personalRulesPath(l.env, s.userHome);
   assert.equal(p, join(s.home, "AGENTS.md"));
   assert.equal(p, s.target);
-  const filled = buildInjection({ rulesDir, personalPath: p, mode: "organic" });
-  assert.ok(filled.includes(p));
-  assert.ok(!filled.includes("{P}"));
+  assert.ok(!defaultCore().includes("{P}")); // the core has no pointer to it any more (unit 1)
 });
 
 test("S1 the core keeps the D28 precedence text (set aside; host instruction; security exception)", () => {
-  const core = loadCore(rulesDir);
+  const core = defaultCore();
   assert.match(core, /A personal rule that contradicts a qbit-ai rule does not apply: report it as Set aside/);
   assert.match(core, /A personal rule against a host built-in instruction wins, except its security policy/);
 });

@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { markdownFiles, toolDescriptions } from "../scripts/measure-context.mjs";
+import { loadRecordSet } from "../extensions/core/records.ts";
+import { contextFor, detailFiles, renderCoreParts } from "../extensions/core/render.ts";
 
 const root = resolve(import.meta.dirname, "..");
 
@@ -115,7 +117,14 @@ function findDuplicates(sources: Record<string, string>, o: Partial<typeof DEFAU
 
 async function repoSources(): Promise<Record<string, string>> {
   const sources: Record<string, string> = {};
-  for (const p of markdownFiles(root, "rules")) sources[p] = readFileSync(join(root, p), "utf8");
+  // What the model reads, rendered from the rule records: the core and each mode paragraph, then the committed on-demand files.
+  // The records themselves are not a source: a record rendered into two layers is one source, not a repeat (unit 1).
+  const set = loadRecordSet(join(root, "rules"));
+  const organic = renderCoreParts(set, contextFor({ mode: "organic" }));
+  sources["core"] = organic.core;
+  sources["mode:organic"] = organic.mode;
+  sources["mode:full-delegation"] = renderCoreParts(set, contextFor({ mode: "full-delegation" })).mode;
+  for (const f of detailFiles(set)) sources[`rules/${f}`] = readFileSync(join(root, "rules", f), "utf8");
   for (const p of markdownFiles(root, "skills")) sources[p] = readFileSync(join(root, p), "utf8");
   for (const [name, text] of await toolDescriptions(root)) sources[`tool:${name}`] = text;
   return sources;
@@ -182,4 +191,13 @@ test("D6 every allow-list entry has a reason, is still a real repeat, and says w
     assert.ok(present.has(keyOf(e.id, e.sources)), `stale entry, the repeat is gone: ${e.id}`);
   }
   assert.equal(new Set(allowlist.entries.map((e) => keyOf(e.id, e.sources))).size, allowlist.entries.length, "duplicate entry");
+});
+
+test("D7 with the looser thresholds of D50.7 (5-word sentences) no repeat is left between the rendered core and the on-demand files (unit 1)", async () => {
+  const found = findDuplicates(await repoSources(), { minWords: 5 });
+  const allowed = new Set(allowlist.entries.map((e) => keyOf(e.id, e.sources)));
+  assert.deepEqual(
+    found.filter((f) => !allowed.has(keyOf(f.id, f.sources))).map((f) => ({ id: f.id, sources: f.sources, kind: f.kind })),
+    [],
+  );
 });

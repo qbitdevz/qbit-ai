@@ -270,7 +270,7 @@ test("T16 the pack contains what runs and nothing else", () => {
   const r = spawnSync("npm pack --dry-run --json", { cwd: root, encoding: "utf8", shell: true });
   assert.equal(r.status, 0, r.stderr);
   const list: string[] = JSON.parse(r.stdout)[0].files.map((f: any) => f.path.replace(/\\/g, "/"));
-  for (const must of ["bin/qbit.mjs", "bin/setup.mjs", "rules/core.md", "extensions/qbit-core.ts", "package.json", "README.md"])
+  for (const must of ["bin/qbit.mjs", "bin/setup.mjs", "rules/records/R01.md", "extensions/qbit-core.ts", "package.json", "README.md"])
     assert.ok(list.includes(must), must);
   assert.ok(list.some((p) => p.startsWith("skills/interface-design/")));
   assert.ok(!list.some((p) => /^(test|trials|docs|odd|\.atl)\//.test(p)));

@@ -130,7 +130,7 @@ test("D-4 `writer`, the name in the core table, is the worker for the guards and
   registerDelegation(pi, { env: {}, home, spawn: (s) => new OneShot(s) });
   const out = await tools.get("subagent_run").execute("id", { agent: "writer", task: "x", surfaces: ["a"] }, undefined, undefined, { cwd: home });
   assert.match(out.content[0].text, /^subagent [^ ]+ worker done/);
-  const core = readFileSync(new URL("../rules/core.md", import.meta.url), "utf8");
+  const core = (await import("../extensions/core/default.ts")).defaultCore();
   assert.match(core, /subagent_run writer/);
 });
 
