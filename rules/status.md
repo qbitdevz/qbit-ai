@@ -1,1 +1,1 @@
-Not built in this version: the independent verifier, the reviewer, memory entries and the question tool. Until they exist, state a missing independent verdict in at most one line of "Not checked", and skip every memory and question-tool step without mentioning it.
+Not built in this version: the independent verifier, the reviewer and the question tool. Until they exist, state a missing independent verdict in at most one line of "Not checked", and skip every question-tool step without mentioning it.
