@@ -11,8 +11,8 @@ Agreement rule 2). Test runner: `npm test` (node --test).
 - S2 Tests first: the document's test list (section 8) is written and seen failing before the code.
 - S3 Only documented Pi APIs (D4); build step 0 result is written at the top of the specification.
 - S4 `npm test` passes after each piece.
-- S5 The trial of section 8 runs after the build: Haiku 5.5 and Fable 5.2, two runs each, recorded
-  in trials/results.md.
+- S5 The trial of section 8 runs after the build: Haiku 5.5 and Opus 5.5 (in place of Fable 5.2,
+  L5), two runs each, recorded in trials/results.md.
 
 ## Tasks
 
@@ -21,7 +21,7 @@ Agreement rule 2). Test runner: `npm test` (node --test).
 - T2 S1 S2 S4 inline - done - R2 reader and patterns (9 tests, RED then GREEN)
 - T3 S1 S2 S4 inline - done - R3 due notice (5 tests, RED then GREEN), wired with R4
 - T4 S1 S2 S4 inline - done - R4 command, proposal file, A14 exemption, rules/review.md (9 tests, RED then GREEN); npm test 320/320
-- T5 S5 inline - pending - trial, 4 runs
+- T5 S5 inline - done - trial runs 32-35 (Haiku 5.5 2/2, Opus 5.5 2/2 pass), trials/results.md
 
 ## Log
 
@@ -41,3 +41,7 @@ Agreement rule 2). Test runner: `npm test` (node --test).
   patterns): 2/2 replaced every TO WRITE, 0 Status changed, no other file edited, repo unchanged;
   `.atl/` in the run folder comes from the Claude Code user hook (STATE item 7). Both wrote
   P1 "Change: none" with a reason and P2 a one-sentence rule change with a named trial.
+- L5 (2026-11-28) Fable 5.2 runs stopped by its quota (resets 5:00), not counted. The owner said
+  verbatim: "segui con opus nomas".
+- L6 (2026-11-28) Native review closed approved (lineage review-f41df8ae08d3b804); its advisory R3-001
+  (capped month before since reported again) fixed test-first in 9a11e12. Opus 5.5 runs 34-35 pass.

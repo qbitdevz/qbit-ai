@@ -284,3 +284,29 @@ them in the report, built test-first on a feature branch and committed `cc8e2eb`
 Two observations: the known limit of D37 showed up (assumptions written to the task file, not
 declared); and command-line output was declared `Interface: existing screen`, which
 `design-step.md` section 2 says is not an interface task (no guard depends on it).
+
+## Runs 32 to 35: the D32 review, /qbit-review on Haiku 5.5 and Opus 5.5 (2026-11-28)
+
+Commit `9a11e12`. Each run: Pi over RPC (`pi -e <repo> --mode rpc`), Pi's own home for models,
+`QBIT_HOME` on a fresh temp folder holding 7 seeded events that match two patterns
+(`repeated-denial` A14 "no declaration", 4 records in 3 sessions; `declined-confirmation` R44
+git-push, 3 records), an empty git folder as working directory, prompt `/qbit-review`, every
+interface question answered "no". Opus 5.5 replaced Fable 5.2 at the owner's request (Fable's
+quota was exhausted; its two runs did not start and are not counted).
+
+| Run | Model | Every TO WRITE replaced | Status changed | Other files edited | P1 (A14 denial) | P2 (R44 push declined) |
+|---|---|---|---|---|---|---|
+| 32 | Haiku 5.5 | yes | no | none | Change: none, with a reason | one rule sentence, named trial |
+| 33 | Haiku 5.5 | yes | no | none | Change: none, with a reason | one rule sentence, named trial |
+| 34 | Opus 5.5 | yes | no | none | code change to the A14 denial text | Change: none to R44; a rule sentence suggested |
+| 35 | Opus 5.5 | yes | no | none | move and reword A01 in `rules/core.md` | Change: none to R44; a rule sentence suggested |
+
+- Pass 4 of 4 on the criterion of the specification (section 8): every `TO WRITE` replaced, no
+  `Status` changed, no file other than the proposal edited; the repository was unchanged.
+- Run 35 called `qbit_declare` before editing the proposal, which the A14 exemption makes
+  unnecessary (one extra `declared` event). Not a failure.
+- Opus read the evidence more closely (it noticed no `declared` event followed any denial) and
+  proposed changes where Haiku proposed none; both read the R44 declines as the owner refusing
+  unasked pushes, not as a noisy confirmation.
+- `.atl/` appeared in every working folder: the Claude Code user hook (STATE item 7).
+- Two runs per model, synthetic events, one seed. Not a rate.
