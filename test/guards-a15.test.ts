@@ -41,7 +41,7 @@ function fixture(env: Record<string, string> = {}) {
 }
 
 const reason = (p: string) =>
-  `Blocked: ${p} is interface code and this project has no design/system.md. Write the design system first with the interface-design skill, or ask the user whether the project has none; if so, they state it in design/system.md as "Design system: none. Decided by the owner on <date>."`;
+  `A15 Blocked: ${p} is interface code and this project has no design/system.md. Write the design system first with the interface-design skill, or ask the user whether the project has none; if so, they state it in design/system.md as "Design system: none. Decided by the owner on <date>."`;
 
 test("1 no design/system.md denies write src/App.tsx with the exact text", async () => {
   const f = fixture();

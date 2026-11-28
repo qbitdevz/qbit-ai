@@ -140,7 +140,7 @@ function checkCites(c: Contract, file: string, text: string): GuardResult | unde
       return {
         kind: "deny",
         id: "A04",
-        reason: `Blocked: ${file} cites ${id}, which ${what}. Update the contract first with the bcdd skill, or mark the task Exempt if it is a bug fix, refactor or internal technical work.`,
+        reason: `A04 Blocked: ${file} cites ${id}, which ${what}. Update the contract first with the bcdd skill, or mark the task Exempt if it is a bug fix, refactor or internal technical work.`,
         detail: entry ? `${id} is ${entry.state}` : `${id} not in the contract`,
       };
     }
@@ -192,7 +192,7 @@ function reopen(c: Contract, file: string, old: string, next: string): GuardResu
     return {
       kind: "deny",
       id: "A04",
-      reason: `Blocked: a client change cites the contract version it comes from, higher than v${last}. Update the contract first with the bcdd skill (D12.4).`,
+      reason: `A04 Blocked: a client change cites the contract version it comes from, higher than v${last}. Update the contract first with the bcdd skill (D12.4).`,
       detail: "client change without higher version",
     };
   }
@@ -235,7 +235,7 @@ function run(input: GuardInput): GuardResult {
       return {
         kind: "deny",
         id: "A04",
-        reason: `Blocked: the contract is now v${c.version} and ${taskFile} was checked against v${headerV}. Re-read the requirements it cites, then set "Contract: v${c.version}" in its header.`,
+        reason: `A04 Blocked: the contract is now v${c.version} and ${taskFile} was checked against v${headerV}. Re-read the requirements it cites, then set "Contract: v${c.version}" in its header.`,
         detail: `contract v${c.version}, task v${headerV}`,
       };
     }

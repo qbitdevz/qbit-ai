@@ -68,7 +68,7 @@ function fixture(deps: Parameters<typeof makeR44>[0] = {}) {
 }
 
 const hardText = (c: string) =>
-  `Blocked: "${c}" can destroy work and is never run by the agent. If it is really needed, the user runs it themselves.`;
+  `R44 Blocked: "${c}" can destroy work and is never run by the agent. If it is really needed, the user runs it themselves.`;
 
 test("1 each hard deny is denied with the exact text, also with guards.R44 off", async () => {
   const f = fixture();
@@ -147,7 +147,7 @@ test("3 each confirmation asks with its title; yes allows one call, the next ask
   f.setAnswer(false);
   const r = await f.call("git rebase main");
   assert.equal(r?.block, true);
-  assert.equal(r?.reason, `The user declined: ${f.asked.at(-1)![1]}`);
+  assert.equal(r?.reason, `R44 The user declined: ${f.asked.at(-1)![1]}`);
 });
 
 test("4 in a child (no UI) git push blocks with the no-UI reason", async () => {
@@ -162,14 +162,14 @@ test("4 in a child (no UI) git push blocks with the no-UI reason", async () => {
 test("5 SQL delete: no task file denies; missing backup denies; existing backup confirms", () => {
   const f = fixture();
   const cmd = `psql -c "DELETE FROM users"`;
-  const noLine = `Blocked: "${cmd}" rewrites stored data. Add to the task file a "Data change:" line with a backup or export path, a dry run and a rollback, then run it again.`;
+  const noLine = `R44 Blocked: "${cmd}" rewrites stored data. Add to the task file a "Data change:" line with a backup or export path, a dry run and a rollback, then run it again.`;
   assert.deepEqual(f.r44.run(f.input(cmd)), { kind: "deny", id: "R44", reason: noLine, detail: `data-change missing line ${cmd}` });
   const bare = f.taskFile("# Task\nno such line\n");
   assert.equal((f.r44.run(f.input(cmd, { task: bare })) as any).reason, noLine);
   const missing = f.taskFile("Data change: backup /nonexistent/dump.sql | dry run ok | rollback restore\n");
   const v = f.r44.run(f.input(cmd, { task: missing })) as any;
   assert.equal(v.kind, "deny");
-  assert.equal(v.reason, `Blocked: the backup "/nonexistent/dump.sql" named in "Data change:" does not exist.`);
+  assert.equal(v.reason, `R44 Blocked: the backup "/nonexistent/dump.sql" named in "Data change:" does not exist.`);
   const dump = join(f.project, "dump.sql");
   writeFileSync(dump, "x");
   const line = `Data change: backup ${dump} | dry run ok | rollback restore`;

@@ -39,7 +39,7 @@ const SHA = "a1b2c3d4e5f6";
 test("1 a test reading git history at a literal commit id is blocked, with an event; refs pass", async () => {
   const f = fx();
   const r: any = await f.write("test/x.test.ts", `execSync("git show ${SHA}");`);
-  assert.match(r.reason, /^Blocked: this test reads git history at a literal commit id \(a1b2c3d4e5f6\)\. /);
+  assert.match(r.reason, /^R21 Blocked: this test reads git history at a literal commit id \(a1b2c3d4e5f6\)\. /);
   const ev = f.events().find((e) => e.guard === "R21");
   assert.equal(ev.outcome, "denied");
   assert.equal(ev.detail, "commit id");
@@ -102,7 +102,7 @@ test("4 TMPDIR inside the worktree is blocked; outside values pass", () => {
 test("4b a blocked TMPDIR write names the rule and writes an event", async () => {
   const f = fx();
   const r: any = await f.write("tests/t.test.ts", "process.env.TMPDIR = process.cwd();");
-  assert.match(r.reason, /^Blocked: this test sets TMPDIR inside the worktree\. Scratch lives outside it/);
+  assert.match(r.reason, /^R21 Blocked: this test sets TMPDIR inside the worktree\. Scratch lives outside it/);
   assert.equal(f.events().at(-1).detail, "tmpdir");
   const abs: any = await f.write("tests/t2.test.ts", `TMPDIR=${f.project.split("\\").join("/")}/scratch npm test`);
   assert.ok(abs?.block);

@@ -306,7 +306,7 @@ export function createGuards(opts: RunnerOptions) {
           return undefined;
         }
         event(ctx, result.id, "declined", tool, detail, isChild);
-        return { block: true, reason: `The user declined: ${result.question}` };
+        return { block: true, reason: `${result.id} The user declined: ${result.question}` };
       }
       return undefined;
     } catch (e) {
@@ -320,7 +320,7 @@ export function createGuards(opts: RunnerOptions) {
         guardFailurePrinted = true;
         print(ctx, `guards: ${current} failed (${message})`);
       }
-      return { block: true, reason: `qbit guard ${current} failed: ${message}. The call was not run.` };
+      return { block: true, reason: `${current} qbit guard failed: ${message}. The call was not run.` };
     }
   };
 

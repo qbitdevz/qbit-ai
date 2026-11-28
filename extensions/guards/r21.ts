@@ -111,7 +111,7 @@ function run(g: GuardInput) {
       return {
         kind: "deny" as const,
         id: "R21",
-        reason: `Blocked: this test reads git history at a literal commit id (${id}). Build the history inside the test (a temporary repository outside the worktree) or compare against a file; ids change on rebase and squash.`,
+        reason: `R21 Blocked: this test reads git history at a literal commit id (${id}). Build the history inside the test (a temporary repository outside the worktree) or compare against a file; ids change on rebase and squash.`,
         detail: "commit id",
       };
     }
@@ -120,7 +120,7 @@ function run(g: GuardInput) {
         kind: "deny" as const,
         id: "R21",
         reason:
-          "Blocked: this test sets TMPDIR inside the worktree. Scratch lives outside it: use the system temporary folder (os.tmpdir()) and never delete anything a worker made.",
+          "R21 Blocked: this test sets TMPDIR inside the worktree. Scratch lives outside it: use the system temporary folder (os.tmpdir()) and never delete anything a worker made.",
         detail: "tmpdir",
       };
     }
