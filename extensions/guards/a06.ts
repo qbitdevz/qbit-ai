@@ -19,7 +19,7 @@ export const ASK_DESCRIPTION =
 export const NO_UI_TEXT =
   "No interface is available here, so the question was not asked. Ask it in your reply as text, in the same shape: one question, up to 3 options each with what happens if chosen, and your recommendation. Do not assume an answer.";
 export const CLOSED_TEXT = "The user closed the question without an answer. Do not assume one.";
-const OTHER = "Other: type my own answer";
+const OTHER = "✎ …";
 const OVER_CAP = "Record what stays open in the task file (Assumptions) and go on with your recommendation.";
 
 export type Ask = {
@@ -72,13 +72,13 @@ export function validateAsk(params: unknown): Parsed {
   return { ok: true, ask: { question: q.value, options, recommended, reason: reason.value, cutoff: p.cutoff === true } };
 }
 
-/** What the dialog shows: the title (question and recommendation) and the choices (the last one is `Other`). */
+/** What the dialog shows: the title (question and recommendation) and the choices (the last one is the free-text `✎ …`; the fixed words are language-free). */
 export function renderAsk(ask: Ask): { title: string; choices: string[] } {
   const choices = ask.options.map(
-    (o, i) => `${i + 1}. ${o.label} - if chosen: ${o.consequence}${i === ask.recommended ? " (recommended)" : ""}`,
+    (o, i) => `${i === ask.recommended ? "★ " : ""}${i + 1}. ${o.label} — ${o.consequence}`,
   );
   choices.push(OTHER);
-  return { title: `${ask.question}\nRecommended: ${ask.options[ask.recommended].label} - ${ask.reason}`, choices };
+  return { title: `${ask.question}\n→ ${ask.options[ask.recommended].label}: ${ask.reason}`, choices };
 }
 
 // ---------------------------------------------------------------- Pi wiring

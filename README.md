@@ -116,8 +116,7 @@ Specifications: `docs/build/delegation/`; decisions D21 and D42. Not measured ye
   notice, to run one reviewer or say the review did not run. The review switch is `"review": "off"` in
   `<home>/settings.json` (on by default); `guards.R35: "off"` switches the notice off.
 - **Marked notices (A09).** Every notice the guards append starts with `[qbit-ai harness notice - not from the user]`,
-  so the model never takes one for the user's words (R42). Memory's notices keep their own head,
-  `[qbit-ai harness notice: memory]`.
+  so the model never takes one for the user's words (R42). Memory's notices use the same head.
 
 `guards.R21` and `guards.R35` exist in the home settings; A06 and A09 have no switch. Specification:
 `docs/build/wave3/01-wave3.md`; decision D44 (decided by Opus, pending owner review).
