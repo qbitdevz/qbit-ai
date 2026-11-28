@@ -1,6 +1,6 @@
 ---
 name: bcdd
-description: "Contrato de negocio (BCDD): reunión o cambio de alcance con el cliente, reglas de negocio, fuera de alcance, resumen al cliente. No para bugfix ni refactor."
+description: "Trigger: transcripción, acta, notas o chat de una reunión con el cliente; apuntes de lo que el cliente va diciendo; lluvia de ideas con el cliente sobre qué necesita; el cliente pidió, cambió o descartó algo; cambio de alcance; reglas de negocio; qué quedó fuera de alcance; resumen para enviar al cliente; adoptar BCDD; recorrido antes de una demo o de probar con el cliente: qué hace hoy el sistema frente a lo acordado; meeting transcript, client notes, scope change, business rules. Mantiene el contrato de negocio del proyecto: un documento de dos minutos para cliente, PM y desarrollador con el problema, las reglas de negocio, el flujo, lo que queda fuera de alcance, los requisitos y los cambios entre reuniones. Va antes de implementar. No usar para bugfix, refactor, cambios técnicos sin impacto en lo acordado con el cliente, ni para idear o diseñar cómo construir algo sin el cliente de por medio."
 license: MIT
 metadata:
   author: bcdd-contributors

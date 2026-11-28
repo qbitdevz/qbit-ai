@@ -60,7 +60,10 @@ const rules = parseTable(sec["3"]).filter((r) => !dead.includes(norm(r[2]))).map
 const reqs = parseTable(sec["4"]).filter((r) => !dead.includes(norm(r[2]))).map((r) => [r[0], r[1], r[2], r[4]]);
 const lastChange = ((sec["5"] ?? "").match(/### v[\s\S]*?(?=\n### v|$)/) ?? [""])[0];
 const changeTitle = (lastChange.match(/^### (.+)$/m) ?? [])[1] ?? "";
-const changeBody = lastChange.replace(/^### .+$/m, "");
+// Las líneas de detalle van al cliente sin el nombre de quien las confirmó: "detalle · [fecha] · [qué]".
+const changeBody = lastChange
+  .replace(/^### .+$/m, "")
+  .replace(/^(\s*[-*]\s+(?:detalle|detail))\s+·\s+[^\s·][^·]*?\s+·\s+(\d{4}-\d{2}-\d{2})\s+·\s+/gim, "$1 · $2 · ");
 const firstVersion = /^v1\b/.test(changeTitle);
 const aviso = (text.split(/^## 1\./m)[0].match(/^>.*$/gm) ?? []).join("\n");
 

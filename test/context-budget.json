@@ -16,7 +16,7 @@
     "subagent_status": 110
   },
   "skills": { "interface-design": 280 },
-  "moduleSkills": { "bcdd": 160 },
+  "moduleSkills": { "bcdd": 1020 },
   "rules": { "contract.md": 1100, "report.md": 510, "review.md": 1520, "task.md": 1650, "test.md": 920 },
   "declarations": {
     "qbit_ask": 1230,

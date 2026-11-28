@@ -2,7 +2,9 @@
 // and nothing personal. Tests of the linter, the detail path in the modes, and the denylist.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { lintContract } from "../skills/bcdd/scripts/lint.mjs";
 
@@ -38,11 +40,13 @@ test("K1 the skill exists with its owner's files, in Spanish, with the lint scri
   assert.match(read("SKILL.md"), /^---\nname: bcdd\n/);
 });
 
-test("K2 the listing description is at most 160 characters and names the trigger", () => {
+test("K2 the listing description is the owner's long one (the owner chose it long, like the original): one quoted line, within Pi's 1,024 characters, with its triggers", () => {
   const d = /^description:\s*"(.*)"\s*$/m.exec(read("SKILL.md"))?.[1];
   assert.ok(d, "a quoted one-line description");
-  assert.ok(d.length <= 160, `${d.length} characters`);
-  assert.match(d, /cliente/);
+  assert.ok(d.length <= 1024, `${d.length} characters`);
+  assert.ok(d.length > 800, "the long description, not the short one");
+  assert.match(d, /^Trigger: transcripción, acta/);
+  assert.match(d, /No usar para bugfix, refactor/);
 });
 
 test("K3 the linter accepts a detalle line under the current version and counts it", () => {
@@ -92,4 +96,19 @@ test("K5 nothing personal: no company, owner, tool or path names, and no install
 
 test("K6 the example contract and the template still lint without errors", () => {
   assert.deepEqual(lintContract(read("assets/ejemplo-contrato.md")).errors, []);
+});
+
+test("K7 the client export keeps the detail lines but not the name of the person who confirmed them", () => {
+  const dir = mkdtempSync(join(tmpdir(), "qbit-exp-"));
+  const file = join(dir, "contrato.md");
+  const out = join(dir, "cliente.html");
+  writeFileSync(file, contract(`${V2}
+- detalle · Zulema Quiroga · 2026-03-20 · aclarada la redacción del REQ-01
+- detail · Bo · 2026-03-21 · reworded`));
+  const r = spawnSync(process.execPath, [join(root, "skills", "bcdd", "scripts", "exportar.mjs"), file, "--out", out], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const html = readFileSync(out, "utf8");
+  assert.match(html, /detalle · 2026-03-20 · aclarada la redacción del REQ-01/);
+  assert.match(html, /detail · 2026-03-21 · reworded/);
+  assert.doesNotMatch(html, /Zulema|Quiroga|>Bo\b|Bo ·/);
 });

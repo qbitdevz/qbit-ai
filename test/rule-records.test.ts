@@ -276,7 +276,7 @@ test("RR-8 the interface values and the Spec example are written once and render
 
 test("RR-9 no rendered text of any combination, and no committed rule file, names the owner's rules or tools; bcdd and contract wording appear only with the module on", () => {
   const deny = /Working Agreement|Tec5|qbitdev|qbit-vault|qbit-jay|qbit-shell/i;
-  const contractWords = /RN|REQ|contract|bcdd/i;
+  const contractWords = /\bRN\b|\bREQ\b|contract|bcdd/i;
   for (const { name, ctx } of combos().filter((c) => c.ctx.modules.size === 0)) assert.doesNotMatch(renderCore(set, ctx), contractWords, name);
   const withModule = combos().filter((c) => c.ctx.modules.size > 0 && c.ctx.host === "pi" && c.ctx.tools.has("qbit_declare"));
   assert.ok(withModule.length > 0);

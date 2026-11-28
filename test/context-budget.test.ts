@@ -65,18 +65,22 @@ test("B12 the core with the contract module on is at most its ceiling, and large
   for (const r of withModule.filter((x: any) => x.group === "mode")) assert.ok(r.bytes <= budget.mode[r.id.slice("mode:".length)], r.id);
 });
 
-test("B13 a module's skill is measured only with its module on, within its ceiling, and its description is at most 160 characters", () => {
+test("B13 a module's skill is measured only with its module on, within its ceiling, and its ceiling stays close to its text", () => {
   assert.equal(rows.some((r: any) => r.id === "skill:bcdd"), false);
   const n = withModule.find((r: any) => r.id === "skill:bcdd")?.bytes;
   assert.notEqual(n, undefined);
-  assert.ok((n as number) <= budget.moduleSkills.bcdd && (n as number) <= Math.ceil((n as number) * 1.15) + 10, `${n}`);
+  assert.ok((n as number) <= budget.moduleSkills.bcdd, `the module skill description is ${n} bytes, over ${budget.moduleSkills.bcdd}`);
   assert.ok(budget.moduleSkills.bcdd <= Math.ceil((n as number) * 1.15) + 10, "the module skill ceiling stays close to its text");
 });
 
-test("B14 the always-loaded total with the module on is still under today's 12,436-byte first call of the ledger (core, mode, declarations, both skills' descriptions)", () => {
-  const sum = (group: string) => withModule.filter((r: any) => r.group === group).map((r: any) => r.bytes);
-  const total = withModule.find((r: any) => r.id === "core")!.bytes + Math.max(...sum("mode")) + sum("decl").reduce((a: number, b: number) => a + b, 0) + sum("skill").reduce((a: number, b: number) => a + b, 0);
-  assert.ok(total <= 12436, `${total}`);
+test("B14 the always-loaded total with the module on (core, mode, declarations, both skills' descriptions) stays under its own ceiling; with the module off it is under the ledger's 12,436", () => {
+  const sumOf = (r: any[], group: string) => r.filter((x: any) => x.group === group).map((x: any) => x.bytes);
+  const total = (r: any[]) =>
+    r.find((x: any) => x.id === "core")!.bytes + Math.max(...sumOf(r, "mode")) + sumOf(r, "decl").reduce((a: number, b: number) => a + b, 0) + sumOf(r, "skill").reduce((a: number, b: number) => a + b, 0);
+  assert.ok(total(rows) <= 12436, `module off: ${total(rows)}`);
+  // The owner chose the long skill description (2026-11-28, "Larga, como la original"): with the module on the total passes the old 12,436
+  // by the description's length. This ceiling is measured plus a small margin; it is the price of a project that uses the contract.
+  assert.ok(total(withModule) <= 13050, `module on: ${total(withModule)}`);
 });
 
 test("B5 each on-demand rules file is at most its ceiling, and every file has one", () => {

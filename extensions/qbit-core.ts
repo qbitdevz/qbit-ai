@@ -17,13 +17,21 @@ export default function qbitCore(pi: ExtensionAPI) {
   const env = { ...process.env };
   const { mode, unknown } = resolveMode(process.env);
   let injection: string | undefined;
-  // The optional modules, resolved once per session from the settings and the project folder, then fixed (A11).
+  // The optional modules, resolved at each session start from the settings and the project folder, then fixed for that session (A11).
+  // The guards runner resolves them at the same moment, so the core and the guards agree.
   let modules: ReadonlySet<string> | undefined;
   const modulesAt = (cwd: string | undefined): ReadonlySet<string> => (modules ??= modulesFor(cwd ?? process.cwd(), env, homedir()).modules);
   let reported = false;
   // R45: a worker (QBIT_AI_CHILD=1) gets no core or mode paragraph; only `guards.R45: "off"` in the home settings lifts it.
   const isChild = process.env.QBIT_AI_CHILD === "1";
   const homeSettings = homeSettingsPath(qbitHome(process.env, homedir()));
+
+  // A new session forgets the last one's module and core: a bcdd/ folder made since is seen now, not at the next process.
+  pi.on("session_start", (_event: any, ctx: any) => {
+    modules = undefined;
+    injection = undefined;
+    modulesAt(ctx?.cwd);
+  });
 
   // A module that is on brings its skill; nothing is listed for a project without it.
   pi.on("resources_discover", (event: any, ctx: any) => {

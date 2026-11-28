@@ -336,6 +336,28 @@ test("M6 the core injection follows the module: contract wording only when it is
   assert.doesNotMatch(await inject(without), CONTRACT_WORDS);
 });
 
+test("M6 two sessions in one process: a bcdd/ folder made between them is seen by the next session, in the core and in the skill path", async () => {
+  const dir = project();
+  const home = tmp("qbit-h-");
+  const h = loadCore({ QBIT_HOME: home });
+  const inject = async () => {
+    const e: { systemPromptOptions: { appendSystemPrompt?: string } } = { systemPromptOptions: {} };
+    await h.get("before_agent_start")!(e, { cwd: dir, hasUI: false });
+    return e.systemPromptOptions.appendSystemPrompt ?? "";
+  };
+  const start = async () => {
+    await h.get("session_start")?.({ reason: "new" }, { cwd: dir });
+    return (await h.get("resources_discover")!({ cwd: dir, reason: "startup" }, { cwd: dir }))?.skillPaths ?? [];
+  };
+  assert.deepEqual(await start(), []);
+  assert.doesNotMatch(await inject(), CONTRACT_WORDS);
+  mkdirSync(join(dir, "bcdd"), { recursive: true });
+  writeFileSync(join(dir, "bcdd", "contrato.md"), "x");
+  assert.equal((await inject()).match(/\bRN\b/), null, "inside a session nothing changes (A11)");
+  assert.equal((await start()).length, 1);
+  assert.match(await inject(), /\bRN\b/);
+});
+
 test("M6 a clean install lists one skill: package.json names interface-design, not the whole skills folder", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   assert.deepEqual(pkg.pi.skills, ["./skills/interface-design"]);

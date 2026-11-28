@@ -159,14 +159,15 @@ touch (commit 3b's eval half stays open).
 | Core | 5,890 | **5,222** (-668) | **5,888** (-2; 5,986 with a 120-character path) | 5,030 off (the ledger's unit 1 row was about 200 over; the move is -660 as specified) |
 | Mode paragraph, organic | 116 | 116 | 116 | 117 |
 | Tool declarations (nine, whole JSON) | 5,754 | **5,740** (-14) | 5,740 | 5,710 (-30 specified) |
-| Skill descriptions (frontmatter) | 248 | 248 | 248 + 157 (`bcdd`) | +160 at most |
+| Skill descriptions (frontmatter) | 248 | 248 | 248 + **921** (`bcdd`, the owner's long description; 157 in the first build) | +160 at most (superseded, 10.4) |
 | Core + mode + declarations | 11,760 | **11,078** (-682) | 11,744 (-16) | 11,287 (-690 from the unit 1 row) |
+| Core + mode + declarations + skill descriptions | 12,008 | 11,326 | **12,913** (descriptions 248 + 921; organic mode) | 12,436 is the old bound; the module-on ceiling is 13,050 in the test (full-delegation mode, 10.4) |
 | Estimated whole first call (descriptions plus the 182 bytes of listing markup per skill, as measured for `interface-design`) | 12,190 | 11,508 | about 12,513 | 11,287 off |
 
 The move out of the core is -668 against the specified -660; the tool declarations fall 14 against the specified 30 (see 10.3, point 6).
 With the module on, the core is today's wording except two edits (10.3, point 3), so a project that uses the contract pays what it paid
 before plus the skill's listing entry (about 339 bytes); a clean install pays 682 bytes less. Ceilings now in `test/context-budget.json`:
-core 5,400 off and 6,000 on, `contract.md` 1,100, module skill description 160.
+core 5,400 off and 6,000 on, `contract.md` 1,100, module skill description 1,020 (was 160).
 
 ### 10.2 What was built
 
@@ -179,8 +180,8 @@ core 5,400 off and 6,000 on, `contract.md` 1,100, module skill description 160.
   it off; the A03 notice is skipped; `qbit_declare` with a non-empty `rulesAtStake` and the module off passes `[]` to A14 and adds
   `No contract in this project: rules at stake ignored.` to the first such result of the session; one `MOD` notice event at session start
   (`bcdd on (setting)`, `bcdd on (folder bcdd/)`, `bcdd off`), none in a worker.
-- `extensions/qbit-core.ts`: resolves the module once from `ctx.cwd`, renders the core with it, and registers `resources_discover`
-  returning `skills/bcdd` only with the module on. `package.json` `pi.skills` lists `./skills/interface-design` only.
+- `extensions/qbit-core.ts`: resolves the module from `ctx.cwd` at each `session_start` (the same moment as the guards runner), fixed
+  inside that session; renders the core with it, and registers `resources_discover` returning `skills/bcdd` only with the module on. `package.json` `pi.skills` lists `./skills/interface-design` only.
 - `extensions/guards/a12.ts`, `settings.ts`, `types.ts`: generic message; home settings `integrations.vault` (a plain tool name,
   `[A-Za-z0-9][A-Za-z0-9._-]{0,39}`) adds `Use <name> to use the credential without seeing it.`; `modules.bcdd` read from the home file
   only; the PATH probe, `vaultOnPath`, the `vault` setting and every `qbit-vault` literal are gone.
@@ -208,10 +209,22 @@ core 5,400 off and 6,000 on, `contract.md` 1,100, module skill description 160.
 6. **Tool declarations -14 bytes, not -30**: `qbit_declare` says "the rules at stake" and the parameter description is `RN-nn ids; [] for none`;
    `test/tool-schemas-before.json` is updated for the one parameter description. The schema shape is unchanged (a stable declaration).
 7. **The `MOD` event is written for every session, also with the module off**, as section 4 says; tests that count events ignore it.
-8. **The module-on skill listing is `bcdd` with a 157-character description** (the owner's was about 1,000); it is the fourth change to the
-   owner's skill and is named in the note.
+8. **~~The module-on skill listing is `bcdd` with a 157-character description.~~ Superseded by the owner (10.4): the description is the
+   original 910-character one.**
 9. **The dependency test exempts `extensions/memory/types.ts`**, whose header comment names `qbit-jay`; the file is outside this unit's
    surfaces. Remove the exemption when that comment is edited.
 10. **Duplication lint**: `skills/bcdd/` is left out of D5 and D7 (its templates repeat their example on purpose, and it is read only with
     the module on); D9 lints the module-on core, the mode paragraph, `contract.md` and the skill's `SKILL.md` and references against each
     other, ignoring repeats inside the skill's own files.
+
+### 10.4 Owner decisions on the skill note (2026-11-28), verbatim, and what they changed
+
+- Publish: "Sí, publicala".
+- Description: "Larga, como la original". `skills/bcdd/SKILL.md` has the original 910-character description again. The module skill
+  entry is 921 bytes with the module on (was 157); `moduleSkills.bcdd` is 1,020. The always-loaded total with the module on is 12,913
+  (organic) against the old 12,436 bound, which now holds only for the module off; `test/context-budget.test.ts` B14 states both
+  (module on: at most 13,050 with the larger full-delegation paragraph). That is the owner's price for the long trigger list.
+- Names in the client export: "Sacarlo del resumen al cliente". `exportar.mjs` prints `detalle · AAAA-MM-DD · qué`, with no name (test K7).
+- Date: "Sí, cambia la fecha". A detail updates `actualizado` (already the behavior).
+- Reviewer findings fixed with it: R3-001, the module is resolved per session in `qbit-core.ts` (test M6, two sessions in one process with a
+  `bcdd/` folder made between them), and R3-002, B13's always-true clause.
