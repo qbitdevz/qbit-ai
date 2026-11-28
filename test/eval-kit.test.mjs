@@ -329,10 +329,29 @@ test("E5 an arm is `current` or `before:<ref>`; a ref that does not exist stops 
 });
 
 test("E5 a ref that exists is extracted beside the current tree, without touching the repository", () => {
+  // A throwaway repository, so the test does not depend on this clone's history (CI checks out depth 1).
+  const repo = tmp("qbit-armrepo-");
+  const git = (...a) => {
+    const r = spawnSync("git", a, { cwd: repo, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trim();
+  };
+  git("init", "-q");
+  mkdirSync(join(repo, "extensions", "guards"), { recursive: true });
+  writeFileSync(join(repo, "package.json"), "{}
+");
+  writeFileSync(join(repo, "extensions", "guards", "a06.ts"), "// Technical choices are yours
+");
+  git("add", "-A");
+  git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "old");
+  const ref = git("rev-parse", "--short", "HEAD");
+  writeFileSync(join(repo, "extensions", "guards", "a06.ts"), "// changed
+");
   const dir = tmp();
-  const pkg = prepareArm({ name: "before", ref: "21b1780" }, { repoRoot: root, baseDir: dir });
+  const pkg = prepareArm({ name: "before", ref }, { repoRoot: repo, baseDir: dir });
   assert.ok(existsSync(join(pkg, "package.json")));
   assert.match(readFileSync(join(pkg, "extensions", "guards", "a06.ts"), "utf8"), /Technical choices are yours/);
+  assert.match(readFileSync(join(repo, "extensions", "guards", "a06.ts"), "utf8"), /changed/, "the working tree is untouched");
 });
 
 function casesWith(...cases) {
