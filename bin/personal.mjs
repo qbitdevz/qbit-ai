@@ -1,5 +1,5 @@
 // First-run import of the user's own rules into qbit-ai's home (D23, D25, D40). Pure of Pi; the launcher calls it.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import * as nodeFs from "node:fs";
 import { join } from "node:path";
 
 /** Comments that open a block another tool manages: `<!-- ns:name ... -->` (a space after the colon is not one). */
@@ -32,10 +32,14 @@ export function stripManagedBlocks(text) {
 
 /**
  * When `<home>/AGENTS.md` does not exist, copy the user's own rules file into it, once. Never overwrites.
- * Returns `{ status, line? }`; `line` is the one line the launcher prints. Never throws.
+ * The text goes to a temporary file in the same folder first and is put in place only when complete, so a failed
+ * write never leaves a truncated AGENTS.md; the temporary file is removed on failure. Placing it fails if the
+ * target appeared meanwhile (hard link, which is exclusive), so an existing file is never replaced.
+ * `fs` is injectable for tests. Returns `{ status, line? }`; `line` is the one line the launcher prints. Never throws.
  * status: "exists" (nothing done), "no-source", "imported", "failed".
  */
-export function importPersonal({ env, userHome, home }) {
+export function importPersonal({ env, userHome, home, fs = nodeFs }) {
+  const { existsSync, readFileSync } = fs;
   const target = join(home, "AGENTS.md");
   if (existsSync(target)) return { status: "exists" };
   const named = env.QBIT_PERSONAL_SOURCE;
@@ -45,9 +49,26 @@ export function importPersonal({ env, userHome, home }) {
       ? { status: "no-source", line: `qbit-ai: QBIT_PERSONAL_SOURCE ${source} does not exist; no personal rules imported` }
       : { status: "no-source" };
   }
+  const temp = join(home, `.AGENTS.md.${process.pid}.${Date.now()}.tmp`);
   try {
     const { text, removed } = stripManagedBlocks(readFileSync(source, "utf8"));
-    writeFileSync(target, text, { flag: "wx" });
+    try {
+      fs.writeFileSync(temp, text, { flag: "wx" });
+      try {
+        fs.linkSync(temp, target); // fails with EEXIST when the target exists: never overwrites
+      } catch (error) {
+        if (error && error.code === "EEXIST") throw error;
+        // no hard links here (some file systems): check again, then rename
+        if (existsSync(target)) throw Object.assign(new Error("exists"), { code: "EEXIST" });
+        fs.renameSync(temp, target);
+      }
+    } finally {
+      try {
+        fs.unlinkSync(temp);
+      } catch {
+        // already renamed or never created
+      }
+    }
     const bytes = Buffer.byteLength(text);
     return {
       status: "imported",

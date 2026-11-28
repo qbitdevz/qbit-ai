@@ -17,7 +17,7 @@ export type RegisterOptions = {
   store: MemoryStore;
   env?: Record<string, string | undefined>;
   /** The project name for a working folder. */
-  project: (cwd: string) => string;
+  project: (cwd: string) => string | Promise<string>;
   now?: () => Date;
   schemas: { remember: unknown; recall: unknown };
 };
@@ -66,11 +66,16 @@ export function registerMemory(pi: PiLike, opts: RegisterOptions): void {
     description: REMEMBER_DESCRIPTION,
     parameters: opts.schemas.remember,
     async execute(_id: string, params: any, _signal: unknown, _onUpdate: unknown, ctx: any) {
-      remembered = true;
-      if (off) return text(OFF_TEXT);
+      if (off) {
+        remembered = true;
+        return text(OFF_TEXT);
+      }
+      if (unavailable !== undefined) return text(unavailableText(unavailable));
       try {
         seeCtx(ctx);
         const r = await service.remember(params?.items, declared);
+        // Handled only when something was saved or the list was legitimately empty; a refusal or a store failure is not.
+        if (!r.refused && r.unavailable === undefined) remembered = true;
         return text(r.text, { details: { saved: r.saved }, ...(r.refused ? { isError: true } : {}) });
       } catch (e) {
         return text(unavailableText((e as Error)?.message ?? "unexpected failure"));
@@ -85,6 +90,7 @@ export function registerMemory(pi: PiLike, opts: RegisterOptions): void {
     parameters: opts.schemas.recall,
     async execute(_id: string, params: any, _signal: unknown, _onUpdate: unknown, ctx: any) {
       if (off) return text(OFF_TEXT);
+      if (unavailable !== undefined) return text(`Memory is not available (${unavailable}).`);
       try {
         seeCtx(ctx);
         return text(await service.lookup(params?.query));

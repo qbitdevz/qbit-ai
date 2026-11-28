@@ -27,6 +27,7 @@ extensions/memory/redact.ts     secret scrubbing before anything is saved
 extensions/memory/format.ts     topic keys, entry content, queries, recall and preference text (pure)
 extensions/memory/service.ts    remember / recall / preferences over a MemoryStore (pure apart from the store)
 extensions/memory/register.ts   Pi wiring over a structural `pi` type (tools, hooks); testable with a fake
+extensions/memory/git.ts        async git top level (project name), 5 s timeout, cached per folder in qbit-memory.ts
 extensions/qbit-memory.ts       the Pi extension: builds the schemas and calls register.ts
 test/memory-*.test.ts           node --test; the store is always injected, tests never run `engram`
 ```
@@ -140,10 +141,12 @@ Mechanical refusals (the whole call is refused, nothing saved, the agent may cal
 3. an empty `text`;
 4. a correction whose text does not start with a rule ID.
 
-Then, per item: redact, build the key, find the existing entry by key (a search of the key's words
-across projects, filtered to the exact `Key:` line), merge (corrections: `Seen` count + 1 and the
+Then, per item: redact, build the key, find the existing entry by key (a search across projects by the key's own
+terms only, the rule ID or the slug, never the shared `qbit` and kind words, with a limit of 100,
+filtered to the exact `Key:` line; Engram's CLI has no topic-key lookup), merge (corrections: `Seen` count + 1 and the
 date and project added; others: the text is replaced), save. Items are saved one after the other;
-one failing does not stop the next.
+the first `MemoryUnavailable` ends the attempts (the later items are reported as not saved without
+calling the store), so an offline Engram costs one wait, not one per item.
 
 The tool returns text the agent copies into the `Memory` line of the closing report (A10):
 `Memory: preference: <text>; correction: <text>` (items cut to 80 characters), and for each
@@ -189,7 +192,7 @@ continuation, memory first (design); R35 is not built.
   available (<reason>). Nothing was saved; continue without it and write no Memory line.` The
   session-start read is the probe: when it fails, one line is printed once (`qbit memory: <reason>;
   memory is off for this session.`), recall and the settle continuation are skipped, and the tools
-  keep answering with the message above. Nothing is written to the event log by memory (D41).
+  keep answering with the message above, without calling the store again. Nothing is written to the event log by memory (D41).
 - `QBIT_MEMORY=off` switches memory off: no reads, no continuation, the tools say it is off. A
   worker (`QBIT_AI_CHILD=1`) has no memory hooks and its tools answer the same way (workers do not
   see the core, so they would never call them).
@@ -224,7 +227,7 @@ Service (fake store)
    `Seen: 3` there is no offer. A changed decision with the same key replaces the text.
 10. The saved content never holds a secret (a token in the text is redacted and the result says so).
 11. A store that fails: `remember` returns the "not available" result, does not throw, and the
-    second item is still tried when only the first failed.
+    store is called once, not once per item (the same when only the save fails).
 12. `recall`: at Routine only corrections are searched; at Tracked both; at most 3 entries,
     corrections first, one line each; nothing found gives no text; a failing store gives no text.
 13. `preferences`: newest first, one per key, at most 10 entries and 1,500 bytes; none gives no
@@ -239,7 +242,7 @@ Wiring (fake `pi`, fake store)
 16. A `tool_result` of `qbit_declare` without error appends the recall block; with `isError`, none;
     other tools are untouched; the declaration's RN IDs and task file go into the next save.
 17. `agent_before_settle`: after a successful `write` and no `qbit_remember`, one continuation with
-    the notice; a second settle in the same user message gets none; after `qbit_remember`, none; no
+    the notice; a second settle in the same user message gets none; after a `qbit_remember` that saved or got an empty list, none (a refused call or a store failure does not count); no
     write, none; a failed `write`, none; a child, none; unavailable memory, none; a new user message
     re-arms it; an `input` with `source: "extension"` does not.
 

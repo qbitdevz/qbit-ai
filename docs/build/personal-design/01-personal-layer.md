@@ -28,8 +28,11 @@ spawning Pi. Source: `QBIT_PERSONAL_SOURCE` if set, else `<userHome>/.pi/agent/A
    (D40.2): from an opening comment `<!-- ns:name ... -->` to the next closing comment
    `<!-- /ns:... -->` of the same namespace, both included. An opening comment with no closing one
    is kept as it is. The rest is copied byte for byte (no numbering, no edits; D40.5).
-3. The file is created exclusively (`wx`): an existing file is never overwritten, even if one
-   appeared between the check and the write.
+3. The text is written to a temporary file in the same folder and put in place only when complete
+   (a hard link, which fails when the target exists; a rename after a new existence check where
+   hard links are not available), then the temporary file is removed. An existing file is never
+   overwritten, even if one appeared between the check and the write (the result is `exists`). If
+   the write fails, no `AGENTS.md` and no temporary file remain, so the next launch tries again.
 4. One line on stderr: `qbit-ai: imported your rules from <source> into <target> (<n> bytes; <k>
    managed blocks left out). The copy is yours; qbit-ai will not rewrite it.` A read or write
    failure prints one line (`qbit-ai: could not import personal rules: <reason>`) and the launch
@@ -56,6 +59,7 @@ policy). Nothing here changes that text; a test pins it.
 5. Managed blocks (`eco-update:managed-block`, `gentle-ai:`) are left out with their markers; text outside, the `user-owned` comment included, is kept; an unclosed opening is kept; the line states the count.
 6. Never overwrites: a second call after the first changes nothing even if the source changed.
 7. A source that is a directory or unreadable: no throw, one line, no file.
+   A write that fails midway (injected file system): `failed`, no `AGENTS.md`, no temporary file left, and a later run imports. A file that appears between the check and the write: `exists`, untouched, no temporary file.
 8. `bin/qbit.mjs` wiring: a launcher run with a fake `pi` on `PATH` (home in a temp dir) creates the file on the first run, prints the line, and prints nothing on the second.
 9. `{P}`: `personalRulesPath` for the launch environment of `buildLaunch` equals `<home>/AGENTS.md`; the filled core contains that path; Pi's context file is that path (same file the import writes).
 10. The core keeps the D28 sentences in A13 (set aside; host instruction wins; security exception).

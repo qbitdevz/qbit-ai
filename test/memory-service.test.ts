@@ -97,20 +97,13 @@ test("M10 a secret in the text is never stored and the result says so", async ()
 });
 
 // 11
-test("M11 an unavailable store gives a normal result, never throws, and later items are still tried", async () => {
+test("M11 an unavailable store gives a normal result, and never throws", async () => {
   const down = new FakeStore();
   down.fail = "engram not found on PATH";
   const r = await svc(down).remember([{ type: "preference", text: "tabs" }], {});
   assert.equal(r.saved, 0);
   assert.equal(r.unavailable, "engram not found on PATH");
   assert.match(r.text, /Memory is not available \(engram not found on PATH\)\. Nothing was saved/);
-
-  const flaky = new FakeStore();
-  flaky.failOnSave = [0];
-  const two = await svc(flaky).remember([{ type: "preference", text: "first" }, { type: "preference", text: "second" }], {});
-  assert.equal(two.saved, 1);
-  assert.match(two.text, /Memory: preference: second/);
-  assert.match(two.text, /Not saved: preference: first \(save failed\)/);
 });
 
 // 12
@@ -404,4 +397,96 @@ test("ordinary text is not redacted before the store", async () => {
     assert.ok(store.saves[0].content.endsWith(`Text: ${t}`), t);
     assert.ok(!store.saves[0].key.includes("redacted"), t);
   }
+});
+
+// ---- advisories (R3-001, R4) -------------------------------------------------------------------
+
+// R3-001
+test("M9b the existing-entry lookup is exact even with more than 10 entries of the type", async () => {
+  const store = new FakeStore();
+  const shop = svc(store, "shop");
+  for (let i = 20; i < 34; i++) await shop.remember([{ type: "correction", text: `R${i} older mistake` }], {});
+  await shop.remember([{ type: "correction", text: "R19 skipped the failing test" }], {});
+  assert.equal(store.entries.length, 15);
+  // the target is not among the first 10 a search by the shared words returns
+  assert.ok(!store.entries.slice(0, 10).some(({ key }) => key === "qbit/learn/R19"));
+  await svc(store, "qbit-ai").remember([{ type: "correction", text: "R19 skipped the test again" }], {});
+  assert.equal(store.entries.filter(({ key }) => key === "qbit/learn/R19").length, 1, "one entry per key");
+  const last = store.saves[store.saves.length - 1];
+  assert.equal(last.project, "shop");
+  assert.match(last.content, /^Seen: 2 \|/m);
+  for (const q of store.searches) assert.doesNotMatch(q.text, /\b(qbit|learn)\b/i, "only the distinctive terms are searched");
+});
+
+// R4 remember-partial-failure-offline
+test("M11b an unavailable store is tried once, not once per item", async () => {
+  const down = new FakeStore();
+  down.fail = "engram timed out";
+  const r = await svc(down).remember([{ type: "preference", text: "first" }, { type: "preference", text: "second" }], {});
+  assert.equal(r.saved, 0);
+  assert.equal(r.unavailable, "engram timed out");
+  assert.equal(down.searches.length, 1, "no further store call after the first MemoryUnavailable");
+  const flaky = new FakeStore();
+  flaky.failOnSave = [0];
+  const two = await svc(flaky).remember([{ type: "preference", text: "first" }, { type: "preference", text: "second" }], {});
+  assert.equal(two.saved, 0);
+  assert.equal(flaky.searches.length, 1);
+  assert.match(two.text, /Memory is not available \(save failed\)/);
+});
+
+// R4 tool-calls-ignore-unavailable
+test("M15b after session start marked memory unavailable, the tools answer without calling the store", async () => {
+  const down = new FakeStore();
+  down.fail = "engram not found on PATH";
+  const f = wire(down);
+  const { ctx } = ctxOf();
+  await f.handlers.get("session_start")!({ reason: "startup" }, ctx);
+  const before = down.searches.length + down.saves.length;
+  const r = await f.tools.get("qbit_remember").execute("id", { items: [{ type: "preference", text: "tabs" }] }, undefined, undefined, ctx);
+  assert.match(r.content[0].text, /Memory is not available \(engram not found on PATH\)\. Nothing was saved/);
+  assert.notEqual(r.isError, true);
+  const q = await f.tools.get("qbit_recall").execute("id", { query: "tabs" }, undefined, undefined, ctx);
+  assert.match(q.content[0].text, /Memory is not available \(engram not found on PATH\)/);
+  assert.equal(down.searches.length + down.saves.length, before, "the store was not called");
+});
+
+// R3-remember-flag-before-refusal
+test("M17c a refused or failed qbit_remember keeps the settle continuation; a saved or empty one suppresses it", async () => {
+  const { ctx } = ctxOf();
+  const arm = async (f: ReturnType<typeof wire>) => {
+    await f.handlers.get("input")!({ source: "interactive" }, ctx);
+    await f.handlers.get("tool_result")!({ toolName: "write", toolCallId: "w", isError: false, content: [], input: {} }, ctx);
+  };
+  const settle = (f: ReturnType<typeof wire>) => f.handlers.get("agent_before_settle")!({ entries: [], continue: false }, ctx);
+  const call = (f: ReturnType<typeof wire>, items: unknown) => f.tools.get("qbit_remember").execute("id", { items }, undefined, undefined, ctx);
+
+  for (const bad of [
+    [1, 2, 3].map((i) => ({ type: "preference", text: `p${i}` })),
+    [{ type: "note", text: "x" }],
+    [{ type: "correction", text: "you forgot the test" }],
+  ]) {
+    const f = wire(new FakeStore());
+    await arm(f);
+    assert.equal((await call(f, bad)).isError, true);
+    assert.equal((await settle(f))?.continue, true, "a refused call leaves the continuation active");
+  }
+
+  const down = new FakeStore();
+  const g = wire(down);
+  await arm(g);
+  down.fail = "engram timed out";
+  await call(g, [{ type: "preference", text: "tabs" }]);
+  down.fail = undefined;
+  // store failure marks memory unavailable, which suppresses the settle on its own; the flag itself must stay unset
+  assert.equal(await settle(g), undefined);
+
+  const ok = wire(new FakeStore());
+  await arm(ok);
+  await call(ok, [{ type: "preference", text: "tabs" }]);
+  assert.equal(await settle(ok), undefined, "a saved item suppresses it");
+
+  const empty = wire(new FakeStore());
+  await arm(empty);
+  await call(empty, []);
+  assert.equal(await settle(empty), undefined, "an explicit empty list is a legitimate close");
 });

@@ -19,6 +19,7 @@ import { redact } from "./redact.ts";
 import { MEMORY_TYPES, MemoryUnavailable, type Found, type MemoryStore, type MemoryType } from "./types.ts";
 
 export const MAX_ITEMS = 2;
+const FIND_LIMIT = 100;
 export const unavailableText = (reason: string) =>
   `Memory is not available (${reason}). Nothing was saved; continue without it and write no Memory line.`;
 
@@ -27,7 +28,7 @@ export type RememberResult = { text: string; saved: number; refused?: true; unav
 
 export type ServiceOptions = {
   store: MemoryStore;
-  project: () => string;
+  project: () => string | Promise<string>;
   now?: () => Date;
   /** Called with the reason when a store call failed. */
   onUnavailable?: (reason: string) => void;
@@ -49,7 +50,11 @@ export function createMemoryService(opts: ServiceOptions) {
   });
 
   async function findByKey(key: string, type: MemoryType): Promise<Found | undefined> {
-    const found = await store.search({ text: key.split(/[^A-Za-z0-9]+/).filter(Boolean).join(" "), type, limit: 10 });
+    // Only the key's own terms (the rule ID or the slug): `qbit` and the kind word are in every entry, so they would
+    // fill the result with unrelated ones. The exact `Key:` line is checked afterwards. Engram's CLI has no
+    // topic-key lookup (`search` takes text, --type, --project, --scope, --limit, --match).
+    const terms = key.split("/").slice(2).join("/").split(/[^A-Za-z0-9]+/).filter(Boolean);
+    const found = await store.search({ text: terms.join(" "), type, limit: FIND_LIMIT });
     return found.find((f) => keyOf(f) === key);
   }
 
@@ -82,9 +87,14 @@ export function createMemoryService(opts: ServiceOptions) {
     const notes: string[] = [];
     let lastReason = "";
     for (const it of clean) {
+      // One MemoryUnavailable ends the attempts: the next items would only wait for the same timeout.
+      if (lastReason !== "") {
+        failed.push(`Not saved: ${it.type}: ${cut(it.text, 60)} (${lastReason})`);
+        continue;
+      }
       try {
         const existing = await findByKey(it.key, it.type);
-        const project = opts.project();
+        const project = await opts.project();
         let seen: Seen | undefined;
         if (it.type === "correction") {
           const prior = existing ? parseContent(existing.content).seen : undefined;
