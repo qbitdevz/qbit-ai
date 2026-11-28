@@ -67,6 +67,26 @@ function gitTopLevel(cwd: string): string | undefined {
 /** A14 and A04 do not apply in a child process (section 6). */
 const CHILD_EXEMPT = new Set(["A14", "A04"]);
 
+/**
+ * The D32 review's proposal files are harness output, not project work: A14 does not apply to a
+ * write or edit whose every path is `<home>/proposals/<name>.md` (docs/build/review/01-review.md
+ * section 6). Nothing else is exempted.
+ */
+function proposalOnly(paths: readonly string[], proposalsDir: string): boolean {
+  const win = /^[A-Za-z]:/.test(proposalsDir);
+  const low = (s: string) => (win ? s.toLowerCase() : s);
+  const dir = low(proposalsDir.replace(/\/+$/, "")) + "/";
+  return (
+    paths.length > 0 &&
+    paths.every((p) => {
+      const a = low(p);
+      if (!a.startsWith(dir)) return false;
+      const name = a.slice(dir.length);
+      return name.length > 3 && !name.includes("/") && name.endsWith(".md");
+    })
+  );
+}
+
 export function createGuards(opts: RunnerOptions) {
   const platform = opts.platform ?? process.platform;
   const now = opts.now ?? (() => new Date());
@@ -144,6 +164,7 @@ export function createGuards(opts: RunnerOptions) {
       session: ctx.sessionManager.getSessionId(),
       child,
       detail: clip(detail),
+      ...(envOf().QBIT_TRIAL === "1" ? { trial: true as const } : {}),
     });
     if (failure && !eventFailurePrinted) {
       eventFailurePrinted = true;
@@ -192,6 +213,7 @@ export function createGuards(opts: RunnerOptions) {
         current = guard.id;
         if (settings.guards[guard.id] === "off") continue;
         if (isChild && CHILD_EXEMPT.has(guard.id)) continue;
+        if (guard.id === "A14" && proposalOnly(guardInput.paths, normalisePath(`${home}/proposals`, cwd, opts.userHome, platform))) continue;
         const result: GuardResult = guard.run(guardInput);
         if (result.kind === "allow") continue;
         if (result.kind === "notice") {

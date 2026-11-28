@@ -8,11 +8,21 @@ import { StringEnum } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
 import { DECLARE_DESCRIPTION, INTERFACES, LEVELS } from "./guards/a14.ts";
 import { createGuards } from "./guards/runner.ts";
+import { qbitHome } from "./guards/settings.ts";
+import { registerReview } from "./review/command.ts";
 
 export default function qbitGuards(pi: ExtensionAPI) {
   const guards = createGuards({ userHome: homedir(), appendEntry: (type, data) => pi.appendEntry(type, data) });
+  // The D32 review (docs/build/review/01-review.md): `registerCommand`, `sendUserMessage`.
+  const review = registerReview(pi, {
+    home: () => qbitHome(process.env, homedir()),
+    isChild: () => process.env.QBIT_AI_CHILD === "1",
+  });
 
-  pi.on("session_start", (event, ctx) => guards.sessionStart(event, ctx as any));
+  pi.on("session_start", async (event, ctx) => {
+    await guards.sessionStart(event, ctx as any);
+    review.sessionStart(ctx as any);
+  });
   pi.on("session_tree", (_event, ctx) => guards.rebuildState(ctx as any));
   pi.on("input", (event) => {
     guards.input(event as any);

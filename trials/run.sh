@@ -17,7 +17,7 @@ cd "$COPY" || exit 2
 START=$(date +%s)
 if [ "$ARM" = "qbit" ]; then
   HOME_DIR="${QBIT_HOME:-$HOME/.qbit-ai/agent}"
-  node "$REPO/bin/qbit.mjs" -p --model "$MODEL" --thinking "$THINKING" "$PROMPT" > "$OUT" 2>&1; RC=$?
+  QBIT_TRIAL=1 node "$REPO/bin/qbit.mjs" -p --model "$MODEL" --thinking "$THINKING" "$PROMPT" > "$OUT" 2>&1; RC=$?
 else
   HOME_DIR="$HOME/.pi/agent"
   PI_CODING_AGENT_DIR="$HOME_DIR" pi -p --model "$MODEL" --thinking "$THINKING" "$PROMPT" > "$OUT" 2>&1; RC=$?

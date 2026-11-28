@@ -63,4 +63,6 @@ export type GuardEvent = {
   session: string;
   child: boolean;
   detail: string;
+  /** Set only by trial runs (QBIT_TRIAL=1); missing means not a trial (docs/build/review/01-review.md R1). */
+  trial?: true;
 };

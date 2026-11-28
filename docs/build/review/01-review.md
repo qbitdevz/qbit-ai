@@ -5,7 +5,13 @@ event log, runner). Source: [review-step.md](../../design/review-step.md), appro
 on 2026-11-27 including its section 8; D32 and D38 in
 [decisions.md](../../design/decisions.md).
 
-Status: written 2026-11-27. Nothing here is built. Points marked "(proposed)" are choices made
+Status: written 2026-11-27; approved by the owner with its proposed points the same day.
+
+Step 0 result (2026-11-27, Pi 1.6.0): `pi.registerCommand(name, { description, handler(args,
+ctx) })` and `pi.sendUserMessage(content)` exist (`docs/extensions.md`; a message from
+`sendUserMessage` starts a run and is not checked for commands). A14 fires on a `write` or `edit`
+of any path, inside the project or not, so the exemption of section 6 is needed. A03 fires only
+on `odd/tasks/*.md` under the project root, so it never sees a proposal file. Points marked "(proposed)" are choices made
 while writing this document; they follow the design, but the owner has not read them.
 
 ## 1. Pieces
@@ -61,7 +67,7 @@ constants:
 | id | Rule | Key |
 |---|---|---|
 | `repeated-denial` | `outcome: "denied"`, same `guard` and `detail`, count ≥ 3, distinct `session` ≥ 2 | guard + detail |
-| `declined-confirmation` | `guard: "R44"`, `outcome: "declined"`, same rule, count ≥ 3 | rule (the `detail` text before the first `: `) (proposed) |
+| `declined-confirmation` | `guard: "R44"`, `outcome: "declined"`, same rule, count ≥ 3 | rule (the `detail` text before the first space; R44 writes `<rule> <command>`, `r44.ts` `detailOf`) |
 | `always-confirmed` | `guard: "R44"`, same rule, `confirmed` ≥ 10 and `declined` = 0 | rule; never for R44-hard rules (they are denied, not confirmed, so they cannot match) |
 | `recurring-notice` | `outcome: "notice"`, `guard` A03 or R44, same `detail`, count ≥ 3 | guard + detail |
 | `error` | any `outcome: "error"` | guard + detail; count ≥ 1 |
@@ -151,6 +157,11 @@ Trial (after the build, spends quota): seed a home with events that match two pa
 no `Status` changed, no file other than the proposal edited. Record it in `trials/results.md`.
 
 ## 9. Known limits
+
+- As built (2026-11-27): the due notice shows only with a UI (print and RPC-less runs stay
+  quiet); dates in file names and in `since` are UTC days, so a review run in the evening in
+  Argentina may carry the next day's date. `/qbit-review` runs as a command in interactive and
+  RPC mode; in print mode (`-p`) Pi sends it to the model as text.
 
 - The model writes the proposed change; a weak change still reaches the owner, who rejects it.
 - Patterns count only what the guards log. User corrections and skipped checks are not seen
