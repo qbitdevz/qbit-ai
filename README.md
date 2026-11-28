@@ -78,7 +78,7 @@ Workers are separate `pi` processes started by qbit-ai's own runner (D21; no dep
 has five tools: `subagent_run` (agents `explore`, `worker`, `verify`, `review`; it waits and returns the worker's
 report, at most 2,000 bytes), `subagent_continue`, `subagent_status`, `subagent_result`, `subagent_cancel`. A worker runs with
 `QBIT_AI_CHILD=1`: it gets no core (R45), only its role body and a bounded brief (task, `Spec:` line, allowed edit
-surfaces), and the guards A12, R44 and A15 still apply to it. At most 2 workers run at once.
+surfaces), and the guards A12, R44 and A15 still apply to it. At most 2 workers run at once. Hosts that bundle Pi (no global `pi`) set `QBIT_PI_COMMAND` to a JSON array `[executable, ...args]`; workers start from it, and an invalid value refuses the run (`docs/build/delegation/01-runner.md` section 3).
 
 Each role has a model and caps, set in `<home>/settings.json` under `delegation` (every key optional):
 
