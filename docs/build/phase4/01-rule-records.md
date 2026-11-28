@@ -4,8 +4,8 @@ Build specification. Unit (a) of the plan ([00-plan.md](00-plan.md)). Specs: S2 
 technical work on the owner's own product, exempt from the contract under Working Agreement rule 2). Sources:
 [product.md](../../product/product.md) 3.2, 4.1, 4.3, 4.4 and 8.1; [methodologies.md](../../product/methodologies.md) rows 27 and 29
 and "How qbit-ai improves on them"; D49 point 4; D50 points 6, 7 and 8; [context-budget.md](../../product/context-budget.md).
-Status: written 2026-11-28 on `feat/phase4-spec`. Built in part on `feat/p4-u1` (uncommitted): section 11 says what was built,
-measured and deferred to unit 1b. Points marked "decided by Opus, pending owner review" are this
+Status: written 2026-11-28 on `feat/phase4-spec`. Built in part on `feat/p4-u1` (merged): section 11 says what was built,
+measured and deferred to unit 1b; section 12 is unit 1b, built on `feat/p4-u1b` (uncommitted). Points marked "decided by Opus, pending owner review" are this
 document's choices (D39); the owner has not read them.
 
 ## 1. Rule
@@ -322,12 +322,12 @@ Static ceiling total (descriptions only, test B6): 8,504 measured, ceiling 9,360
    the three non-Pi hosts: visible in the golden files, as section 3.4 allows.
 6. **A10 is five records and A01 three** (the line and its bullets), so a host can drop the bullet that names a tool.
 7. **`report.md` is a template of shapes**, not a second copy of A10's counts (the lint would flag one).
-8. **Golden files live in `scripts/golden/`**, not `test/golden/`: `test/` is outside this unit's surface, and `scripts/` is not packaged.
+8. ~~Golden files live in `scripts/golden/`~~ Superseded by unit 1b (12.3, point 8): they live in `test/golden/`, as section 5 says.
 9. **`evals:` ids are checked for shape now and for existence once `trials/evals/` exists** (unit 2 creates it).
 10. **A heading in a record body is a section only when it is `core`, `detail`, `parameters`, `role:<x>` or `host:<x>`, outside a code
     fence**; any other heading, such as the `## Specs` of the task format, is text.
 11. **The generated files stay committed** (section 3.3) and RR-6 fails when one differs; `node scripts/rules-build.mjs` rewrites them.
-    The `rules:build` npm script needs a line in `package.json`, which this unit may not edit (deferred).
+    ~~The `rules:build` npm script needs a line in `package.json`~~ Done in unit 1b (12.1).
 
 ### 11.5 Deferred to unit 1b
 
@@ -345,3 +345,97 @@ Each needs an edit outside this unit's allowed surface, or a unit that does not 
 - `test/context-meter.test.ts` M9 still matches `rules/core.md` in the `--static` label, so the label keeps that name ("rules/core.md,
   rendered from rules/records"); change both together.
 - Moving the goldens to `test/golden/`; the module and persona records (units 3 and 13); the eval-id existence check (unit 2).
+
+## 12. Build record, unit 1b (2026-11-28, `feat/p4-u1b`, uncommitted)
+
+Everything listed in 11.5 as deferred to unit 1b is built, except the items that name a later unit (the module and persona records, the
+eval-id existence check, and the L01 half of spec test 11: see 12.3). `rules/core.md`, `status.md` and the two mode files were already
+deleted on main.
+
+### 12.1 What was built
+
+- **Tool records** (9): `rules/records/TOOL-<tool name>.md`, layer `tool`, a `## description` section and a `## parameters` section
+  holding the JSON schema as plain data (inside a json code fence; the parser takes it with or without the fence and refuses anything that
+  is not valid JSON or not an object schema). The JSON of each is exactly what the previous `Type.*` definitions serialised to (typebox
+  1.3.27), key order included, so the provider receives the same bytes. `renderTool(set, name)` gives the description (snippets expanded)
+  and the parameters; `extensions/core/declarations.ts` loads the package's records once (`toolDeclaration(name)`).
+- **Wiring:** `DECLARE_DESCRIPTION`, `ASK_DESCRIPTION`, `REMEMBER_DESCRIPTION`, `RECALL_DESCRIPTION`, `RUN_DESCRIPTION` and the four inline
+  `subagent_*` descriptions are read from the records. `qbit-guards.ts`, `qbit-ask.ts`, `qbit-memory.ts` and `qbit-delegation.ts` pass
+  `Type.Unsafe(toolDeclaration(name).parameters)`; `StringEnum` and the `Type.Object` trees are gone. `registerDelegation` with no
+  `schemas` from the caller now uses the records' plain parameters (it used `{}`). Execution and validation code is untouched.
+- **`subagent_run` and the Spec snippet:** its description shows `{{snippet:spec-example}}` instead of `'odd/tasks/x.md, T2, S1'`: the
+  example is written once (+14 bytes).
+- **Role records** (4): `ROLE-<role>.md`, layer `role`, the body in `## role:<role>`. `renderRole(set, role)` returns it, with the
+  `## role:<role>` fragments of other records written where the body says `{{fragments}}` (a fragment with no such place is an error).
+  The sentence all four share is the snippet `report-shape`. `ROLE_DEFS[role].body` is rendered; the words are the hand-written ones,
+  byte for byte (`test/role-bodies-before.json`).
+- **Tests 10 and 11:** `test/tool-records.test.ts` (TR-1 to TR-4), `test/role-records.test.ts` (TR-5, TR-6), `test/tool-wiring.test.ts`
+  (TW-1: the four extension files register every tool from its record, with a stand-in for `typebox` loaded through a module hook),
+  `test/context-budget.test.ts` B9 to B11 (declaration bytes per tool and in total, the 300-byte description target), and
+  `test/duplication-lint.test.ts` D8 (the lint now also reads every `description` inside the parameters).
+- **Schema equivalence:** `test/tool-schemas-before.json` is the previous `Type.*` schemas as JSON. TR-4 checks each record's parameters
+  against it key for key, and 50 hand-read valid and invalid inputs against both with the same verdict. A one-off run outside the
+  repository (not a test: the package has no dependencies) registered the real extension files with the real `Type.Unsafe` of typebox
+  1.3.27 and compared `Value.Check` of the old `Type.*` schema with the registered schema on 36,000 random inputs (14,195 valid): 0
+  differences, and the JSON of each registered schema is byte-identical to the old one.
+- **Guard-message lint** (`test/guard-messages.test.ts`, GM-1, GM-2): every message literal a guard shows (`reason:`, `deny(ID, ...)`,
+  `refuse(...)`, an exported `*BLOCK*` or `*REASON*` constant, any literal starting `Blocked:` or `Refused:`) in `extensions/guards/*.ts`
+  starts with the ID of a rule that file enforces and is at most 400 bytes. The messages changed from `Blocked: ...` to
+  `A14 Blocked: ...` (A04, A06, A08, A12, A14, A15, R09, R15, R21, R44; `F0 Settings files ...`; the runner's declined and failed
+  messages start with the ID of the guard that spoke). The ID is put in front of the old word, so the wording the guards were tested
+  with stays. Test files changed the expected text by the ID and nothing else. Not seen by the lint, by design: a message built from pieces.
+- **`rules:build`:** `"rules:build": "node scripts/rules-build.mjs"` in `package.json`; CI runs `npm run rules:build -- --check` before
+  `npm test` (`.github/workflows/ci.yml`, test C10); RR-6 runs `--check` against a copy with a stale golden and sees it fail.
+- **Goldens** moved to `test/golden/<host>/<combo>.md` (the script writes them there; `scripts/golden/` is gone).
+- **The meter:** `scripts/measure-context.mjs` reads descriptions and declarations from the records (it no longer imports the extension
+  modules or runs a recording registration); `--static` prints a `decl` row per tool; the core row is labelled "core, rendered from
+  rules/records" (the `rules/core.md` name is gone from the label and from test M9).
+
+### 12.2 Measured (`node scripts/measure-context.mjs --static`, main 61dad6f then this branch)
+
+| What | Before | After |
+|---|---|---|
+| Core (Pi, every tool, organic, 22-character path) | 5,890 | 5,890 |
+| Mode paragraph, organic | 116 | 116 |
+| Tool descriptions, nine, summed | 2,122 | 2,136 (+14: `subagent_run`, the Spec snippet) |
+| Tool declarations (name, description, parameters as JSON), nine, summed | 5,740 | 5,754 |
+| Skill description (`interface-design`) | 248 | 248 |
+| B6 sum (core + larger mode + descriptions + skill), ceiling 9,360 | 8,376 | 8,390 |
+| Always loaded, method of 11.3 (core + mode + declarations + skill entry 430, with CodeGraph) | 12,177 | 12,191 |
+| `rules/*.md` on-demand files | unchanged | unchanged |
+
+Declarations after: ask 1,116, declare 1,130, recall 316, remember 804, cancel 217, continue 382, result 193, run 1,390, status 206. The
+unit's ledger row was 0 bytes; it is +14 (the Spec snippet), inside every ceiling.
+
+### 12.3 Decided by Opus, pending owner review
+
+1. **A tool record has a `## description` section**, not `## core`: `core` is what the model reads in the always-loaded core, a
+   description is read in the tool declaration. Ids may now contain `_` (`TOOL-qbit_declare`) so the id is the tool's own name.
+2. **Descriptions are not shortened in this unit.** Spec test 10 says at most 300 bytes; two are over (`qbit_declare` 372, `subagent_run`
+   612), and shortening a description changes what the model reads, which needs the behavior eval of unit 2 (D50.8).
+   `test/context-budget.json` names them under `descriptionAbove` with the unit that shortens each (4, 8); B10 fails when another
+   description passes 300 or when a named one falls under it. The rest hold the target now.
+3. **Declaration ceilings** are the measured bytes plus 10% (the file's rule), per tool; the total ceiling is 5,760, today's 5,754 plus a
+   little, not the 5,700 of 00-plan.md 4.2 (which is the target after units 4 and 8, when it falls).
+4. **Role bodies keep today's words.** The four bodies have no `{{fragments}}` place yet (a body with the place and no fragment would
+   leave a blank line), so unit 4 adds the place and the L01 fragment to `ROLE-verify` and `ROLE-review` together. **The L01 half of spec
+   test 11 ("contains the L01 text exactly as the core does") cannot be tested on real text before unit 4 writes the L01 record;** TR-6
+   tests the mechanism with a synthetic record and loops over every real `## role:` fragment for when they exist.
+5. **The guard message format is `<ID> Blocked: ...` or `<ID> Refused: ...`**, ID first and the old word kept (spec: "starts with the
+   rule ID"). The `Refused: ...` messages of `delegation/runner.ts` (tool results of the runner, no guard ID) and of `memory/service.ts`
+   are not guard decisions and stay; both files are outside this unit's allowed surfaces. The A12 messages still name `qbit-vault`
+   (unit 3 removes it).
+6. **`test/tool-schemas-before.json` and `test/role-bodies-before.json` are frozen** at main 61dad6f. A later unit that changes a schema
+   or a role body updates the file in the same commit and says why (units 4 and 8 will).
+7. **TW-1 replaces `typebox` with a stand-in** through `module.register` (the package has no dependencies, so the real one is not
+   installed). It proves the wiring passes the record's parameters through `Type.Unsafe`; the real-typebox comparison of 12.1 was a
+   one-off run outside the repository.
+8. **Goldens live in `test/golden/`** (supersedes 11.4 point 8; section 5 test 6 already said so).
+9. **CI step order:** `rules:build -- --check` runs before `npm test` on every matrix cell (the render is the same on all three systems;
+   it takes under a second).
+10. **A tool record's `parameters` is JSON in a json fence**, not YAML; the fence is optional for the parser.
+
+### 12.4 Still deferred
+
+The module and persona records (units 3 and 13); the eval-id existence check (unit 2); the L01 fragment and the `{{fragments}}` places
+(unit 4); shortening the two long descriptions (units 4 and 8); the refusal wording of `delegation/runner.ts` and `memory/service.ts`.

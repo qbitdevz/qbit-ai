@@ -77,3 +77,9 @@ test("C9 the build spec cites the GitHub page that says standard runners are fre
   assert.match(spec, /https:\/\/docs\.github\.com\/en\/actions\/reference\/runners\/github-hosted-runners/);
   assert.match(spec, /2026-11-28/);
 });
+
+test("C10 CI fails when a generated rule file or golden file is stale: npm run rules:build -- --check runs before the tests", () => {
+  assert.match(code, /^\s*-?\s*run:\s*npm run rules:build -- --check\s*$/m);
+  assert.ok(code.indexOf("rules:build") < code.indexOf("run: npm test"), "the generated files are checked before the suite");
+  assert.equal(pkg.scripts["rules:build"], "node scripts/rules-build.mjs");
+});
