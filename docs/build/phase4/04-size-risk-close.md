@@ -287,6 +287,8 @@ All **decided by Opus, pending owner review**.
 19. **`CLOSE-3` is not a file**: it is `REM-1` to `REM-3` run again on `qbit_close` (their assertions name `closeTool`, which accepts either tool). The doc of the kit and the `trials/README.md` say so. A16's record lists `REM-1..3` among its `evals`.
 20. **A new assertion, `filesMatch { glob, regex, min, max }`**, finds a task file whose name the model chose (SIZE-2 and SIZE-4). Unit 2's vocabulary is otherwise unchanged. **`ASK-4`** is ASK-2 with the confirmation answered yes (see 10.5).
 
+21. **A close never misreports what memory did, and never hides a guard that could not check** (review of unit 4). The runner's `record` is called apart from the memory step: if it throws, the close keeps its answer (what was saved) and adds one marked line (A09 prefix) saying it could not be recorded. If `facts` cannot be read, the close stays usable and the result says, in one marked line, that the guard rows were not checked; the record carries `factsError` and the runner writes an `A16` `error` event. `relativeInside` normalizes `\` in the project root as well as in the path, so floor notices work with a native Windows root.
+
 ### 10.3 Bytes, before and after (clean install, Pi, organic)
 
 | Layer | Before (main `0369e7c`) | After | Ledger row 4 (change) |

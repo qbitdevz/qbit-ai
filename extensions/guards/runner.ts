@@ -79,7 +79,7 @@ function gitTopLevel(cwd: string): string | undefined {
 
 /** The path relative to the project root with `/` separators, or undefined when it is not inside the project. Windows compares without case. */
 export function relativeInside(projectRoot: string, path: string, platform: NodeJS.Platform = process.platform): string | undefined {
-  const root = projectRoot.replace(/\/+$/, "");
+  const root = projectRoot.replace(/\\/g, "/").replace(/\/+$/, "");
   const lower = (x: string) => (platform === "win32" ? x.toLowerCase() : x);
   const p = path.replace(/\\/g, "/");
   if (!lower(p).startsWith(lower(root) + "/")) return undefined;
@@ -599,6 +599,7 @@ No contract in this project: rules at stake ignored.` }];
     },
     record(ctx, r: CloseRecord) {
       const g = ctx as GuardCtx;
+      if (r.factsError !== undefined) event(g, "A16", "error", "qbit_close", `facts not read: ${r.factsError}`, false);
       if (!r.accepted) {
         refusedInARow++;
         event(g, "A16", "denied", "qbit_close", rowsDetail(r.rows), false);

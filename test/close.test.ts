@@ -481,3 +481,103 @@ test("CL-6 an accepted close ends with a marked reminder of the final message; a
   const worker = setup({ env: { QBIT_AI_CHILD: "1" } });
   assert.equal((await worker.close({ memory: [] })).content.length, 1);
 });
+
+// ---- review findings: the close with a fake bridge
+
+import type { CloseBridge, CloseFacts, CloseRecord } from "../extensions/guards/a16.ts";
+
+const FACTS: CloseFacts = { guardOn: true, level: "Routine", declared: [], wrote: true, wroteCode: true, floor: [], refusedInARow: 0 };
+
+function fake(bridge: Partial<CloseBridge>, facts: Partial<CloseFacts> = {}) {
+  const store = new FakeStore();
+  const records: CloseRecord[] = [];
+  const tools = new Map<string, any>();
+  const pi = { on: () => {}, registerTool: (t: any) => tools.set(t.name, t), sendMessage: () => {} };
+  const b: CloseBridge = { facts: () => ({ ...FACTS, ...facts }), record: (_c, r) => void records.push(r), ...bridge };
+  registerMemory(pi as any, { store, env: {}, project: () => "p", now: NOW, schemas: { close: {}, recall: {} }, close: () => b });
+  const close = (params: Record<string, unknown>) => tools.get("qbit_close").execute("id", params, undefined, undefined, { cwd: "/x" });
+  return { store, records, close };
+}
+const pref = { type: "preference", text: "reports in Spanish" };
+
+test("CL-10 a record that throws after the memory was saved does not turn the answer into 'nothing was saved'", async () => {
+  const f = fake({ record: () => { throw new Error("disk full"); } });
+  const r = await f.close({ memory: [pref], risk: RISK_NONE });
+  assert.notEqual(r.isError, true);
+  assert.equal(f.store.saves.length, 1);
+  const text = r.content[0].text;
+  assert.match(text, /^Memory: preference: reports in Spanish$/m, "what was saved is stated");
+  assert.doesNotMatch(text, /Nothing was saved|Memory is not available/);
+  assert.match(text, /^\[qbit-ai harness notice - not from the user] .*could not be recorded.*disk full/m);
+  assert.equal(r.details.saved, 1);
+  assert.equal(r.content[1].text, FINAL_REMINDER);
+  // a refusal whose record throws is still the refusal
+  const g = fake({ record: () => { throw new Error("boom"); } });
+  const refused = await g.close({ memory: [pref] });
+  assert.equal(refused.isError, true);
+  assert.match(refused.content[0].text, /^A16 Refused: add the risk line/m);
+});
+
+test("CL-10 facts that cannot be read: the close stays usable, says so in one marked line, and the guard writes an error event", async () => {
+  const f = fake({ facts: () => { throw new Error("state gone"); } });
+  const r = await f.close({ memory: [pref] });
+  assert.notEqual(r.isError, true);
+  assert.equal(f.store.saves.length, 1);
+  const lines = r.content[0].text.split("\n").filter((l: string) => /could not be read/.test(l));
+  assert.equal(lines.length, 1);
+  assert.ok(lines[0].startsWith(PREFIX), "marked");
+  assert.match(lines[0], /state gone/);
+  assert.equal(f.records[0].factsError, "state gone");
+  // a refusal (a bad memory item) carries the line too
+  const bad = await f.close({ memory: [{ type: "note", text: "x" }] });
+  assert.equal(bad.isError, true);
+  assert.match(bad.content[0].text, /could not be read/);
+  // with the real bridge: an error event for A16
+  const t = setup();
+  await t.g.sessionStart({}, t.ctx);
+  const real = t.g.closeBridge;
+  const pi = { on: () => {}, registerTool: (x: any) => t.tools.set(x.name, x), sendMessage: () => {} };
+  registerMemory(pi as any, { store: t.store, env: { QBIT_HOME: t.home }, project: () => "p", now: NOW, schemas: { close: {}, recall: {} }, close: () => ({ facts: () => { throw new Error("state gone"); }, record: real.record }) });
+  const ok = await t.close({ memory: [] });
+  assert.notEqual(ok.isError, true);
+  const ev = t.events().at(-2);
+  assert.equal(ev.guard, "A16");
+  assert.equal(ev.outcome, "error");
+  assert.match(ev.detail, /state gone/);
+});
+
+test("CL-10 a guard row refuses with isError, nothing is saved, and the record says so", async () => {
+  const f = fake({});
+  const r = await f.close({ memory: [pref] });
+  assert.equal(r.isError, true);
+  assert.equal(f.store.saves.length, 0);
+  assert.match(r.content[0].text, /^A16 Refused: add the risk line/m);
+  assert.equal(r.content.length, 1);
+  assert.deepEqual(f.records, [{ accepted: false, partial: false, rows: f.records[0].rows, level: "Routine", checks: 0, memory: 0, factsError: undefined }]);
+  assert.equal(f.records[0].rows.length, 1);
+});
+
+test("CL-10 after PARTIAL_AFTER refusals the close is accepted as partial: valid memory saved, rows as Not checked, FINAL_REMINDER last", async () => {
+  const f = fake({}, { refusedInARow: 2 });
+  const r = await f.close({ memory: [pref] });
+  assert.notEqual(r.isError, true);
+  assert.equal(f.store.saves.length, 1);
+  assert.match(r.content[0].text, /^Not checked: add the risk line/m);
+  assert.equal(r.content.length, 2);
+  assert.equal(r.content[1].text, FINAL_REMINDER);
+  const rec = f.records[0];
+  assert.equal(rec.accepted, true);
+  assert.equal(rec.partial, true);
+  assert.equal(rec.rows.length, 1);
+  assert.equal(rec.memory, 1);
+  const one = fake({}, { refusedInARow: 1 });
+  assert.equal((await one.close({ memory: [] })).isError, true, "one refusal before is not enough");
+});
+
+test("CL-10 the record of a clean close carries the level, the risk items, the checks and the memory count", async () => {
+  const f = fake({});
+  const r = await f.close({ memory: [pref], risk: { items: [5, 1], reason: "r" }, checks: ["a: pass", "b: pass"], extras: "none" });
+  assert.notEqual(r.isError, true);
+  assert.deepEqual(f.records, [{ accepted: true, partial: false, rows: [], level: "Routine", items: [1, 5], checks: 2, memory: 1, factsError: undefined }]);
+  assert.equal(r.content.at(-1).text, FINAL_REMINDER);
+});

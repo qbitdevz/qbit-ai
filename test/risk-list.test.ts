@@ -294,3 +294,12 @@ test("RL-9 the qbit_declare declaration, with the new field, stays within its ce
   assert.ok("risk" in (t.parameters.properties as object));
   assert.equal((t.parameters.required as string[]).includes("risk"), false, "risk is optional");
 });
+
+test("RL-3 relativeInside accepts a native Windows root with backslashes, case-insensitively on win32 only", async () => {
+  const { relativeInside } = await import("../extensions/guards/runner.ts");
+  assert.equal(relativeInside("C:\\Proj\\app", "c:/proj/app/db/migrations/001.sql", "win32"), "db/migrations/001.sql");
+  assert.equal(relativeInside("C:\\Proj\\app\\", "C:\\Proj\\app\\db\\x.sql", "win32"), "db/x.sql");
+  assert.equal(relativeInside("C:\\Proj\\app", "C:/Proj/other/x.sql", "win32"), undefined);
+  assert.equal(relativeInside("C:\\Proj\\app", "c:/proj/app/x.sql", "linux"), undefined);
+  assert.equal(relativeInside("/p/app", "/p/app/../x", "linux"), undefined);
+});
