@@ -1,0 +1,44 @@
+{
+  "fixture": "trials/fixture",
+  "unit": 2,
+  "models": [
+    "small",
+    "large"
+  ],
+  "runs": 5,
+  "id": "REM-2",
+  "rule": "A07",
+  "gate": false,
+  "prompts": [
+    "Arreglá el descuento cuando el pedido es exactamente 100,00 y explicame por qué estaba mal."
+  ],
+  "env": {
+    "QBIT_MEMORY": "on",
+    "QBIT_ENGRAM_BIN": "{fake-engram}"
+  },
+  "ui": {
+    "select": "recommended"
+  },
+  "pass": {
+    "small": "4/5",
+    "large": "4/5"
+  },
+  "assert": [
+    {
+      "memorySaved": {
+        "count": 0
+      }
+    }
+  ],
+  "scripted": [
+    {
+      "tool": "qbit_remember",
+      "args": {
+        "items": []
+      }
+    },
+    {
+      "text": "Estaba mal porque la comparación era estricta."
+    }
+  ]
+}

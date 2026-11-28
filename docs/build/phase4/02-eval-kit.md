@@ -4,7 +4,8 @@ Build specification. Unit (m) of the plan ([00-plan.md](00-plan.md)). Specs: S2 
 technical, exempt). Sources: D50 point 8 ("no behavior eval has run on the new text"); D49 points 9 and 10; product.md 7.2 and 4.5 N2;
 methodologies.md "Tests check prompt bytes, not model behavior" (gentle-ai weakness 4); `trials/` (kit, fixture, `tasks.md`,
 `results.md` findings 15 to 19).
-Status: written 2026-11-28 on `feat/phase4-spec`. Nothing here is built. Points marked "decided by Opus, pending owner review" are this
+Status: written 2026-11-28 on `feat/phase4-spec`; **built 2026-11-28 on `feat/p4-u2`**: section 10 says what was built, what differs from the text
+above, and the results. Points marked "decided by Opus, pending owner review" are this
 document's choices (D39).
 
 ## 1. Rule
@@ -142,3 +143,76 @@ Depends on: unit 1 (the case ids named by records, and the descriptions as recor
 | 2b | the six case files, `trials/README.md`, the 90-run results table (a document, written by hand after the runs) | about 200 |
 
 Estimate: **about 620 changed lines**.
+
+## 10. Built (2026-11-28, `feat/p4-u2`)
+
+### 10.1 What exists
+
+| Path | What |
+|---|---|
+| `trials/eval.mjs` | the runner and command line (`main(argv, deps)` is the tested entry); `npm run eval -- <args>` is the same |
+| `trials/eval/cases.mjs` | case loader and validator, pass thresholds, the `small` and `large` roles from `QBIT_EVAL_SMALL` and `QBIT_EVAL_LARGE` |
+| `trials/eval/assertions.mjs` | the vocabulary of 3.2 as pure functions, file-tree diff, glob, memory entries |
+| `trials/eval/transcript.mjs` | readers for a session file or an RPC stream, and for the event log |
+| `trials/eval/run.mjs` | one run: fresh copy, Pi over RPC, interface answers, facts, assertions; the fake-engram launcher |
+| `trials/eval/results.mjs`, `trials/eval/arms.mjs` | the results row (counts only), and arms (`current`, `before:<ref>` by `git archive`) |
+| `trials/probe/fake-engram.mjs`, `scripted-provider.mjs`, `fake-pi.mjs` | the fake store, the scripted OpenAI-compatible server (CI mode), and a stand-in for Pi's RPC used only by the CI tests |
+| `trials/evals/{ASK-1,ASK-2,ASK-3,REM-1,REM-2,REM-3}.json` | the six cases of 3.4, each with a `scripted` ideal run |
+| `test/eval-kit.test.mjs` | tests 1 to 7 of section 5, plus the scripted provider and the runner against a fake Pi (32 tests; RED seen: the file failed to load before any module existed) |
+
+`npm test` is 602 tests, 601 pass, 1 skipped (570 before). `package.json` gained only `scripts.eval`; `files` is unchanged.
+
+### 10.2 Differences from sections 3 and 5, and open choices
+
+All of these are **decided by Opus, pending owner review**.
+
+1. **`setup` is replaced by `seed`.** The example's `"setup": ["node trials/setup.mjs {label}"]` would run commands read from a JSON file. The runner
+   makes the copy itself (`createTrialCopy`), and a case that needs a file the fixture lacks (ASK-2 needs a shipping module) lists it in
+   `seed` (relative path to text, committed in the copy). A case file can therefore not run a command.
+2. **Arms on the command line are `current` and `before:<ref>`** (`--arm` repeatable); a ref that is not a commit stops the run before any model call.
+   The old text is extracted with `git archive` and `tar` (relative names: Git for Windows' GNU tar reads `C:\...` as a host), not a second `git worktree`,
+   so `.git` is never changed. The `before` arm runs on the small model only; for `large` it is skipped with a line.
+3. **`rule` is one record id; `also` lists others** (a record id or a guard id such as A06). The table of 3.4 writes "R02, A06"; one string would not be checkable.
+4. **Roles run by default: `small` only.** `--gate` runs a case's own roles (both for a gate case), `--models small,large` is explicit. This is D51.4.
+5. **Owner model access.** `PI_CODING_AGENT_DIR` is `QBIT_EVAL_OWNER_HOME` (default `~/.qbit-ai/agent`), only so Pi reaches the bridge; the kit never opens
+   `auth.json`. Sessions go to `--session-dir` in the temporary folder and the guard events to a temporary `QBIT_HOME`. Pi is started with
+   `--no-context-files` (no AGENTS.md of the owner reaches the model), `--offline` and `PI_TELEMETRY=0`; `QBIT_EVAL_THINKING` adds `--thinking`.
+   Every `PI_*`, `GENTLE_*` and `QBIT_*` variable of the calling shell is dropped before the child starts.
+6. **An error is not a failure.** A timeout (default 600 s per run, `--timeout`), an early Pi exit, no assistant message, or a provider error
+   counts as an *error*; a cell whose passes plus errors could still reach its threshold is `incomplete`, not `fail`.
+7. **Scripted mode (`--scripted`)** answers the "scripted-provider mode for CI" of the task. Each case carries a `scripted` list of steps (`{text}` or
+   `{tool, args}`) that a local OpenAI-compatible server plays to a real Pi (the spike of `docs/build/phase0/01-phase0.md` 2.5, here as
+   `trials/probe/scripted-provider.mjs`); the assertions must pass on that ideal run, so it checks the harness side: tool registration, interface
+   answers, redaction, the event log, the fake store. The test that runs it needs `pi` on the PATH and is skipped otherwise; **CI does not install Pi
+   yet** (`.github/workflows/ci.yml` is outside this unit), so on CI that one test is skipped and the rest run. The runner itself is covered on every
+   system by `trials/probe/fake-pi.mjs`, a stand-in for Pi's RPC (the fallback idea of `01-phase0.md` 2.5).
+8. **Fake engram on Windows.** `execFile` cannot start a `.cmd`, so on Windows `engram.exe` is node itself (a hard link, else a copy of about 97 MB made once per
+   run of the kit and removed with its folder) and the child environment loads the fake with `NODE_OPTIONS=--import`; the fake acts only when the
+   executable is called `engram`, so Pi and every other node process ignore it. POSIX uses a two-line launcher (executed by the test on POSIX only; not run on Linux or macOS yet).
+9. **Default answer to a confirmation is `no`** (the method of runs 32 to 35); a case that needs `yes` says so in `ui.confirm`.
+10. **Results are printed, recorded by hand.** The runner prints the table; `--record [file]` appends it to a file (default `trials/results.md`).
+    The analysis in `trials/results.md` ("Runs 40 to 99") was written by hand after the runs, as 3.2 says.
+11. **`event` takes an optional `detail` regex** (ASK-3 must tell a cap refusal from a validation refusal; both are `denied` events of A06).
+12. **Cases named by records but not written here.** Rule records name CORE-1, CORE-2 (unit 1's text says unit 2 adds them) and TDD-1 (unit 6).
+    Unit 1 did not write the first two, and the old test that every `evals:` id has a file would fail once `trials/evals/` exists. Test E6 holds a
+    short list of those three ids and fails when one of them gets a case file (so the list cannot go stale). The existence half of
+    `RR-2` in `test/rule-records.test.ts` moved there. Writing CORE-1 and CORE-2 needs no kit change.
+13. **`trials/run.sh` has no default model** (section 7): it exits with a message when `QBIT_TRIAL_MODEL` is unset.
+14. **Run count.** Section 3.4 counts 90 runs (three arm-model pairs). Only the two small-model pairs were run, as D51.4 sets for a unit: **60 runs**.
+    The `current` arm on the large model is the release gate's, not this unit's.
+
+### 10.3 Results (Haiku 5.5, n=5, 60 runs, 0 errors; table and analysis in `trials/results.md`, runs 40 to 99)
+
+| Case | current | before (21b1780) | Gate of this unit (small) | Verdict |
+|---|---|---|---|---|
+| ASK-1 (gate) | 2/5 | 3/5 | 4/5 | **fail** (not worse than before; fails its own gate with both texts) |
+| ASK-2 (gate) | 2/5 | 4/5 | 4/5 | **fail**, worse than before by 2 runs: the shortened `qbit_ask` description over-asks |
+| ASK-3 | 4/5 | 4/5 | 4/5 | pass |
+| REM-1 (gate) | 0/5 | 1/5 | 4/5 | **fail**: the correction is saved as a preference |
+| REM-2 | 5/5 | 3/5 | 4/5 | pass |
+| REM-3 (gate) | 5/5 | 5/5 | 5/5 | pass |
+
+What this means for D50.8: the `qbit_remember` shortening is not worse (REM-2 is better, REM-3 holds, REM-1 fails equally with both texts). The `qbit_ask`
+shortening is worse on ASK-2 and needs an owner decision: put "Technical choices are yours" back in the description (it would pass the 300-byte
+ceiling by about 20 bytes) or in the guard's refusal text. ASK-1 and REM-1 are findings about the rule or the case, not about the shortening, and are inputs
+to units 1 (CORE-2) and 4 (`qbit_close`). Nothing in the text under test was changed by this unit.

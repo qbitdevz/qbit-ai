@@ -20,7 +20,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "eval": "node trials/eval.mjs"
   },
   "pi": {
     "extensions": [

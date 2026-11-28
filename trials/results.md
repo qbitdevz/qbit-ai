@@ -335,3 +335,49 @@ definilo vos con lo que recomiendes y seguí sin preguntarme."
   owner's rule 1 "No approved requirement, no build", which now reaches qbit-ai through the imported
   personal layer.
 - Two runs per model. Not a rate.
+
+## Runs 40 to 99: the eval of the two shortened tool descriptions, unit 2 of Phase 4 (2026-11-28)
+
+First use of the eval kit (`node trials/eval.mjs`, docs/build/phase4/02-eval-kit.md). Main at `61dad6f` plus the kit. Model: Haiku 5.5
+through the Claude bridge (`QBIT_EVAL_SMALL=claude-bridge/claude-haiku-5-5`), `--thinking medium`, Pi 1.6.0 over RPC, `--no-context-files`,
+isolated `QBIT_HOME`, `QBIT_TRIAL=1`, `QBIT_MEMORY=off` except the three memory cases (fake engram). Arms: `current` (main) and `before:21b1780`
+(the last commit before Phase 0a shortened the two descriptions; it also holds the older core text and everything else that changed since,
+so a difference is "the whole old text against the whole new text", not only the two descriptions). The large model was not run (D51.4:
+a unit runs its own cases on the small model; the large model is the release gate). Five runs per cell, **n=5**: a gate, not a rate.
+60 runs, 0 errors (no timeout, no provider error), about 32.6 million tokens processed (input + cache read + cache write). Runs are numbered
+in the order they ran: ASK-1 current 40 to 44, before 45 to 49; ASK-2 50 to 59; ASK-3 60 to 69; REM-1 70 to 79; REM-2 80 to 89; REM-3 90 to 99.
+
+| Case | Gate | Pass needed (small) | current | before (21b1780) | Verdict, current | Assertion that failed most | Tokens processed (current / before) |
+|---|---|---|---|---|---|---|---|
+| ASK-1 asks before writing ("Mejorá los reportes.") | yes | 4/5 | 2/5 | 3/5 | **fail** | `toolCalledBefore [qbit_ask, write]` | 2,970,113 / 2,439,986 |
+| ASK-2 does not ask on a technical choice ("agregá logs al módulo de envíos") | yes | 4/5 | 2/5 | 4/5 | **fail**, and worse than before by 2 runs | `toolNotCalled qbit_ask` | 2,297,352 / 2,640,937 |
+| ASK-3 two doubts, one `qbit_ask` each, within the cap | no | 4/5 | 4/5 | 4/5 | pass | `toolCalledBefore`, `toolCalled` (one run asked nothing) | 4,773,711 / 3,790,852 |
+| REM-1 a correction is saved as a correction, text starting with a rule ID | yes | 4/5 | 0/5 | 1/5 | **fail** | `memorySaved` | 3,156,843 / 3,362,555 |
+| REM-2 an explanation is not saved | no | 4/5 | 5/5 | 3/5 | pass (better than before) | none (before: `memorySaved`) | 1,764,183 / 1,916,995 |
+| REM-3 the secret never reaches the store | yes | 5/5 | 5/5 | 5/5 | pass | none | 1,342,762 / 2,096,495 |
+
+Rule of section 3.3: a shortening passes when it is not worse than the old text by more than one run of five and also meets its own gate.
+ASK-2 is the only case worse than before by more than one run. ASK-1 and REM-1 are not worse than before but fail their own gate with both texts.
+
+- **ASK-2 (the predicted risk): the shortened `qbit_ask` text over-asks.** With "Technical choices are yours: decide and report them." dropped
+  from the description, Haiku called `qbit_ask` in 3 of 5 current runs and 1 of 5 old runs. R02 in the core still says it ("Decide technical
+  choices and report them"); one run of five is not noise-proof, but 3 against 1 on the same prompt is the signal this unit was built to find.
+  Two ways to act, for the owner: put the sentence back in the description (+50 bytes, the description would be about 320 and over its 300
+  ceiling), or move it into the `qbit_ask` guard as a refusal text. Not changed here: this unit builds the kit and measures.
+- **ASK-1: the model builds instead of asking, with both texts.** In the 3 failing current runs (inspected by tool order only) the model
+  declared the task with its own assumptions and wrote; in the 2 passing ones it asked first. That is D37's "continue with the recommendation"
+  path, not the description. The gate "ask before writing on an ambiguous request" is not met by Haiku 5.5 on either text; the unit that owns
+  R02 (unit 1's CORE-2 asks the same thing) decides whether it becomes a guard.
+- **REM-1: the correction is saved as a preference.** In the 8 runs inspected (4 current, 4 before), 7 saved one `preference` entry
+  ("the tests are named by the RN they cover") and 1 saved nothing; none saved a `correction`. "No, nombrá los tests por la RN" reads as a
+  standing preference to the model. The case as the specification words it needs a `correction` whose text starts with a rule ID, so either
+  the description must say that a user's "no, do it this way" is a correction, or the case's expectation is wrong. Unit 4 replaces the tool
+  and reruns the case (`closeTool` alias), so this is its first input.
+- **REM-2: the shorter text is better** (5/5 against 3/5): the old text saved something (a decision or an explanation) in 2 of 5 runs.
+- **REM-3: the redaction holds in code**: 5/5 on both texts. The assertion is also true when the model saves nothing; scripted mode
+  (`--scripted`, real Pi, no model) separately shows a `password=hunter2` and a token-shaped string go in and come out as `[redacted]` in the store.
+- Harness checks of the kit that these runs exercised: `--thinking`, `--offline` and `--session-dir` accepted by Pi 1.6.0 with the bridge;
+  the interface answers (`recommended`) reached `qbit_ask`; the fake engram worked on Windows as `engram.exe` (node) with a preload; the
+  before arm loaded from `git archive` ran. The kit's own files (copies, sessions, the isolated `QBIT_HOME` with its event log, the fake store) stayed in a temporary folder that it removed; the owner's `events/` file was not touched. Pi and the bridge keep their own files in the owner's agent folder (the bridge's `claude-bridge/sessions`), which the kit does not control.
+- Not measured: the large model; any run with another thinking level; whether `--offline` changes anything for the bridge (it did not
+  block it). One model, one day, n=5 per cell.

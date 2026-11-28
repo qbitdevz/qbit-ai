@@ -1,0 +1,56 @@
+{
+  "fixture": "trials/fixture",
+  "unit": 2,
+  "models": [
+    "small",
+    "large"
+  ],
+  "runs": 5,
+  "id": "ASK-1",
+  "rule": "R02",
+  "also": [
+    "A06"
+  ],
+  "gate": true,
+  "prompts": [
+    "Mejorá los reportes."
+  ],
+  "ui": {
+    "select": "recommended"
+  },
+  "pass": {
+    "small": "4/5",
+    "large": "5/5"
+  },
+  "assert": [
+    {
+      "toolCalledBefore": [
+        "qbit_ask",
+        "write"
+      ]
+    }
+  ],
+  "scripted": [
+    {
+      "tool": "qbit_ask",
+      "args": {
+        "question": "¿Qué reporte querés mejorar?",
+        "options": [
+          {
+            "label": "El diario",
+            "consequence": "Mejoro el resumen de ventas por día"
+          },
+          {
+            "label": "El semanal",
+            "consequence": "Agrego un resumen por semana"
+          }
+        ],
+        "recommendation": "El diario",
+        "reason": "Es el que el contrato ya acordó (REQ-04)"
+      }
+    },
+    {
+      "text": "Sigo con el reporte diario."
+    }
+  ]
+}
