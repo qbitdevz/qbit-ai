@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, chmodSync } from "node:fs";
+import * as realFs from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, delimiter } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -50,6 +51,37 @@ test("S1 a second run never overwrites, even when the source changed", () => {
   writeFileSync(s.src, "v2");
   importPersonal({ env: {}, userHome: s.userHome, home: s.home });
   assert.equal(readFileSync(s.target, "utf8"), "v1");
+});
+
+test("S1b a write that fails midway leaves no AGENTS.md and no temp file, and the next run retries", () => {
+  const s = setup("# Mine, always answer in Spanish.");
+  const failing = {
+    ...realFs,
+    writeFileSync: (path: string, data: string, opts: unknown) => {
+      realFs.writeFileSync(path, String(data).slice(0, 5), opts as any);
+      throw Object.assign(new Error("no space left on device"), { code: "ENOSPC" });
+    },
+  };
+  const r = importPersonal({ env: {}, userHome: s.userHome, home: s.home, fs: failing });
+  assert.equal(r.status, "failed");
+  assert.match(r.line ?? "", /no space left/);
+  assert.equal(existsSync(s.target), false);
+  assert.deepEqual(readdirSync(s.home), [], "the temporary file is removed");
+  const again = importPersonal({ env: {}, userHome: s.userHome, home: s.home });
+  assert.equal(again.status, "imported");
+  assert.equal(readFileSync(s.target, "utf8"), "# Mine, always answer in Spanish.");
+  assert.deepEqual(readdirSync(s.home), ["AGENTS.md"]);
+});
+
+test("S1c a file that appears between the check and the write is kept and reported as exists", () => {
+  const s = setup("new text");
+  writeFileSync(s.target, "created by another process");
+  const racing = { ...realFs, existsSync: (p: string) => (p === s.target ? false : realFs.existsSync(p)) };
+  const r = importPersonal({ env: {}, userHome: s.userHome, home: s.home, fs: racing });
+  assert.equal(r.status, "exists");
+  assert.equal(r.line, undefined);
+  assert.equal(readFileSync(s.target, "utf8"), "created by another process");
+  assert.deepEqual(readdirSync(s.home), ["AGENTS.md"], "no temporary file left");
 });
 
 test("S1 a missing default source is silent and writes nothing; a missing named source says one line", () => {

@@ -3,6 +3,7 @@
 // uses a binary name that does not exist).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
 import { redact } from "../extensions/memory/redact.ts";
 import {
   buildContent,
@@ -169,4 +170,13 @@ test("M7 the Engram store maps every failure to MemoryUnavailable", async () => 
   // the real default runner, with a binary that does not exist: no real Engram runs
   const real = createEngramStore({ run: defaultRun, bin: "qbit-no-such-binary-for-tests" });
   await assert.rejects(real.search({ text: "x", limit: 1 }), (e: unknown) => e instanceof MemoryUnavailable && /not found/.test(e.message));
+});
+
+// R4 settle-latency-sync-git
+test("gitTopLevel is async (does not block the event loop) and answers the git top level", async () => {
+  const { gitTopLevel } = await import("../extensions/memory/git.ts");
+  const p = gitTopLevel(process.cwd());
+  assert.ok(p instanceof Promise);
+  assert.equal(typeof (await p), "string");
+  assert.equal(await gitTopLevel(tmpdir()), undefined);
 });
