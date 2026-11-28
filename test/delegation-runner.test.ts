@@ -669,10 +669,63 @@ test("R4-001 the sweep is asynchronous, looks every process up in one call, and 
   assert.equal(has("o1"), true);
 });
 
-test("R4-001 the real process layer does not block with spawnSync for a lookup", () => {
-  const src = readFileSync(new URL("../extensions/delegation/process.ts", import.meta.url), "utf8");
-  const body = src.slice(src.indexOf("export const defaultProc"), src.indexOf("export type SpawnFn"));
-  assert.doesNotMatch(body, /spawnSync/);
+test("R3-lookup-async the lookup is awaited off the startup path: construction and a new run complete while it is pending", async () => {
+  const f = orphanHome("running", 4242);
+  const gate = new Promise<Map<number, string>>(() => {}); // never resolves
+  const p = fakeProc({ commandLines: (pids: number[]) => (p.lookups.push(pids), gate) });
+  const spawn: SpawnFn = (spec) => Object.assign(new FakeChild(spec), { pid: 555 });
+  const runner = withProc(f, p.proc, { spawn, newId: () => "wNew", timers: { setInterval: () => 1, clearInterval() {} } });
+  assert.equal(runner.records().find((r) => r.id === "wOld")?.status, "error");
+  void runner.run({ agent: "worker", task: "t", spec: "s", surfaces: ["a"], cwd: f.cwd } as any);
+  assert.equal(runner.records().find((r) => r.id === "wNew")?.status, "running", "registration completed before the lookup resolved");
+  assert.equal(p.lookups.length, 1);
+});
+
+test("R3-sweep-race a run continued while the lookup is pending keeps its new pid and status", async () => {
+  const f = orphanHome("running", 4242);
+  const sdir = join(f.home, "workers", "wOld", "session");
+  mkdirSync(sdir, { recursive: true });
+  const sfile = join(sdir, "s.jsonl");
+  writeFileSync(sfile, "{}\n");
+  const rj = join(f.home, "workers", "wOld", "run.json");
+  writeFileSync(rj, JSON.stringify({ ...JSON.parse(readFileSync(rj, "utf8")), session: sfile }));
+  let release: (m: Map<number, string>) => void = () => {};
+  const gate = new Promise<Map<number, string>>((res) => (release = res));
+  const p = fakeProc({ commandLines: (pids: number[]) => (p.lookups.push(pids), gate) });
+  const spawn: SpawnFn = (spec) => Object.assign(new FakeChild(spec), { pid: 999 });
+  const runner = withProc(f, p.proc, { spawn, timers: { setInterval: () => 1, clearInterval() {} } });
+  void runner.continue({ id: "wOld", cwd: f.cwd });
+  const rec = runner.records().find((r) => r.id === "wOld")!;
+  assert.equal(rec.status, "running");
+  assert.equal(rec.pid, 999);
+  release(new Map([[4242, `node pi --mode json --session-dir ${join("x", "workers", "wOld", "session")}`]]));
+  await runner.swept;
+  assert.equal(rec.status, "running");
+  assert.equal(rec.pid, 999, "the new pid survives");
+  assert.deepEqual(p.killed, [], "the old pid is not killed on the new run's behalf");
+  assert.equal(JSON.parse(readFileSync(rj, "utf8")).pid, 999);
+});
+
+test("R4-prune-id-from-record the prune deletes only the folder it read, and only when the record's id is that name", async () => {
+  const f = fixture();
+  const DAY = 86_400_000;
+  const NOW = 100 * DAY;
+  const workers = join(f.home, "workers");
+  mkdirSync(join(workers, "evil"), { recursive: true });
+  mkdirSync(join(workers, "other"), { recursive: true });
+  mkdirSync(join(f.home, "x"), { recursive: true });
+  writeFileSync(join(f.home, "x", "keep.txt"), "k");
+  const rec = (id: string) => JSON.stringify({ id, agent: "worker", unit: "u", cwd: f.cwd, surfaces: [], skills: [], model: "m", status: "done", turns: 0, touched: [], startedAt: 1, endedAt: NOW - 40 * DAY, continuations: 0 });
+  writeFileSync(join(workers, "evil", "run.json"), rec("../x"));
+  writeFileSync(join(workers, "other", "run.json"), rec("victim"));
+  mkdirSync(join(workers, "victim"), { recursive: true });
+  writeFileSync(join(workers, "victim", "run.json"), rec("victim")); // a genuinely old one under its own name is pruned
+  const runner = withProc(f, fakeProc().proc, { now: () => NOW });
+  await runner.swept;
+  assert.equal(existsSync(join(f.home, "x", "keep.txt")), true, "nothing outside the workers folder");
+  assert.equal(existsSync(join(workers, "evil")), true, "a record whose id is a path is left");
+  assert.equal(existsSync(join(workers, "other")), true, "a record whose id differs from its folder is left");
+  assert.equal(existsSync(join(workers, "victim")), false, "a matching old record is pruned");
 });
 
 test("R3-kill-noop a child that never stops is finished as cancelled after the grace period", async () => {

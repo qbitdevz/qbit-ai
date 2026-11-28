@@ -190,7 +190,7 @@ Review findings (each seen failing first)
 26. A worker cannot write through a link inside its surface that points outside: the real path of the target (or of its nearest existing parent, as the main-agent guard's `realish`) must also be inside the surface. A symlink is used, a junction on Windows when the symlink is refused; the test never passes silently.
 27. R15: a spec reaching outside the project through a link is refused as not a file.
 28. An unparseable surface of a running or sibling writer makes the pair not disjoint (organic admission refuses).
-29. Quoted operators are not shell writes; a quoted redirect target still is.
+29. Quoted operators are not shell writes; a quoted redirect target still is. The quoted argument after `-c` of bash/sh/zsh or `-Command` of pwsh is a command and is scanned too (`bash -c "echo x > f"` is a shell write).
 
 ## 9. Known limits
 

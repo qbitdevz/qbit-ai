@@ -104,7 +104,15 @@ export const PATH_GUARD_REASON = "Blocked: full delegation: give this to a write
 // ---------------------------------------------------------------- shell writes (section 3.3)
 
 /** `>` or `>>` to something other than `&n` or /dev/null, `tee`, or `sed -i`. */
-export function shellWrites(command: string): boolean {
+export function shellWrites(command: string, depth = 0): boolean {
+  // the quoted argument after -c / -Command of a shell is itself a command: scan it too
+  if (depth < 3) {
+    const wrapped = /\b(?:ba|z|da|k|a)?sh\b[^|&;\n]*?\s-[A-Za-z]*c\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)')|\b(?:pwsh|powershell)(?:\.exe)?\b[^|&;\n]*?\s-Command\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)')/gi;
+    for (const m of command.matchAll(wrapped)) {
+      const inner = m[1] ?? m[2] ?? m[3] ?? m[4];
+      if (inner !== undefined && shellWrites(inner.replace(/\\(["\\$`])/g, "$1"), depth + 1)) return true;
+    }
+  }
   // a quoted string is data: an operator inside it writes nothing (a quoted redirect target stays a target)
   const bare = command.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
   const c = bare.replace(/\d*>&\d+/g, " ").replace(/\d*>>?\s*\/dev\/null/g, " ");

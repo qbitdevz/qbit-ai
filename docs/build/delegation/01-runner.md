@@ -157,7 +157,7 @@ lists before any continue (design 5, "Half-written files"); a write made through
   blocks registration: one batched lookup of the command lines of all swept pids (one `Get-CimInstance` or `ps` call, 10 s
   timeout, async), and a pid whose command line names `workers/<id>/session` and `--mode` (so it is the pi the record started,
   not a reused pid) has its process tree stopped; any other process is left alone. The same pass deletes **finished**
-  records (not `running`) older than 30 days (by `endedAt`). The process layer (alive, command lines, kill) is injected in tests.
+  records (not `running`) older than 30 days (by `endedAt`); it deletes only the folder name it read from the workers folder, a direct child (no separator, no `..`) whose record id equals that name, otherwise it skips and leaves it (R4-prune-id-from-record). The sweep snapshots each orphan's pid when collecting; after the lookup it skips any record that is running again or whose pid changed, so a run continued meanwhile keeps its new pid and status (R3-sweep-race). The process layer (alive, command lines, kill) is injected in tests.
   Residual risk: a reused parent pid keeps an orphan record from being swept until that pid is gone too.
 - **Hard stop (R3).** A kill (cap, cancel, `killAll`) arms a grace timer (5 s). If the child has not closed or exited by
   then, or had no pid to kill, the run is finished anyway with the kill's status (`cap-turns`, `cap-silent` or `cancelled`) and
@@ -209,7 +209,7 @@ Spawn, clock and file system are injected; a fake child plays recorded JSONL lin
 17. Review findings, each seen failing first: two runners on one home, the second never kills or rewrites the first's live worker, and sweeps it
     once its parent is dead (R3-startup-sweep); the sweep is asynchronous, makes one lookup for all pids and prunes records older than 30 days,
     only finished ones (R4-001); a child that ignores the kill is finished after the grace period, a child that exits in time clears the timer, the real
-    spawn with a missing folder reports code 127 and `kill()` on it finishes (R3-kill-noop).
+    spawn with a missing folder reports code 127 and `kill()` on it finishes (R3-kill-noop); the prune never deletes outside or other than the folder read (id `../x`, id differing from its folder), a run continued during the lookup keeps its pid and status, and registration completes while the lookup is pending (behavioral test, replaces the source grep).
 
 ## 9. Smoke check (2026-11-28, real Pi)
 

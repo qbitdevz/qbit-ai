@@ -3,7 +3,7 @@
 // No Pi imports.
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { clipReport, buildBrief } from "./brief.ts";
 import { TASK_CAP_BYTES, type DelegationConfig } from "./config.ts";
 import { createReducer } from "./events.ts";
@@ -181,7 +181,7 @@ export function createRunner(opts: RunnerOptions) {
 
   // Records of earlier sessions. A run still "running" whose owning session is gone is an error now; one whose owner is alive
   // belongs to that session and is not touched. Only the process lookup and the pruning wait: records are usable at once.
-  const orphans: RunRecord[] = [];
+  const orphans: { rec: RunRecord; pid: number | undefined }[] = [];
   const stale: string[] = [];
   try {
     for (const name of readdirSync(workersDir)) {
@@ -194,11 +194,13 @@ export function createRunner(opts: RunnerOptions) {
           rec.status = "error";
           rec.error = "the session that started it ended while it ran";
           rec.endedAt = now();
-          if (typeof owner === "number") orphans.push(rec); // a record with no owner is from before owners were saved: its pid is not trusted
+          if (typeof owner === "number") orphans.push({ rec, pid: rec.pid }); // a record with no owner is from before owners were saved: its pid is not trusted
           else rec.pid = undefined;
           save(rec);
         } else if (now() - (rec.endedAt ?? rec.startedAt ?? now()) > PRUNE_AFTER_MS) {
-          stale.push(rec.id);
+          // only the folder name actually read is ever deleted, and only when it is a direct child holding a record with that id
+          const dir = resolve(workersDir, name);
+          if (name === rec.id && basename(name) === name && !/[\\/]/.test(name) && name !== ".." && name !== "." && dirname(dir) === resolve(workersDir)) stale.push(name);
           continue;
         }
         records.set(rec.id, rec);
@@ -212,13 +214,15 @@ export function createRunner(opts: RunnerOptions) {
 
   async function sweepAsync(): Promise<void> {
     try {
-      const pids = [...new Set(orphans.map((r) => r.pid).filter((p): p is number => typeof p === "number" && Number.isInteger(p) && p > 0 && p !== process.pid))];
+      const pids = [...new Set(orphans.map((o) => o.pid).filter((p): p is number => typeof p === "number" && Number.isInteger(p) && p > 0 && p !== process.pid))];
       const lines = pids.length > 0 ? await proc.commandLines(pids) : new Map<number, string>();
-      for (const rec of orphans) {
+      for (const { rec, pid } of orphans) {
+        // a run continued during the lookup is running again, or has another pid: it is not an orphan any more
+        if (rec.status === "running" || rec.pid !== pid) continue;
         try {
-          const line = typeof rec.pid === "number" ? lines.get(rec.pid) : undefined;
-          if (typeof rec.pid === "number" && line !== undefined && isItsProcess(rec, line)) {
-            proc.kill(rec.pid);
+          const line = typeof pid === "number" ? lines.get(pid) : undefined;
+          if (typeof pid === "number" && line !== undefined && isItsProcess(rec, line)) {
+            proc.kill(pid);
             rec.error += "; its process was stopped";
           }
         } catch {
