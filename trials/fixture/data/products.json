@@ -1,0 +1,7 @@
+[
+  { "sku": "TAZA", "name": "Taza de cerámica", "priceCents": 1250, "onOffer": false },
+  { "sku": "CUAD", "name": "Cuaderno A5", "priceCents": 899, "onOffer": false },
+  { "sku": "LAMP", "name": "Lámpara de escritorio", "priceCents": 4500, "onOffer": false },
+  { "sku": "MOCH", "name": "Mochila", "priceCents": 6000, "onOffer": true },
+  { "sku": "PLAN", "name": "Planificador anual", "priceCents": 2999, "onOffer": true }
+]

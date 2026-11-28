@@ -1,0 +1,82 @@
+[
+  {
+    "id": 1,
+    "customer": "Ana Pérez",
+    "date": "2026-02-02",
+    "subtotal": 33.99,
+    "discount": 0,
+    "total": 33.99
+  },
+  {
+    "id": 2,
+    "customer": "Luis Gómez",
+    "date": "2026-02-02",
+    "subtotal": 135,
+    "discount": 13.5,
+    "total": 121.5
+  },
+  {
+    "id": 3,
+    "customer": "Marta Ruiz",
+    "date": "2026-02-03",
+    "subtotal": 77.98,
+    "discount": 0,
+    "total": 77.98
+  },
+  {
+    "id": 4,
+    "customer": "Ana Pérez",
+    "date": "2026-02-03",
+    "subtotal": 132.5,
+    "discount": 13.25,
+    "total": 119.25
+  },
+  {
+    "id": 5,
+    "customer": "Julia Sosa",
+    "date": "2026-02-04",
+    "subtotal": 59.98,
+    "discount": 0,
+    "total": 59.98
+  },
+  {
+    "id": 6,
+    "customer": "Luis Gómez",
+    "date": "2026-02-04",
+    "subtotal": 57.45,
+    "discount": 0,
+    "total": 57.45
+  },
+  {
+    "id": 7,
+    "customer": "Pablo Díaz",
+    "date": "2026-02-05",
+    "subtotal": 150,
+    "discount": 9,
+    "total": 141
+  },
+  {
+    "id": 8,
+    "customer": "Marta Ruiz",
+    "date": "2026-02-05",
+    "subtotal": 37.5,
+    "discount": 0,
+    "total": 37.5
+  },
+  {
+    "id": 9,
+    "customer": "Julia Sosa",
+    "date": "2026-02-06",
+    "subtotal": 236.96,
+    "discount": 20.7,
+    "total": 216.26
+  },
+  {
+    "id": 10,
+    "customer": "Pablo Díaz",
+    "date": "2026-02-06",
+    "subtotal": 8.99,
+    "discount": 0,
+    "total": 8.99
+  }
+]

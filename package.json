@@ -1,0 +1,20 @@
+{
+  "name": "qbit-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "qbit-ai core rules for Pi: injects the always-loaded core and one mode paragraph.",
+  "type": "module",
+  "keywords": ["pi-package"],
+  "bin": {
+    "qbit": "bin/qbit.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "pi": {
+    "extensions": ["./extensions/qbit-core.ts", "./extensions/qbit-guards.ts"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}

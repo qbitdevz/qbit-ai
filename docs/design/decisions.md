@@ -107,7 +107,8 @@ blocks inside the user's `CLAUDE.md` work today.
 
 ## D6. Personal rules win, and only a small core is always loaded
 
-Date: 2026-11-20. Status: decided by the owner. Part 2 (Rules). Closes part 2.
+Date: 2026-11-20. Status: decided by the owner. Part 2 (Rules). Closes part 2. **The precedence
+was reversed by D28 on 2026-11-26; the loading rule stands.**
 
 - **Precedence**: when the two layers contradict each other, the personal layer wins.
 - **Loading**: a small core is always loaded. Everything else is loaded only when its topic comes
@@ -269,7 +270,8 @@ each time (`rules-design.md`, section 4).
 
 ## D15. Personal rules win over text, not over protections
 
-Date: 2026-11-25. Status: decided by the owner. Part 3 (Rules). Narrows D6.
+Date: 2026-11-25. Status: decided by the owner. Part 3 (Rules). Narrows D6. **Its first point
+was replaced by D28 and its third by D29, both on 2026-11-26; the second stands.**
 
 - A personal rule wins over a qbit-ai text rule without a question.
 - A protection enforced in code (credential paths, destructive commands and the like) is switched
@@ -303,6 +305,503 @@ Date: 2026-11-25. Status: decided by the owner.
 
 Alternatives considered and not chosen: no git for now; writing a BCDD contract for qbit-ai before
 building; rewriting the original specification in place.
+
+## D18. Fable designs and documents; Opus and Sonnet build
+
+Date: 2026-11-26. Status: decided by the owner.
+
+The owner's words: "lo que necesito es utilizar fable para investigar, armar, planificar y
+documentar todo lo que necesitemos asi despues construimos con opus y sonnet".
+
+- Research, design, planning and documentation are done with Fable.
+- Construction is done afterwards with Opus and Sonnet.
+
+Consequence: the documents are the hand-off. A builder model starts without the context of the
+design sessions, so each piece to build needs a written specification that stands alone: what to
+build, the decisions it implements, its interfaces, its tests and what is out of scope. Nothing is
+built until those specifications exist and the owner says the picture is clear.
+
+## D19. Rules become code in three waves
+
+Date: 2026-11-26. Status: decided by the owner.
+
+Of the 15 rules classified as code, none is built; the probe only injects the core. They are built
+in this order:
+
+1. **Wave 1.** The task-file guard before the first write (R13, A03, A04); confirmation on push
+   and destructive actions (R44); blocking credential paths (A12). The first one failed in 0 of 2
+   runs on Haiku 5.5 with text alone; the other two prevent damage that cannot be undone.
+2. **Wave 2.** The delegation guards (R08, R09, R12, R15, R45, A08). They are specified together
+   with full delegation (D9), not before.
+3. **Wave 3.** Form and comfort (R21, R35, A06, A09). No trial failed because of them; none was
+   tested.
+
+A11 (stable prefix) is already met by the probe's deterministic injection.
+
+Alternatives considered and not chosen: agreeing only wave 1 and leaving the rest unprioritized;
+reviewing the 15 rules one by one before ordering them.
+
+## D20. Ambiguity: a declaration before the first write
+
+Date: 2026-11-26. Status: decided by the owner.
+
+Code cannot tell whether a request is ambiguous, and the text of R02 alone held in 1 of 2 runs on
+Haiku 5.5. The mechanism is a required declaration:
+
+- Before the first write of a task, the model declares in one line what it understood and what it
+  assumed about what was asked.
+- The harness blocks that first write until the declaration exists, and shows it to the user.
+- The harness does not judge the declaration. Its purpose is that a wrong assumption is visible
+  before any code exists. R02 stays in the core as text.
+
+Not tested. The build specification must include a round of trial task d on Haiku 5.5 to confirm
+that the declaration raises the rate of questions on an ambiguous request.
+
+Alternatives considered and not chosen: text only, accepting that small models are unreliable for
+the main agent; a second model call that judges each request, which spends quota on every task.
+
+## D21. Full delegation: default mode, model per role, worker limits, own runner
+
+Date: 2026-11-26. Status: decided by the owner (first three points); design choices reported to
+the owner (the rest).
+
+Decided by the owner:
+
+- **Default mode.** Organic when none is given. Full delegation is chosen with a launcher option.
+- **Model per role.** Configurable, with a default per role: strong for the main agent and the
+  verifier, medium for the writer, small for the explorer.
+- **Worker limits.** Each worker has a cap on turns and on silent minutes, and at most 2 workers
+  run at once. A worker that reaches a cap stops and reports; nothing retries or continues it
+  automatically, and the owner decides. The initial numbers are estimates to adjust with trials.
+
+Design choices, technical:
+
+- **Runner.** qbit-ai writes its own small runner with five operations: run, continue, status,
+  result, cancel. Each worker is a separate `pi` process. Pi has no subagents; gentle-shell's
+  runner (3,728 lines) is not reused.
+- **What a worker receives.** The task, the `Spec:` line pointing to the task file, its allowed
+  edit surfaces and its role body. It does not receive the core (R45).
+- **Report.** Fixed shape: Result / Not checked / Extras / files touched, with a size cap.
+- **Cut-off.** A worker cut off mid-work is continued in the same session, not relaunched (A08),
+  and only after the owner decides, as stated above.
+
+Not tested. The only measurement of full delegation (3.4 to 3.9 times wall time against 1.2 for
+organic) comes from one small fixture that is not qbit-ai.
+
+Alternatives considered and not chosen: full delegation as default; no default, asked at every
+launch; every role on the main agent's model; the main agent choosing the model per task; one
+automatic continuation at a cap; a silence timeout only.
+
+## D22. Skills and hooks that qbit-ai does not control
+
+Date: 2026-11-26. Status: decided by the owner (skills); design choice reported to the owner
+(hooks).
+
+- **Global skills.** Pi always reads `~/.agents/skills`, so a user's global skills are listed in
+  every qbit-ai session. qbit-ai does not touch them: by default all are listed. The configuration
+  has an optional allow-list for a user who wants to trim the listing. How Pi lets a launcher or
+  extension filter the listing is not verified; the build specification must verify it first.
+- **Claude Code user hooks.** They appear to run in sessions that go through a Claude bridge.
+  qbit-ai ships no bridge (D7), so this is outside qbit-ai and is recorded as a note about the
+  owner's machine.
+
+Alternatives considered and not chosen: listing only qbit-ai's own skills by default; documenting
+the cost and building no filter.
+
+## D23. The personal layer is imported once by the installer
+
+Date: 2026-11-26. Status: decided by the owner.
+
+- The installer shows the rule files it finds on the machine, and the user chooses which parts go
+  into the `AGENTS.md` of the qbit-ai home.
+- After that, the file in the qbit-ai home belongs to the user and qbit-ai does not rewrite it.
+- Accepted risk: two copies of the same rules can drift apart.
+
+Alternatives considered and not chosen: pointing to the existing file, which keeps one source but
+also brings in blocks managed by other tools; creating an empty file with a guide for the user to
+fill in by hand.
+
+## D24. Memory is automatic: what is saved, when it is saved and when it is read
+
+Date: 2026-11-26. Status: decided by the owner.
+
+The owner's words: "deberia ser automatico, el agente debe saber cuando guardar y cuando leer".
+His complaint about the current memory: it does not save important things from conversations and
+answers. His limit: "tampoco quiero que meta ruido". The purpose: "poder optimizar y mejorar las
+decisiones en el desarrollo".
+
+This defines "better saving and retrieval" in D1.
+
+- **What is saved.** Three types only: a preference of the user, a decision with its reason and
+  where its document is, and a correction the user made. Explanations given to the user are not
+  saved to memory; on request, one is kept as a note in a file for the user to read. Requests are
+  not saved to memory: they are already verbatim in the task file.
+- **When it is saved.** At the close of a task the harness requires a declaration: nothing to
+  remember, or at most two items, each with its type. The harness saves them without asking for
+  approval and names them in one line of the closing report. The user approves nothing.
+- **When it is read.** The harness decides the moments, not the model. Preferences are loaded at
+  every session start, as a short list with a size cap. Decisions are searched across projects at
+  the start of a tracked task, returning a small number of short entries.
+- **Against noise.** Nothing outside the three types enters. One entry per topic: a changed
+  decision updates the existing entry instead of adding another.
+
+Known limit: the model still chooses what to declare, so it can declare nothing when there was
+something. The mechanism removes the chance of skipping the step, not the judgement. Not tested.
+The caps (two items per close, the size of the preference list, the number of search results) are
+estimates to adjust with trials.
+
+Alternatives considered and not chosen: each entry waiting for the owner's approval; saving
+explanations and requests as well; leaving saving and reading to the model's judgement, as the
+current memory does.
+
+Consequence of D11: the Go memory binary is postponed and Engram is used meanwhile, so in the
+first version these rules are built over Engram. The harness triggers the moments of saving and
+reading; Engram stores.
+
+## D25. First version: setup on first launch, no bundled tools
+
+Date: 2026-11-26. Status: decided by the owner. Parts 2 and 8 of D2.
+
+- **Installer.** The first version has no separate installer (postponed in D11). The launcher
+  prepares things on its first run: it creates the qbit-ai home, imports the personal layer (D23)
+  and says when the installed Pi version is not one of the tested ones. Updating, backing up and
+  diagnosing wait for the full installer.
+- **Tools.** The first version bundles none. QBit-Vault and the rest stay installed by the user;
+  qbit-ai uses them when they are present.
+
+Alternatives considered and not chosen: a full installer from the start; manual setup from written
+steps, which would leave D23 unbuilt; bundling QBit-Vault in the first launch.
+
+## D26. UX and UI design: a conditional step with a per-project design system
+
+Date: 2026-11-26. Status: decided by the owner. Closes P1 of `pending.md`.
+
+The owner's words when he raised it (2026-11-25): "de que manera va a guiar el diseño UX/UI esto
+es importante tambien ya que hoy las apps que construyo son casi todas genericas y con los mismos
+componentes. estuve viendo que hay varias skills o herramientas como
+https://github.com/egdev6/egdev-design-system/ por ejemplo." And: "debe ser una skill o
+metodologia lo que tu consideres necesario para incluir en el flujo a la hora de diseñar las apps
+ya que hoy no existe nada como claude design que permita prototipar o diseñar de manera organica
+y natural y dinamica. todos los diseños son iguales, aburridos y con componentes viejos sin
+utilizar elementos nuevos, librerias modernas y actualizadas."
+
+Evidence read before deciding:
+
+- `rules-design.md` (revision 3) has no stage or rule for interface design.
+- `gentle-design` in gentle-pi is a 9,733-byte skill text plus code: it asks for three directions
+  as self-contained HTML files under `design/<slug>/` and a `design/system.md`. Its canvas and
+  tools are code of the gentle-pi extension, which is not in the qbit-ai home.
+- `egdev-design-system` (README only, read on 2026-11-26) is not a methodology. It is one team's
+  own design system: tokens, components on Radix UI with a Tailwind v4 theme, a data-only
+  `design-system.json`, a read-only MCP server over it, and a `doctor` command that checks the
+  consuming app. Its design is decided in Claude Design and handed over to code. What it shows:
+  the system exists as data and the agent has to consult it.
+- None of the 26 trial runs included an interface task, so the cause of the generic results is
+  not measured. The working explanation is the assistant's: without a design system for the
+  project, the agent starts every screen from its defaults.
+
+The owner answered four questions:
+
+- **Place in the flow.** A conditional step inside stage 2 (Task), not a new stage. It applies
+  only when the task touches the interface; the declaration before the first write (D20) says
+  whether it does.
+- **What it produces.** A design system for the project, written once in `design/system.md`, and
+  directions as HTML files only for screens that are new.
+- **How prototypes are looked at.** In the first version, plain HTML files opened in a browser,
+  with the agent checking them through Playwright screenshots. No canvas.
+- **Where the guidance comes from.** A skill of qbit-ai's own, short and in the portable layer
+  (D8), taking what is useful from `gentle-design` and `frontend-design`. It does not depend on
+  gentle-pi.
+
+Confirmed by the owner in two further questions, the same day:
+
+- **A guard that blocks.** The harness stops the first write of interface code while
+  `design/system.md` does not exist. A notice without blocking and a text-only rule were the
+  alternatives.
+- **Libraries checked live, always.** The design system names the libraries chosen for the
+  project, with versions checked against a live source when it is written. Checking only when the
+  project has no interface stack was the alternative.
+
+Not designed yet: the content of `design/system.md`, the text of the skill, what counts as
+"touches the interface" and as a "new screen", which wave of D19 the guard belongs to, and how
+`ux-quality` and `accessibility` relate to the new skill. Not tested: the build specification
+needs a trial round with an interface task, with and without a design system, since nothing
+measures the problem today.
+
+Alternatives considered and not chosen: a ninth stage between Task and Test; a skill used only on
+request, outside the flow; the design system alone, without prototypes; directions for every
+interface change; a canvas of qbit-ai's own from the start; the gentle-pi canvas; `gentle-design`
+as shipped; more study of the egdev repository's internal skills before deciding.
+
+## D27. Interface design step: four points of its detail
+
+Date: 2026-11-26. Status: decided by the owner. Detail of D26, written in
+[design-step.md](design-step.md).
+
+- **Prototypes load the real fonts and libraries.** Only those named in `design/system.md`, at
+  the versions written there. The prototype needs a connection when opened.
+- **Number of directions.** Three when the design system is being chosen, two for a new screen,
+  another number on request.
+- **The interface guard is built in wave 1** (D19), with the task-file guard.
+- **A project may state it has no design system.** One line by the owner in `design/system.md`
+  lets the guard pass.
+
+Alternatives considered and not chosen: fully self-contained prototypes with system fonts, as
+`gentle-design` requires; three directions always; one direction per new screen; the guard in
+wave 3; a design system required for every interface.
+
+Not decided by this entry: the rest of `design-step.md` (what counts as an interface task and as
+a new screen, the sections of `design/system.md`, the guard's trigger by file extension, the
+self-check, the draft of the `interface-design` skill, the trial round). It stays a proposal
+until the owner reads it. Not tested.
+
+## D28. On a contradiction the qbit-ai rule wins, and the user is told
+
+Date: 2026-11-26. Status: decided by the owner. Replaces the precedence of D6 and the first point
+of D15. The two layers of D5 and the small core of D6 stand.
+
+The owner corrected the assistant's account of the project: "con respecto a que hoy usos reglas
+que no defini yo, no esta del todo mal ya que esas reglas fueron escritas por profesionales y
+personas expertas, la idea es armar las reglas mas optimas y eficiente para el desarrollo, buenas
+practicas, seguridad, etc. y tambien poder usar mis reglas siempre que no se contradigan." And:
+"esto debe ser el nucleo y debe ser clave. construir el harness, system prompt, rules, skills,
+etc. para usar con los agentes de codigo".
+
+- **Purpose, restated.** qbit-ai is the core the coding agents work with: harness, system
+  prompt, rules and skills, made as sound and efficient as possible for development, good
+  practice and security. It builds on the rules written by the people who made the existing
+  ecosystems; it does not set them aside. Personal rules are added on top.
+- **Precedence.** When a personal rule contradicts a qbit-ai rule, the qbit-ai rule applies and
+  the personal rule does not. A personal rule that contradicts nothing applies as written.
+- **Notice.** qbit-ai tells the user which personal rule was set aside and which qbit-ai rule it
+  met. Nothing is dropped silently.
+- **No personal override of a text rule.** The owner, the same day: "se supone que la regla del
+  nucleo es optima y es mejor asi que debe avisarme y yo hacer caso y acostumbrarme a trabajar de
+  esta manera". The notice is there so the user adapts, not so the rule can be lifted. A qbit-ai
+  rule that proves wrong is corrected in qbit-ai itself, for everyone, not worked around in a
+  personal file.
+- **Unchanged from D15.** A protection enforced in code is switched off only by an explicit
+  named setting.
+
+Not designed: how a contradiction is found (when the personal layer is imported, D23; at session
+start; or when the model meets it during a task) and where the notice appears. Code cannot
+judge whether two sentences contradict each other, so part of this rests on the model. Not
+tested.
+
+Alternatives considered and not chosen: the qbit-ai rule winning only on a listed set of topics
+(security and good practice), with the personal rule winning on style and way of working; keeping
+D6 and D15 as they were.
+
+Consequence: revision 4 of `rules-design.md` changes every place that says the personal layer
+wins, including the core text and section 11.
+
+## D29. Four confirmations for revision 4 of the rules design
+
+Date: 2026-11-26. Status: decided by the owner. Asked after the independent re-check of revision 4
+(`rules-design-checks.md`, section 9).
+
+- **Corrections are read at the start of a task.** D24 saved the user's corrections and named no
+  moment to read them. They are searched together with the decisions, at the start of a task,
+  for what the task is about to touch. Completes D24.
+- **No setting switches off "people approve" or "read-only unless a change was asked".** With D28
+  no personal rule wins over a qbit-ai text rule, so the setting D15 gave these two rules is
+  removed. Replaces the third point of D15. The settings for guards in code stay.
+- **A personal rule wins over an instruction of the host agent.** D28 is about qbit-ai's own
+  rules. When a user's rule contradicts something the host agent brings by itself (for example a
+  cost rule against a host's preference for its newest models), the user's rule applies.
+- **The superseded marker.** When the client changes a requirement, the earlier request is not
+  edited: it is marked `[superseded by S<n>]` and the new one is added as its own line. Closes
+  the confirmation left open on 2026-11-25.
+
+Alternatives considered and not chosen: corrections loaded at every session start with the
+preferences; corrections never read by themselves; keeping the setting of D15; the host's
+instruction winning; editing the original request.
+
+## D30. A direct request against a rule, and the host's security policy
+
+Date: 2026-11-26. Status: decided by the owner. Asked after the second re-check of revision 4
+(`rules-design-checks.md`, section 10).
+
+- **A request in the user's own message against a qbit-ai rule** (for example "skip the test this
+  time"). The owner's words: "avisa pero de manera practica y sencilla y pide confirmacion para
+  hacerlo de todas maneras asumiendo riesgos". The agent says in one plain line which rule the
+  request goes against and what the risk is, and asks for confirmation. On a yes it does it that
+  once, and the closing report says so. This is different from D28: a rule written in the
+  personal file never wins; a request made in the moment, confirmed knowing the risk, does, once.
+- **The host's security policy stays fixed.** It is the one exception to "a personal rule wins
+  over an instruction of the host agent" (D29).
+
+Proposed detail, not asked: the confirmation is not remembered, so the same request asks again
+next time; a protection enforced in code keeps its own confirmation or setting (D15).
+
+Alternatives considered and not chosen: following the qbit-ai rule with no exception even when
+asked in the moment; doing what the message asks without a question; no exception for the host's
+security policy.
+
+## D31. Sections 2, 4.1, 5 and 8 of the design step approved
+
+Date: 2026-11-27. Status: decided by the owner, each point asked with the recommended option.
+
+- **Section 2.** The declaration gains `Interface: none | existing screen | new screen`, with the
+  definitions of existing and new screen as written; the model chooses, the harness shows it.
+- **Section 4.1.** The fixed format of `design/system.md` as written (fixed sections, about 150
+  lines at most).
+- **Section 5.** The interface guard triggers on the file extension, the list is a project
+  setting, paths under `design/` and tests are excluded, and it ignores the declaration. Its
+  stated limits are accepted.
+- **Section 8.** The skill `interface-design` as drafted. Prototypes load real typefaces, only
+  those named in `design/system.md`; the system-fonts-only rule is not carried into qbit-ai.
+
+Licence: `frontend-design` is Apache-2.0 (its `LICENSE.txt`, read on 2026-11-27), like
+`gentle-design`; the skill takes ideas only, no passage, so no notice is owed.
+
+Alternatives considered and not chosen: system fonts only in prototypes, as the owner's current
+`AGENTS.md` asks.
+
+## D32. The ecosystem improves itself by measuring and proposing; the owner approves
+
+Date: 2026-11-27. Status: decided by the owner. New topic raised by the owner: "quiero que este
+ecosistema se vaya automejorando y corrigiendo. optimizando para que cada dia vaya funcionando
+mejor".
+
+- **Measure.** The guards and the task close record events in a local log: a guard that blocked,
+  a correction by the user (D24), a rule skipped or confirmed against (D30), a check that did not
+  run. Built from wave 1: every guard writes its event from the first version.
+- **Propose.** A periodic review reads the log and writes proposed rule changes, each with its
+  evidence (counts, examples, the trial that would confirm it).
+- **Approve.** The owner approves or rejects each proposal; nothing changes a rule on its own.
+  This keeps "people approve" and D28.
+
+Open, for its own design pass: the event format, where the log lives, how often the review runs
+and who runs it, and what a proposal file looks like.
+
+Alternatives considered and not chosen: the agent changing its own rules without approval.
+
+## D33. qbit-jay replaces Engram behind a small interface; qbit-vault serves the credential guard
+
+Date: 2026-11-27. Status: decided by the owner. Context from the owner: he is building qbit-vault
+(a secrets vault for agents) and qbit-jay (persistent memory shared between agents), both to
+integrate with this ecosystem.
+
+- **qbit-jay.** The memory of D24 is built over Engram behind a small interface (save, search).
+  When qbit-jay is ready it replaces Engram as the store without changing the rules. This names
+  the postponed memory binary of D11.
+- **qbit-vault.** It stays installed by the user (D25). The credential-path guard of wave 1 points
+  to qbit-vault as the way to use a credential when it is present.
+- **Model for the build specifications.** The owner chose that Opus writes the wave 1
+  specifications in this session, an exception to D18 for this piece.
+
+Alternatives considered and not chosen: Engram and qbit-jay living side by side; keeping Engram
+and leaving qbit-jay out; switching to Fable for the specifications.
+
+## D34. Four points of wave 1 settled before its build specifications
+
+Date: 2026-11-27. Status: decided by the owner, each asked with the recommended option.
+
+- **Declaration frequency.** As in `rules-design.md` revision 4: one declaration before the first
+  write after each user message, unless an earlier declaration in the session named a task file
+  that still exists and is not closed. Closes the open point of `rules-design-checks.md` 9.1
+  item 7.
+- **Destructive commands.** qbit-ai writes its own copy of the gentle-shell list
+  (`docs/reference/gentle-shell.md`, section 3.3): hard denies (recursive remove of `/`, `~`,
+  `$HOME`; `git reset --hard`; `git clean` with force; force push) and confirmations (push,
+  rebase, `branch -D`, `stash drop`, database clients that change data, `find -delete`, and the
+  rest of that list).
+- **Credential files.** Blocked for every path tool and shell word, never read. The message points
+  to qbit-vault when it is installed, otherwise tells the agent to ask the user (D33). The list is
+  qbit-ai's own copy of gentle-shell section 3.2 item 4.
+- **No interface.** When a guard needs a confirmation and `ctx.hasUI` is false (worker, print or
+  RPC mode), it blocks, writes the event (D32), and the reason tells the parent to ask the user.
+
+Alternatives considered and not chosen: one declaration per task by the model's judgement;
+confirmations only, with no hard deny; a confirmation before reading a credential file; allowing
+and logging without an interface.
+
+## D35. The fifteen open points of the wave 1 specifications
+
+Date: 2026-11-27. Status: decided by the owner, asked in four batches with the recommended option
+first; every answer was the recommended one.
+
+1. Event log: monthly JSONL in the qbit-ai home, 5 MB cap, version field; kept until the D32
+   design pass.
+2. A gentle-pi worker is not a child for qbit-ai; only `QBIT_AI_CHILD` counts.
+3. A guard that fails blocks the call (fail closed); replaces "guards off" in `rules-design.md`
+   11.3.
+4. F0: the agent cannot write the settings files; the user edits them.
+5. A task file is closed when every T line is `done` or `dropped`; `rules/task.md` gets the
+   status words `pending`, `active`, `blocked`, `done`, `dropped`.
+6. Accepted declarations are logged with their level and interface (for D32).
+7. The hard denies stay on with `guards.R44: off`.
+8. A notice after a commit when the branch passes 400 changed lines.
+9. `bash_background` and `monitor` from other packages get the shell guard.
+10. `.env.example`, `.env.sample`, `.env.template` are exempt from the credential guard.
+11. A project-wide grep that would read `.env` files is not blocked.
+12. qbit-vault is detected by an executable on PATH or a home setting.
+13. A requirement in state delivered (Entregado) passes A04.
+14. A04 does not follow index contracts in wave 1; it says so in one notice.
+15. A04 does not compare a REQ's `Reglas` with `Rules at stake:`.
+
+## D36. Port gentle-shell's tested code; keep qbit-ai's own prompt
+
+Date: 2026-11-27. Status: decided by the owner. His words: "necesito que nos apalanquemos y
+aprovechemos todo su madurez para tratar de sacar un ecosistema mejorado".
+
+- **Port, do not rewrite.** Where gentle-shell already has tested code for a qbit-ai rule, qbit-ai
+  ports that code and its tests into its own extension instead of building from the specification
+  alone. First case: the credential guard (A12) from `lib/sensitive-paths.ts` and the destructive
+  command guard (R44) from `lib/destructive-command-guard.ts`, with their tests
+  (`tests/sensitive-path-tools.test.ts`, `tests/destructive-command-guard.test.ts`).
+- **Licence.** gentle-pi 5.0.0 is MIT (`LICENSE`: "Copyright (c) 2025 Mario Zechner"). Each ported
+  file keeps that notice in a header with the source path and version.
+- **Not ported:** the prompt (its size is what qbit-ai was measured against), unexported Pi
+  internals (D4), and anything that would make qbit-ai depend on gentle-pi being installed (D3).
+- **Where the specification and the ported code differ,** the specification's decisions (D34,
+  D35) win and the difference is written in the piece's document; the ported tests that still
+  apply stay.
+
+Alternatives considered and not chosen: running qbit-ai on top of gentle-pi; a full map of
+gentle-shell before deciding.
+
+## D37. A declaration with assumptions waits for the user
+
+Date: 2026-11-27. Status: decided by the owner. Asked after the Haiku 5.5 acceptance round of the
+declaration guard (`trials/results.md`, runs 27 and 28): the agent declared before writing 2 of 2
+but asked 0 of 2 on "Mejorá los reportes.", building on a stated assumption.
+
+- When the declaration's `assumed` is not "nothing", the user confirms before it counts. Without
+  an interface it does not count, and the agent is told to ask the user (D34).
+- This narrows D20 ("the harness does not judge the text"): the harness still does not judge
+  the text; it only makes a stated assumption wait for the user.
+- Known limit: the model writes `assumed`, so it can write "nothing" when it was assuming.
+
+Alternatives considered and not chosen: confirming every Tracked and Sensitive declaration;
+keeping D20 as it was.
+
+## D38. The D32 review: owner-run command, proposals in the qbit home, trial events ignored
+
+Date: 2026-11-27. Status: decided by the owner. The open points of D32. Detail in
+`docs/design/review-step.md`.
+
+- **Trigger.** The owner runs it with `/qbit-review`. Session start shows a one-line notice
+  when the review is due (30 days since the last one, or more than 50 new events). It never
+  runs on its own and spends no quota unless the owner asks.
+- **Proposal.** One file per review in `~/.qbit-ai/agent/proposals/<YYYY-MM-DD>.md`. Each
+  proposed change names the rule, the events behind it and the trial that would confirm it.
+  The owner marks each one approved or rejected in the file. An approved change is applied
+  later by an ordinary Tracked task; the review itself writes no rule.
+- **Trial events.** Trial runs add `trial: true` to every event (an additive field, `v` stays
+  1). The review ignores them.
+- **Scope.** This pass reads only the guard events. User corrections (D24) and checks that did
+  not run wait for the task close and memory to exist; D32's "measure" stays incomplete until
+  then.
+
+- **Design approved.** On 2026-11-27 the owner approved `review-step.md` as written, including
+  its section 8: the 5 MB monthly cap stays, the review deletes nothing, and the owner may delete
+  month files older than 12 months by hand. Build specification: `docs/build/review/01-review.md`.
+
+Alternatives considered and not chosen: a review that runs on its own at session start;
+proposals inside the qbit-ai repository; trial events in a separate file or counted like any
+other; designing the correction and check events in this pass.
 
 ## Process
 
