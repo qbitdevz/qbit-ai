@@ -1,0 +1,4 @@
+{
+  "format": "Each entry: id (the first ten normalized words of the repeat, printed by test D5 when it fails), sources (the files or tool:<name> that repeat it), reason (why the repeat is intended, 15 characters or more), fix (optional, \"Phase N\" when it is to be removed). A repeat that is gone makes its entry fail as stale.",
+  "entries": []
+}

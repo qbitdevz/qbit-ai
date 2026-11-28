@@ -238,11 +238,13 @@ test("12 ~ expands to home; session_start gives vcs git with the top level, or n
 
   const seen: any[] = [];
   const probe = (): GuardDef => ({ id: "A12", run: (g) => (seen.push(g), { kind: "allow" }) });
-  const inGit = fixture([probe()], { git: () => "D:/some/top" });
+  // An absolute path of the running system: "D:/..." is a relative path on POSIX.
+  const top = process.platform === "win32" ? "D:/some/top" : "/some/top";
+  const inGit = fixture([probe()], { git: () => top });
   await inGit.g.sessionStart({}, inGit.ctx);
   await call(inGit, "read", { path: "x" });
   assert.equal(seen[0].vcs, "git");
-  assert.equal(seen[0].projectRoot, "D:/some/top");
+  assert.equal(seen[0].projectRoot, top);
 
   const noGit = fixture([probe()]);
   await noGit.g.sessionStart({}, noGit.ctx);

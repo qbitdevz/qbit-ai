@@ -14,7 +14,7 @@ export const MAX_QUESTIONS_PER_MESSAGE = 3;
 export const MAX_MESSAGES_PER_FEATURE = 2;
 
 export const ASK_DESCRIPTION =
-  "Ask the user one real decision (R02): an ambiguity in what they asked, a conflict between rules, or a choice only they can make. Give 2 or 3 options, each with what happens if it is chosen, and your recommendation with its reason. At most 3 questions in one message and 2 question messages per feature; a worker that is cut off is asked about with cutoff: true. Technical choices are yours: decide and report them.";
+  "Ask the user one real decision (R02). Give 2 or 3 options, each with what happens if it is chosen, and your recommendation with its reason. At most 3 questions in one message and 2 question messages per feature; a worker that is cut off is asked about with cutoff: true.";
 
 export const NO_UI_TEXT =
   "No interface is available here, so the question was not asked. Ask it in your reply as text, in the same shape: one question, up to 3 options each with what happens if chosen, and your recommendation. Do not assume an answer.";

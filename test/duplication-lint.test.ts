@@ -1,0 +1,185 @@
+// Duplication lint (docs/product/product.md 4.3; docs/build/phase0/01-phase0.md): the same sentence, or a near-identical
+// one, must not be written in two places of what the model reads: the core, rules/*.md, skills, tool descriptions.
+// An intentional repeat is listed in test/duplication-allowlist.json with a reason. The lint cannot see two sentences
+// that mean the same in different words; that needs the behavior evals (product.md 7.2).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { markdownFiles, toolDescriptions } from "../scripts/measure-context.mjs";
+
+const root = resolve(import.meta.dirname, "..");
+
+/**
+ * minWords: a unit shorter than this is a phrase, not a sentence.
+ * near: word-set similarity from which two different units are near-identical (of at least nearMinWords words).
+ * run: product.md 4.3, no sequence of 12 words in two different sources.
+ */
+const DEFAULTS = { minWords: 6, near: 0.8, nearMinWords: 8, run: 12 };
+
+type Unit = { source: string; text: string; words: string[] };
+type Finding = { kind: "sentence" | "near" | "run"; id: string; sources: string[]; text: string };
+
+/** Lowercase words; punctuation and markdown marks removed; `qbit_ask` and `r19` stay one word each. */
+function words(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/&apos;|&quot;/g, "'")
+    .replace(/[^a-z0-9_'\s-]/g, " ")
+    .replace(/'/g, "")
+    .split(/\s+/)
+    .filter((w) => w !== "" && !/^-+$/.test(w));
+}
+
+/** Units: one per line, table cell or sentence, so a rule repeated inside a table row or a paragraph is still seen. */
+function unitsOf(source: string, text: string, minWords: number): Unit[] {
+  const out: Unit[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\s*```/.test(line)) continue; // code fence
+    if (/^\s*\|?[\s:|-]+\|?\s*$/.test(line)) continue; // table separator and frontmatter fence
+    const cells = line.includes("|") ? line.split("|") : [line];
+    for (const cell of cells) {
+      for (const sentence of cell.split(/(?<=[.!?;:])\s+/)) {
+        const w = words(sentence.replace(/^\s*(#+|[-*]|\d+\.)\s+/, ""));
+        if (w.length >= minWords) out.push({ source, text: sentence.trim(), words: w });
+      }
+    }
+  }
+  return out;
+}
+
+/** The first ten words of a passage: the stable name of a finding, used by the allow-list. */
+const idOf = (w: string[]) => w.slice(0, 10).join(" ");
+
+function findDuplicates(sources: Record<string, string>, o: Partial<typeof DEFAULTS> = {}): Finding[] {
+  const { minWords, near, nearMinWords, run } = { ...DEFAULTS, ...o };
+  const units = Object.entries(sources).flatMap(([name, text]) => unitsOf(name, text, minWords));
+  const findings: Finding[] = [];
+
+  // 1. The same normalized sentence twice (in two sources or twice in one).
+  const byText = new Map<string, Unit[]>();
+  for (const u of units) {
+    const key = u.words.join(" ");
+    byText.set(key, [...(byText.get(key) ?? []), u]);
+  }
+  for (const list of byText.values()) {
+    if (list.length < 2) continue;
+    findings.push({ kind: "sentence", id: idOf(list[0].words), sources: [...new Set(list.map((u) => u.source))], text: list[0].text });
+  }
+
+  // 2. Near-identical units: the same set of words, give or take a few.
+  const distinct = [...byText.values()].map((l) => ({ u: l[0], set: new Set(l[0].words) }));
+  for (let i = 0; i < distinct.length; i++) {
+    for (let j = i + 1; j < distinct.length; j++) {
+      const a = distinct[i], b = distinct[j];
+      if (a.u.words.length < nearMinWords || b.u.words.length < nearMinWords) continue;
+      let common = 0;
+      for (const w of a.set) if (b.set.has(w)) common++;
+      if (common / (a.set.size + b.set.size - common) >= near)
+        findings.push({ kind: "near", id: idOf(a.u.words), sources: [...new Set([a.u.source, b.u.source])], text: `${a.u.text}  ~  ${b.u.text}` });
+    }
+  }
+
+  // 3. A run of `run` words shared by two different sources, even across sentence and line breaks.
+  const seen = new Map<string, string>();
+  const runs: Finding[] = [];
+  for (const [name, text] of Object.entries(sources)) {
+    const w = words(text);
+    let open: Finding | undefined; // the passage the previous window belonged to
+    for (let at = 0; at + run <= w.length; at++) {
+      const gram = w.slice(at, at + run).join(" ");
+      const prior = seen.get(gram);
+      if (prior === undefined) seen.set(gram, name);
+      if (prior === undefined || prior === name) {
+        open = undefined;
+        continue;
+      }
+      // The windows of one long repeat overlap: one finding per passage, grown by the new last word.
+      if (open !== undefined && open.sources[0] === prior) open.text += " " + w[at + run - 1];
+      else {
+        open = { kind: "run", id: idOf(w.slice(at)), sources: [prior, name], text: gram };
+        runs.push(open);
+      }
+    }
+  }
+  findings.push(...runs);
+
+  const keys = new Set<string>();
+  return findings.filter((f) => {
+    const key = `${f.kind}|${f.id}|${f.sources.join("|")}`;
+    if (keys.has(key)) return false;
+    keys.add(key);
+    return true;
+  });
+}
+
+async function repoSources(): Promise<Record<string, string>> {
+  const sources: Record<string, string> = {};
+  for (const p of markdownFiles(root, "rules")) sources[p] = readFileSync(join(root, p), "utf8");
+  for (const p of markdownFiles(root, "skills")) sources[p] = readFileSync(join(root, p), "utf8");
+  for (const [name, text] of await toolDescriptions(root)) sources[`tool:${name}`] = text;
+  return sources;
+}
+
+type Allowed = { id: string; sources: string[]; reason: string; fix?: string };
+const allowlist: { entries: Allowed[] } = JSON.parse(readFileSync(join(import.meta.dirname, "duplication-allowlist.json"), "utf8"));
+const keyOf = (id: string, sources: string[]) => `${id}|${[...sources].sort().join("|")}`;
+
+// ---- the detector itself
+
+test("D1 the same sentence in two sources is found, whatever its case, punctuation or markdown", () => {
+  const f = findDuplicates({
+    "a.md": "Write only after you declared what you understood.\nOther text here that is unique to a.",
+    "b.md": "- **Write only** after you declared what you understood!\nSomething else entirely different in b file.",
+  });
+  assert.equal(f.filter((x) => x.kind === "sentence").length, 1);
+  assert.deepEqual([...f[0].sources].sort(), ["a.md", "b.md"]);
+});
+
+test("D2 two sentences that differ by a few words are found as near-identical", () => {
+  const f = findDuplicates({
+    "a.md": "Ask the user one real decision when the request is ambiguous and a wrong guess costs rework.",
+    "b.md": "Ask the user one real decision when the request is ambiguous and a wrong guess would cost rework.",
+  }, { run: 40 });
+  assert.ok(f.some((x) => x.kind === "near"), JSON.stringify(f));
+});
+
+test("D3 a 12-word run shared across a line break is found once, not once per window", () => {
+  const f = findDuplicates({
+    "a.md": "one two three four five six seven eight nine ten eleven twelve thirteen fourteen",
+    "b.md": "alpha beta. one two three four five six\nseven eight nine ten eleven twelve thirteen gamma",
+  });
+  assert.equal(f.filter((x) => x.kind === "run").length, 1, JSON.stringify(f));
+});
+
+test("D4 short repeated phrases, table separators and unrelated text are not findings", () => {
+  const f = findDuplicates({
+    "a.md": "| a | b |\n|---|---|\nRead first.\nA completely different sentence about databases and schemas lives here.",
+    "b.md": "| a | b |\n|---|---|\nRead first.\nAnother unrelated sentence regarding colours and typography appears in this one.",
+  });
+  assert.deepEqual(f, []);
+});
+
+// ---- the repository
+
+test("D5 every repeat in rules, skills, tool descriptions and the core is on the allow-list", async () => {
+  const found = findDuplicates(await repoSources());
+  const allowed = new Set(allowlist.entries.map((e) => keyOf(e.id, e.sources)));
+  const loose = found.filter((f) => !allowed.has(keyOf(f.id, f.sources)));
+  assert.deepEqual(
+    loose.map((f) => ({ id: f.id, sources: f.sources, kind: f.kind, text: f.text.slice(0, 200) })),
+    [],
+    "remove the repeat, or add it to test/duplication-allowlist.json with a reason",
+  );
+});
+
+test("D6 every allow-list entry has a reason, is still a real repeat, and says when it will be fixed", async () => {
+  const present = new Set(findDuplicates(await repoSources()).map((f) => keyOf(f.id, f.sources)));
+  for (const e of allowlist.entries) {
+    assert.ok(typeof e.reason === "string" && e.reason.trim().length >= 15, `reason missing: ${e.id}`);
+    assert.ok(Array.isArray(e.sources) && e.sources.length >= 1, `sources missing: ${e.id}`);
+    assert.ok(e.fix === undefined || /^Phase \d+/.test(e.fix), `fix must name the phase: ${e.id}`);
+    assert.ok(present.has(keyOf(e.id, e.sources)), `stale entry, the repeat is gone: ${e.id}`);
+  }
+  assert.equal(new Set(allowlist.entries.map((e) => keyOf(e.id, e.sources))).size, allowlist.entries.length, "duplicate entry");
+});

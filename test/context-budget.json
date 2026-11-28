@@ -1,0 +1,20 @@
+{
+  "measuredOn": "2026-11-28",
+  "rule": "Each ceiling is the measured bytes plus 10%, rounded up to 10. The core keeps its older 6,000-byte ceiling (S3). Product targets for Phase 4 (300 B per tool description, 2,000 B per on-demand file) are in docs/product/context-budget.md.",
+  "core": { "rules/core.md": 6000 },
+  "mode": { "organic": 130, "full-delegation": 270 },
+  "tools": {
+    "qbit_ask": 300,
+    "qbit_declare": 410,
+    "qbit_recall": 150,
+    "qbit_remember": 320,
+    "subagent_cancel": 100,
+    "subagent_continue": 250,
+    "subagent_result": 70,
+    "subagent_run": 660,
+    "subagent_status": 110
+  },
+  "skills": { "interface-design": 280 },
+  "rules": { "review.md": 1520, "status.md": 0, "task.md": 1650, "test.md": 920 },
+  "alwaysLoaded": 9440
+}

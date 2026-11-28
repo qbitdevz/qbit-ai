@@ -1121,6 +1121,56 @@ inventory (`docs/product/methodologies.md`): "Sí, aprobado, arrancá la fase 0"
 12. Both repositories public and MIT.
 13. qbit-shell pins an exact tested Pi per release; a weekly CI job tries the newest Pi and reports.
 
+## D50. Phase 0a: open points of its build specification
+
+Date: 2026-11-28. Status: decided by Opus, pending owner review. Under D39, each point takes the
+recommended option. Specification: `docs/build/phase0/01-phase0.md`; measurements:
+`docs/product/context-budget.md`.
+
+1. **Node versions in CI.** 22, 24 and 26, on Linux, macOS and Windows (nine free jobs): 22 is the
+   lowest `engines` allows, 24 and 26 are the two current long-term-support lines (nodejs.org,
+   2026-11-28). Not chosen: 22 and 24 only (the owner's machine runs 26).
+2. **When CI runs.** On pushes to `main` and on every pull request, not on every branch push, so a
+   branch with a pull request is not tested twice. A newer run of the same ref cancels the older.
+3. **Actions pinned by SHA.** `actions/checkout` v7.0.1 and `actions/setup-node` v7.1.0 by commit,
+   the tag in a comment. They go stale; the owner or a worker bumps them at each release (no
+   Dependabot yet: it adds noise before there is a release flow). The workflow's condition: the
+   repository stays public and uses standard runners only, or the minutes are no longer free.
+4. **Ceilings are bytes, not tokens.** Each layer qbit-ai controls has a byte ceiling at measured
+   plus 10% (the core keeps 6,000). Tokens stay an estimate because bytes / 4 undercounted qbit-ai's
+   text by about 1.5 times on Haiku 5.5 (one run). Not chosen: a token ceiling, which would need a
+   tokenizer per model.
+5. **Ceilings fall with the text.** A ceiling more than 15% (plus 10 bytes) above its text fails, so
+   Phase 4's shortening has to lower the numbers in the same commit. Not chosen: ceilings that only
+   ever rise by hand.
+6. **The core as injected can pass 6,000 bytes.** The `{R}` and `{P}` placeholders become absolute
+   paths: 5,965 bytes in the file, 6,149 in the measured session. Recommended: keep the S3 test on
+   the file now; in Phase 4 the generated core uses short placeholders and a test renders it with a
+   long reference path. Not chosen: raising 6,000 now.
+7. **Duplication lint thresholds.** Repeated normalized sentence of 6 words or more, word-set
+   similarity of 0.8 or more on units of 8 words or more, and a 12-word run shared by two sources
+   (product.md 4.3). It found two repeats between the core and tool descriptions (`qbit_ask`,
+   `qbit_remember`); both were fixed by shortening the descriptions, so the allow-list starts empty.
+   A looser look (5 and 8 words) finds one more phrase, "one test per existing command that shares
+   the changed code" in `core.md` and `test.md`, left for Phase 4's rule records.
+8. **Two tool descriptions changed behavior text.** `qbit_ask` lost its rule list and the sentence
+   "Technical choices are yours"; `qbit_remember` lost the rule detail and points at A07. The rule
+   is still in the core. No behavior eval has run on the new text; the Phase 4 evals (product.md
+   7.2) are where that is checked. Not chosen: leaving the repeats on the allow-list.
+9. **Scripted provider: the spike worked.** Pi ran a full session, with qbit-ai loaded, against a
+   local OpenAI-compatible server declared in `models.json`; the model's scripted `write` call was
+   blocked by the declaration guard and the next request carried that result. Recommended home for
+   the one copy: qbit-ai (a small server and a runner, built as its own piece after Phase 0a),
+   because qbit-shell already depends on qbit-ai and never the reverse. CI for it needs the
+   pinned Pi installed on the runner. Not chosen: a separate package; an in-process `streamSimple`
+   provider (kept as the fallback in the build spec).
+10. **First tag.** Not created here. Recommended: the owner or the controller tags `v0.1.0` on
+    `main` after CI is green on the three systems, since the shell pins a tag.
+
+Alternatives considered and not chosen: also running CI on `windows-11-arm` or `macos-15-intel`;
+a nightly CI schedule now (the weekly newest-Pi check belongs to the scripted-provider piece);
+caching `npm` (the package has no dependencies).
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
