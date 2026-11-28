@@ -1,6 +1,6 @@
 // The only place that starts a child process (docs/build/delegation/01-runner.md section 3). No Pi imports.
 // Started exactly as bin/launch.mjs starts Pi: `pi` on PATH, the Windows `.cmd` shim through one command string.
-import { spawn, spawnSync } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 // @ts-ignore: plain ES module without types
 import { buildSpawn } from "../../bin/launch.mjs";
 
@@ -23,30 +23,61 @@ export type Child = {
   kill(): void;
 };
 
-/** The process layer behind the orphan sweep: injected in tests. */
+/** The process layer behind the orphan sweep: injected in tests. Nothing here blocks the event loop. */
 export type ProcLayer = {
-  /** Command line of a live process, or undefined when it is gone or cannot be read. */
-  commandLine(pid: number): string | undefined;
+  /** True when a process with this id exists (checked without signalling it). */
+  alive(pid: number): boolean;
+  /** Command lines of the live processes among `pids`, read in one call; a missing pid is gone or unreadable. */
+  commandLines(pids: number[]): Promise<Map<number, string>>;
   /** Stops the process and everything it started. */
   kill(pid: number): void;
 };
 
+const LOOKUP_TIMEOUT_MS = 10_000;
+
 export const defaultProc: ProcLayer = {
-  commandLine(pid) {
+  alive(pid) {
     try {
-      const r =
-        process.platform === "win32"
-          ? spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", `(Get-CimInstance Win32_Process -Filter "ProcessId=${Math.trunc(pid)}").CommandLine`], { encoding: "utf8", timeout: 10_000 })
-          : spawnSync("ps", ["-p", String(Math.trunc(pid)), "-o", "args="], { encoding: "utf8", timeout: 5000 });
-      const out = (r.stdout ?? "").trim();
-      return r.status === 0 && out !== "" ? out : undefined;
-    } catch {
-      return undefined;
+      process.kill(Math.trunc(pid), 0); // signal 0 only checks that the process exists
+      return true;
+    } catch (e) {
+      return (e as NodeJS.ErrnoException).code === "EPERM"; // it exists, we may not signal it
     }
+  },
+  commandLines(pids) {
+    const ids = [...new Set(pids.map((p) => Math.trunc(p)).filter((p) => Number.isInteger(p) && p > 0))];
+    if (ids.length === 0) return Promise.resolve(new Map());
+    const [file, args] =
+      process.platform === "win32"
+        ? [
+            "powershell",
+            [
+              "-NoProfile",
+              "-NonInteractive",
+              "-Command",
+              `Get-CimInstance Win32_Process -Filter "${ids.map((i) => `ProcessId=${i}`).join(" OR ")}" | ForEach-Object { "$($_.ProcessId)	$($_.CommandLine)" }`,
+            ],
+          ]
+        : ["ps", ["-p", ids.join(","), "-o", "pid=,args="]];
+    return new Promise((resolve) => {
+      try {
+        execFile(file, args, { encoding: "utf8", timeout: LOOKUP_TIMEOUT_MS, windowsHide: true }, (_err, stdout) => {
+          const out = new Map<number, string>();
+          // ps exits 1 when some pid is gone but still prints the others: read whatever came out
+          for (const line of String(stdout ?? "").split(/\r?\n/)) {
+            const m = /^\s*(\d+)[\t ]+(.+)$/.exec(line);
+            if (m && ids.includes(Number(m[1]))) out.set(Number(m[1]), m[2].trim());
+          }
+          resolve(out);
+        });
+      } catch {
+        resolve(new Map());
+      }
+    });
   },
   kill(pid) {
     try {
-      if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(Math.trunc(pid)), "/T", "/F"], { stdio: "ignore" });
+      if (process.platform === "win32") spawn("taskkill", ["/pid", String(Math.trunc(pid)), "/T", "/F"], { stdio: "ignore", windowsHide: true }).on("error", () => {}).unref();
       else process.kill(Math.trunc(pid), "SIGTERM");
     } catch {
       // already gone
@@ -120,7 +151,8 @@ export const spawnChild: SpawnFn = (spec) => {
     },
     kill: () => {
       const pid = child.pid;
-      if (pid === undefined) return;
+      // no process was ever started: nothing will exit or close, so finish now instead of waiting for it
+      if (pid === undefined) return finish(null);
       if (process.platform === "win32") {
         // the shim runs Pi under cmd.exe: stop the whole tree
         spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore" });

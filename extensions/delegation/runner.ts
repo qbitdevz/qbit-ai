@@ -2,6 +2,7 @@
 // Each worker is a separate `pi --mode json` process. The spawn, clock and timers are injected, so tests never start a model.
 // No Pi imports.
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { clipReport, buildBrief } from "./brief.ts";
 import { TASK_CAP_BYTES, type DelegationConfig } from "./config.ts";
@@ -40,7 +41,15 @@ export type RunRecord = {
   continuations: number;
   /** Process id of the live child, so a later session can stop it if this one dies. */
   pid?: number;
+  /** The session that started the run: its process id and Pi session id. A later session sweeps the record only once this process is gone. */
+  parentPid?: number;
+  parentSession?: string;
 };
+
+/** Finished records older than this are deleted at startup. */
+export const PRUNE_AFTER_MS = 30 * 86_400_000;
+/** How long a killed worker may take to exit before the run is finished anyway. */
+export const KILL_GRACE_MS = 5000;
 
 /** The longest list of touched paths shown in a result (the record keeps them all). */
 export const TOUCHED_SHOWN = 20;
@@ -55,6 +64,8 @@ export type RunParams = {
   background?: boolean;
   cwd: string;
   signal?: AbortSignal;
+  /** Pi session id of the caller, kept in the run record. */
+  session?: string;
 };
 
 export type RunResult = {
@@ -76,7 +87,16 @@ export type RunnerOptions = {
   config: DelegationConfig;
   env?: Env;
   now?: () => number;
-  timers?: { setInterval(fn: () => void, ms: number): unknown; clearInterval(handle: unknown): void };
+  timers?: {
+    setInterval(fn: () => void, ms: number): unknown;
+    clearInterval(handle: unknown): void;
+    setTimeout?(fn: () => void, ms: number): unknown;
+    clearTimeout?(handle: unknown): void;
+  };
+  /** Process id recorded as the owner of every run (this process by default). */
+  parentPid?: number;
+  /** Grace period between a kill and finishing the run anyway, in ms. */
+  killGraceMs?: number;
   newId?: () => string;
   /** How often the silence check runs, in ms. */
   tickMs?: number;
@@ -122,6 +142,8 @@ const normCwd = (p: string) => {
 type Live = {
   child: Child;
   killReason?: "cap-turns" | "cap-silent" | "cancelled";
+  /** Asks the child to stop and arms the hard stop. */
+  stop(reason: "cap-turns" | "cap-silent" | "cancelled"): void;
   lastEventAt: number;
   turnsBefore: number;
   done: Promise<RunResult>;
@@ -130,6 +152,9 @@ type Live = {
 export function createRunner(opts: RunnerOptions) {
   const now = opts.now ?? Date.now;
   const timers = opts.timers ?? { setInterval: (fn, ms) => setInterval(fn, ms), clearInterval: (h) => clearInterval(h as any) };
+  const setTimer = timers.setTimeout ?? ((fn: () => void, ms: number) => setTimeout(fn, ms).unref());
+  const clearTimer = timers.clearTimeout ?? ((h: unknown) => clearTimeout(h as any));
+  const parentPid = opts.parentPid ?? process.pid;
   const baseEnv = () => opts.env ?? process.env;
   const workersDir = join(opts.home, "workers");
   const records = new Map<string, RunRecord>();
@@ -148,37 +173,35 @@ export function createRunner(opts: RunnerOptions) {
   };
 
   const proc = opts.proc ?? defaultProc;
-  /** Stops a recorded process only if it is still the pi process this record started (its command line names the run's session folder). */
-  function stopOrphan(rec: RunRecord): boolean {
-    if (typeof rec.pid !== "number" || !Number.isInteger(rec.pid) || rec.pid <= 0 || rec.pid === process.pid) return false;
-    try {
-      const line = proc.commandLine(rec.pid);
-      if (line === undefined) return false;
-      const norm = line.replace(/[\\^"']/g, (c) => (c === "\\" ? "/" : "")).toLowerCase();
-      if (!norm.includes(`workers/${rec.id.toLowerCase()}/session`) || !norm.includes("--mode")) return false;
-      proc.kill(rec.pid);
-      return true;
-    } catch {
-      return false;
-    }
-  }
+  /** True when the command line is the pi process this record started (its session folder and --mode), not a reused pid. */
+  const isItsProcess = (rec: RunRecord, line: string): boolean => {
+    const norm = line.replace(/[\\^"']/g, (c) => (c === "\\" ? "/" : "")).toLowerCase();
+    return norm.includes(`workers/${rec.id.toLowerCase()}/session`) && norm.includes("--mode");
+  };
 
-  // Records of earlier sessions: a run that was "running" when its session ended is an error now.
+  // Records of earlier sessions. A run still "running" whose owning session is gone is an error now; one whose owner is alive
+  // belongs to that session and is not touched. Only the process lookup and the pruning wait: records are usable at once.
+  const orphans: RunRecord[] = [];
+  const stale: string[] = [];
   try {
     for (const name of readdirSync(workersDir)) {
       try {
         const rec = JSON.parse(readFileSync(recFile(name), "utf8")) as RunRecord;
-        if (rec && typeof rec.id === "string" && isRole(rec.agent)) {
-          if (rec.status === "running") {
-            rec.status = "error";
-            rec.error = "the session that started it ended while it ran";
-            if (stopOrphan(rec)) rec.error += "; its process was stopped";
-            rec.pid = undefined;
-            rec.endedAt = now();
-            save(rec);
-          }
-          records.set(rec.id, rec);
+        if (!(rec && typeof rec.id === "string" && isRole(rec.agent))) continue;
+        if (rec.status === "running") {
+          const owner = rec.parentPid;
+          if (typeof owner === "number" && proc.alive(owner)) continue; // a live session's worker
+          rec.status = "error";
+          rec.error = "the session that started it ended while it ran";
+          rec.endedAt = now();
+          if (typeof owner === "number") orphans.push(rec); // a record with no owner is from before owners were saved: its pid is not trusted
+          else rec.pid = undefined;
+          save(rec);
+        } else if (now() - (rec.endedAt ?? rec.startedAt ?? now()) > PRUNE_AFTER_MS) {
+          stale.push(rec.id);
+          continue;
         }
+        records.set(rec.id, rec);
       } catch {
         // an unreadable record is skipped
       }
@@ -186,6 +209,30 @@ export function createRunner(opts: RunnerOptions) {
   } catch {
     // no workers folder yet
   }
+
+  async function sweepAsync(): Promise<void> {
+    try {
+      const pids = [...new Set(orphans.map((r) => r.pid).filter((p): p is number => typeof p === "number" && Number.isInteger(p) && p > 0 && p !== process.pid))];
+      const lines = pids.length > 0 ? await proc.commandLines(pids) : new Map<number, string>();
+      for (const rec of orphans) {
+        try {
+          const line = typeof rec.pid === "number" ? lines.get(rec.pid) : undefined;
+          if (typeof rec.pid === "number" && line !== undefined && isItsProcess(rec, line)) {
+            proc.kill(rec.pid);
+            rec.error += "; its process was stopped";
+          }
+        } catch {
+          // a process that cannot be stopped is left alone
+        }
+        rec.pid = undefined;
+        save(rec);
+      }
+    } catch {
+      // the sweep never fails the session
+    }
+    await Promise.all(stale.map((id) => rm(join(workersDir, id), { recursive: true, force: true }).catch(() => {})));
+  }
+  const swept = sweepAsync();
 
   const refuse = (text: string): RunResult => ({ status: "refused", refused: true, text });
   const runningRecs = () => [...live.keys()].map((id) => records.get(id)!).filter(Boolean);
@@ -234,7 +281,7 @@ export function createRunner(opts: RunnerOptions) {
     text: render(rec),
   });
 
-  function start(rec: RunRecord, prompt: string, roleFile: string, signal?: AbortSignal, continueSession?: string): Promise<RunResult> {
+  function start(rec: RunRecord, prompt: string, roleFile: string, signal?: AbortSignal, continueSession?: string, session?: string): Promise<RunResult> {
     const caps = opts.config.caps[rec.agent];
     const reducer = createReducer();
     rec.status = "running";
@@ -266,18 +313,39 @@ export function createRunner(opts: RunnerOptions) {
       return Promise.resolve(toResult(rec));
     }
     rec.pid = child.pid;
+    rec.parentPid = parentPid;
+    if (session !== undefined) rec.parentSession = session;
     let resolveDone: (r: RunResult) => void = () => {};
     const done = new Promise<RunResult>((res) => {
       resolveDone = res;
     });
-    const entry: Live = { child, lastEventAt: now(), turnsBefore, done };
+    let ended = false;
+    let hardStop: unknown;
+    const entry: Live = {
+      child,
+      lastEventAt: now(),
+      turnsBefore,
+      done,
+      stop(reason) {
+        if (!entry.killReason) entry.killReason = reason;
+        child.kill();
+        // a kill that has no effect (no pid, or a process that ignores it) must not leave the run waiting for ever
+        if (hardStop === undefined && !ended) {
+          hardStop = setTimer(() => {
+            if (!ended) {
+              rec.error = "the worker did not stop after the kill; the run was finished without its exit";
+              finishRun(null);
+            }
+          }, opts.killGraceMs ?? KILL_GRACE_MS);
+        }
+      },
+    };
     live.set(rec.id, entry);
     save(rec);
 
     const kill = (reason: "cap-turns" | "cap-silent" | "cancelled") => {
       if (entry.killReason) return;
-      entry.killReason = reason;
-      child.kill();
+      entry.stop(reason);
     };
     const split = lineSplitter((line) => {
       entry.lastEventAt = now();
@@ -294,7 +362,10 @@ export function createRunner(opts: RunnerOptions) {
       const limit = caps.silentMinutes * 60_000 * (reducer.state.toolsRunning > 0 ? 3 : 1);
       if (now() - entry.lastEventAt > limit) kill("cap-silent");
     }, opts.tickMs ?? 5000);
-    child.onExit((code) => {
+    const finishRun = (code: number | null) => {
+      if (ended) return;
+      ended = true;
+      if (hardStop !== undefined) clearTimer(hardStop);
       split.end();
       timers.clearInterval(handle);
       live.delete(rec.id);
@@ -318,7 +389,8 @@ export function createRunner(opts: RunnerOptions) {
       } else rec.status = "done";
       save(rec);
       resolveDone(toResult(rec));
-    });
+    };
+    child.onExit(finishRun);
     if (signal) {
       if (signal.aborted) kill("cancelled");
       else signal.addEventListener("abort", () => kill("cancelled"), { once: true });
@@ -384,7 +456,7 @@ export function createRunner(opts: RunnerOptions) {
     };
     records.set(id, rec);
     const roleFile = writeRole(p.agent, id);
-    const done = start(rec, buildBrief({ role: p.agent, task: p.task, spec: p.spec, surfaces }), roleFile, p.signal);
+    const done = start(rec, buildBrief({ role: p.agent, task: p.task, spec: p.spec, surfaces }), roleFile, p.signal, undefined, p.session);
     if (p.background && rec.status === "running") {
       return {
         id,
@@ -396,7 +468,7 @@ export function createRunner(opts: RunnerOptions) {
     return done;
   }
 
-  async function cont(p: { id: string; message?: string; cwd?: string; signal?: AbortSignal }): Promise<RunResult> {
+  async function cont(p: { id: string; message?: string; cwd?: string; signal?: AbortSignal; session?: string }): Promise<RunResult> {
     const rec = records.get(p.id);
     if (!rec) return refuse(`Refused: there is no run "${p.id}".`);
     if (live.has(p.id) || rec.status === "running") return refuse(`Refused: ${p.id} is still running.`);
@@ -409,16 +481,13 @@ export function createRunner(opts: RunnerOptions) {
     rec.continuations += 1;
     const files = rec.touched.length > 0 ? `\nRe-read these files first: ${shownTouched(rec.touched).join(", ")}` : "";
     const prompt = `${p.message && p.message.trim() !== "" ? p.message.trim() : DEFAULT_CONTINUE}${files}\n\n`;
-    return start(rec, prompt, join(workersDir, rec.id, "role.md"), p.signal, rec.session);
+    return start(rec, prompt, join(workersDir, rec.id, "role.md"), p.signal, rec.session, p.session);
   }
 
   function cancel(id: string): RunResult {
     const entry = live.get(id);
     if (!entry) return refuse(`Refused: ${id} is not running.`);
-    if (!entry.killReason) {
-      entry.killReason = "cancelled";
-      entry.child.kill();
-    }
+    if (!entry.killReason) entry.stop("cancelled");
     return { id, status: "running", text: `subagent ${id}: cancelling; its session is kept and can be continued.` };
   }
 
@@ -457,8 +526,7 @@ export function createRunner(opts: RunnerOptions) {
   function killAll(): number {
     let n = 0;
     for (const entry of live.values()) {
-      if (!entry.killReason) entry.killReason = "cancelled";
-      entry.child.kill();
+      entry.stop(entry.killReason ?? "cancelled");
       n++;
     }
     return n;
@@ -466,7 +534,7 @@ export function createRunner(opts: RunnerOptions) {
 
   const running = () => runningRecs().map((r) => ({ id: r.id, agent: r.agent as string, surfaces: r.surfaces, cwd: r.cwd }));
 
-  return { run, continue: cont, cancel, killAll, status, result, continuable, running, records: () => [...records.values()] };
+  return { swept, run, continue: cont, cancel, killAll, status, result, continuable, running, records: () => [...records.values()] };
 }
 
 export type Runner = ReturnType<typeof createRunner>;

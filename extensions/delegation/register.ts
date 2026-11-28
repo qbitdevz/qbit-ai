@@ -23,6 +23,15 @@ export type Deps = {
   spawn?: SpawnFn;
 };
 
+const sessionIdOf = (ctx: any): string | undefined => {
+  try {
+    const id = ctx?.sessionManager?.getSessionId?.();
+    return typeof id === "string" ? id : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 const reply = (r: RunResult) => ({
   content: [{ type: "text" as const, text: r.text }],
   details: { id: r.id, status: r.status, turns: r.turns, session: r.session, touched: r.touched },
@@ -54,7 +63,7 @@ export function registerDelegation(pi: { registerTool(tool: any): unknown; on?(e
     description: RUN_DESCRIPTION,
     parameters: schemas.run,
     async execute(_id: string, params: any, signal: AbortSignal | undefined, _onUpdate: unknown, ctx: any) {
-      return reply(await runner.run({ ...params, cwd: ctx.cwd, signal }));
+      return reply(await runner.run({ ...params, cwd: ctx.cwd, signal, session: sessionIdOf(ctx) }));
     },
   } as any);
 
@@ -65,7 +74,7 @@ export function registerDelegation(pi: { registerTool(tool: any): unknown; on?(e
       "Continue a cut-off worker in its own session, with a new window of limits. Only after the user decided (continue, switch model or stop). message: what to tell it; default says to continue without repeating completed steps.",
     parameters: schemas.cont,
     async execute(_id: string, params: any, signal: AbortSignal | undefined, _onUpdate: unknown, ctx: any) {
-      return reply(await runner.continue({ id: params.id, message: params.message, cwd: ctx.cwd, signal }));
+      return reply(await runner.continue({ id: params.id, message: params.message, cwd: ctx.cwd, signal, session: sessionIdOf(ctx) }));
     },
   } as any);
 

@@ -148,17 +148,28 @@ lists before any continue (design 5, "Half-written files"); a write made through
 - `subagent_status(id?)`: a line per run: id, agent, status, turns, unit, seconds since the last event.
 - `subagent_result(id)`: the report of a finished run again; `still running` otherwise.
 - **Workers do not outlive the session (M2).** The extension handles `session_shutdown` and kills every live
-  worker (each ends `cancelled`). At startup, a record still `running` becomes `error`; if its `pid` is alive and its
-  command line names `workers/<id>/session` and `--mode` (so it is the pi the record started, not a reused pid),
-  that process tree is stopped too; any other process is left alone. The process layer (command line, kill) is injected in tests.
+  worker (each ends `cancelled`). Every record stores its owner: `parentPid` (the session process) and `parentSession` (Pi session id).
+  **Startup sweep (R3, R4-001).** Several qbit-ai sessions share one home, so a `running` record is swept only when its
+  `parentPid` is no longer alive (checked with signal 0, nothing is killed to find out); a record of a live parent is not
+  read into this runner, not rewritten and its process is not looked up. A swept record becomes `error` at once (records are
+  usable when the runner is created); a record with no `parentPid` (written before owners were saved) becomes `error` and
+  its pid is not trusted or killed. The process work then runs asynchronously (`runner.swept` resolves when done) and never
+  blocks registration: one batched lookup of the command lines of all swept pids (one `Get-CimInstance` or `ps` call, 10 s
+  timeout, async), and a pid whose command line names `workers/<id>/session` and `--mode` (so it is the pi the record started,
+  not a reused pid) has its process tree stopped; any other process is left alone. The same pass deletes **finished**
+  records (not `running`) older than 30 days (by `endedAt`). The process layer (alive, command lines, kill) is injected in tests.
+  Residual risk: a reused parent pid keeps an orphan record from being swept until that pid is gone too.
+- **Hard stop (R3).** A kill (cap, cancel, `killAll`) arms a grace timer (5 s). If the child has not closed or exited by
+  then, or had no pid to kill, the run is finished anyway with the kill's status (`cap-turns`, `cap-silent` or `cancelled`) and
+  an error note, and its slot is freed. A child that never started (error event, code 127) finishes at once, also when `kill()` is called on it.
 - A synchronous failure to start the process ends the record `error` at once (m5). A result lists the first 20
   `Touched` paths and "and N more" (m6). On POSIX the run also ends on the `exit` event if `close` has not come 500 ms later (m9).
 - `subagent_cancel(id)`: stops the process; status `cancelled`. The tool's abort signal does the same
   for a run that waits for it.
 - **Run records.** `<home>/workers/<id>/run.json` (id, agent, unit, project, status, turns, session
   file, touched files, times) is written at start and at every end, so a restarted session can
-  continue, ask for results, and A08 can find a cut-off unit. The record holds the child's `pid` while it runs. A record that cannot be written never
-  fails a run. Records are not pruned (D42).
+  continue, ask for results, and A08 can find a cut-off unit. The record holds the child's `pid` while it runs, and its owner (`parentPid`, `parentSession`). A record that cannot be written never
+  fails a run. Finished records older than 30 days are pruned at startup (above).
 - **Unit.** `<agent>|<spec>` when a spec is given, else `<agent>|<sha-1 of the task>` (A08).
 
 ## 7. Events (D32)
@@ -195,6 +206,10 @@ Spawn, clock and file system are injected; a fake child plays recorded JSONL lin
 15. In a process with `QBIT_AI_CHILD=1` the extension registers no tool.
 16. The real spawn, with a stand-in command that echoes events, reads LF-framed lines, including a
     line split across two chunks and a `U+2028` inside a string.
+17. Review findings, each seen failing first: two runners on one home, the second never kills or rewrites the first's live worker, and sweeps it
+    once its parent is dead (R3-startup-sweep); the sweep is asynchronous, makes one lookup for all pids and prunes records older than 30 days,
+    only finished ones (R4-001); a child that ignores the kill is finished after the grace period, a child that exits in time clears the timer, the real
+    spawn with a missing folder reports code 127 and `kill()` on it finishes (R3-kill-noop).
 
 ## 9. Smoke check (2026-11-28, real Pi)
 
