@@ -1,7 +1,7 @@
 // docs/build/delegation/02-wave2-guards.md section 8.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createGuards } from "../extensions/guards/runner.ts";
@@ -10,6 +10,18 @@ import { GUARDS } from "../extensions/guards/registry.ts";
 import { A08, R09, R15 } from "../extensions/guards/delegation.ts";
 import { GUARD_IDS } from "../extensions/guards/types.ts";
 import { unitKey } from "../extensions/delegation/unit.ts";
+
+/** A directory link that always gets created: a symlink, else a junction (needs no privilege on Windows). */
+function link(target: string, path: string) {
+  mkdirSync(join(path, ".."), { recursive: true });
+  try {
+    symlinkSync(target, path, "dir");
+  } catch (e) {
+    if (process.platform === "win32" && /EPERM|EACCES/.test(String((e as Error).message))) symlinkSync(target, path, "junction");
+    else throw e;
+  }
+  assert.ok(lstatSync(path).isSymbolicLink() || process.platform === "win32", "the link exists");
+}
 
 type Running = { id: string; agent: string; surfaces: string[] };
 type Opts = {
@@ -217,18 +229,10 @@ test("9 full delegation path guard on write and edit", async () => {
   }
   assert.equal(reason(await f.call("write", { path: "odd/tasks/x.md", paths: ["src/a.ts"] })), BLOCK);
   assert.equal(f.events().at(-1).detail, "path guard");
-  // a symlink under odd/ pointing outside
-  try {
-    mkdirSync(join(f.project, "odd"), { recursive: true });
-    mkdirSync(join(f.project, "outside"), { recursive: true });
-    symlinkSync(join(f.project, "outside"), join(f.project, "odd", "link"), "junction");
-    assert.equal(reason(await f.call("write", { path: "odd/link/n.md" })), BLOCK);
-  } catch (e) {
-    if (!/EPERM|EACCES/.test(String((e as Error).message))) throw e;
-  }
-  // a moved contract file is allowed by its exact path only
-  const m = fx({ env: { QBIT_MODE: "full-delegation" } });
-  writeFileSync(join(m.home, "settings.json"), "{}");
+  // a link under odd/ pointing outside (a real symlink, or a junction when the platform refuses one)
+  mkdirSync(join(f.project, "outside"), { recursive: true });
+  link(join(f.project, "outside"), join(f.project, "odd", "link"));
+  assert.equal(reason(await f.call("write", { path: "odd/link/n.md" })), BLOCK);
   const org = fx();
   await org.g.sessionStart({}, org.ctx);
   assert.equal(await org.call("write", { path: "src/a.ts" }), undefined);
@@ -253,10 +257,10 @@ test("10 full delegation: a shell write gets one notice", async () => {
     assert.equal(v, undefined);
     return noticeText(await f.g.toolResult({ toolCallId: id, toolName: "bash", input: { command }, content: [{ type: "text", text: "ok" }], isError: false }, f.ctx));
   };
-  for (const c of ["echo x > f.txt", "cat a >> b", "echo x | tee f", "sed -i s/a/b/ f"]) {
+  for (const c of ["echo x > f.txt", "cat a >> b", "echo x | tee f", "sed -i s/a/b/ f", 'echo "a > b" > f.txt', 'echo x > "f.txt"']) {
     assert.match((await sh(c)) ?? "", new RegExp(`${NOTICE.replace(/[[\]]/g, "\\$&")} .*full delegation: this command writes files; code goes to a writer\\.`), c);
   }
-  for (const c of ["ls", "echo x 2>&1", "ls > /dev/null", "git status"]) assert.doesNotMatch((await sh(c)) ?? "", /writes files/, c);
+  for (const c of ["ls", "echo x 2>&1", "ls > /dev/null", "git status", 'echo "a > b"', "grep '>' f.txt", "echo 'x >> y'", 'echo "tee" "sed -i"']) assert.doesNotMatch((await sh(c)) ?? "", /writes files/, c);
   assert.ok(f.events().some((e) => e.guard === "R09" && e.outcome === "notice"));
   const org = fx();
   await org.g.sessionStart({}, org.ctx);
@@ -287,6 +291,21 @@ test("11 a worker enforces its own edit surfaces", async () => {
   assert.match(reason(await bad.call("write", { path: "a.ts" })) ?? "", /outside this worker's allowed edit surfaces/);
 });
 
+test("R3-surface-symlink a worker cannot write through a link inside its surface that points outside", async () => {
+  const f = fx({ env: { QBIT_AI_CHILD: "1", QBIT_AI_SURFACES: JSON.stringify(["src"]) } });
+  await f.g.sessionStart({}, f.ctx);
+  mkdirSync(join(f.project, "src", "real"), { recursive: true });
+  mkdirSync(join(f.project, "outside"), { recursive: true });
+  link(join(f.project, "outside"), join(f.project, "src", "link"));
+  for (const tool of ["write", "edit"]) {
+    const r = reason(await f.call(tool, { path: "src/link/n.ts" }));
+    assert.match(r ?? "", /outside this worker's allowed edit surfaces/, tool);
+    assert.match(reason(await f.call(tool, { path: "src/link/deep/new/n.ts" })) ?? "", /outside this worker's allowed edit surfaces/, tool);
+    assert.equal(await f.call(tool, { path: "src/real/n.ts" }), undefined);
+    assert.equal(await f.call(tool, { path: "src/new/dir/n.ts" }), undefined);
+  }
+});
+
 test("12 guards.R09 off skips admission and the path guard, not a worker's own surfaces", async () => {
   const f = fx({ env: { QBIT_MODE: "full-delegation" }, settings: { guards: { R09: "off" } } });
   await f.g.sessionStart({}, f.ctx);
@@ -312,6 +331,32 @@ test("13 R15: the spec must be an existing regular file", async () => {
   assert.equal(await ask("odd/tasks/x.md"), undefined);
   assert.match(reason(await ask("odd/tasks/nope.md", "review")) ?? "", /is not a file/);
   assert.equal(f.events().some((e) => e.guard === "R15" && e.detail === "spec not a file"), true);
+});
+
+test("R15-symlink a spec that reaches outside the project through a link is not a file", async () => {
+  const f = fx();
+  await f.g.sessionStart({}, f.ctx);
+  f.put("odd/tasks/x.md");
+  await f.tracked();
+  const out = join(f.base, "elsewhere");
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "spec.md"), "x");
+  link(out, join(f.project, "odd", "tasks", "linked"));
+  const ask = (spec: string) => f.call("subagent_run", { agent: "worker", task: "t", spec, surfaces: ["src/a.ts"] });
+  assert.match(reason(await ask("odd/tasks/linked/spec.md")) ?? "", /^Refused: Spec must name an existing task file .*"odd\/tasks\/linked\/spec\.md" is not a file\.$/);
+  assert.equal(await ask("odd/tasks/x.md"), undefined);
+});
+
+test("R3-disjoint-unparseable an unparseable surface is never disjoint: organic admission refuses", async () => {
+  const f = fx({ running: [{ id: "w1", agent: "worker", surfaces: ["../outside"] }] });
+  await f.g.sessionStart({}, f.ctx);
+  await f.declare();
+  const r = await f.launch({ surfaces: ["src/a.ts"] });
+  assert.match(reason(r) ?? "", /organic mode do understood work yourself/);
+  const ok = fx({ running: [{ id: "w1", agent: "worker", surfaces: ["lib"] }] });
+  await ok.g.sessionStart({}, ok.ctx);
+  await ok.declare();
+  assert.equal(await ok.launch({ surfaces: ["src/a.ts"] }), undefined);
 });
 
 test("14 R15: an interface task's brief names the system file and the skill", async () => {
@@ -344,7 +389,7 @@ test("15 A08: a cut-off unit is continued, not relaunched", async () => {
   assert.equal(f.events().at(-1).guard, "A08");
   assert.equal(f.events().at(-1).detail, "cap-turns");
   assert.equal(await f.launch({ surfaces: ["src/a.ts"], spec: "odd/tasks/x.md, T2" }), undefined);
-  assert.equal(await f.launch({ surfaces: ["src/a.ts"], spec }) === undefined, false);
+  assert.equal(reason(await f.launch({ surfaces: ["src/a.ts"], spec })), "Refused: this unit was cut off (run w7, cap-turns). Ask the user, then continue it with subagent_continue w7; do not relaunch it.");
   // the unit key without a spec is the task text
   const g = fx({ cut: { [unitKey("explore", undefined, "where is x")]: { id: "w2", status: "error" } } });
   await g.g.sessionStart({}, g.ctx);

@@ -105,7 +105,9 @@ export const PATH_GUARD_REASON = "Blocked: full delegation: give this to a write
 
 /** `>` or `>>` to something other than `&n` or /dev/null, `tee`, or `sed -i`. */
 export function shellWrites(command: string): boolean {
-  const c = command.replace(/\d*>&\d+/g, " ").replace(/\d*>>?\s*\/dev\/null/g, " ");
+  // a quoted string is data: an operator inside it writes nothing (a quoted redirect target stays a target)
+  const bare = command.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
+  const c = bare.replace(/\d*>&\d+/g, " ").replace(/\d*>>?\s*\/dev\/null/g, " ");
   return />>?\s*[^\s|&;<>]/.test(c) || /\btee\b/.test(c) || /\bsed\s+(?:-[A-Za-z]*\s+)*-[A-Za-z]*i/.test(c);
 }
 
@@ -145,7 +147,10 @@ function childSurfaces(g: GuardInput): GuardResult {
   if (g.tool !== "write" && g.tool !== "edit") return ALLOW;
   if (g.surfaces === undefined) return ALLOW;
   for (const p of g.paths) {
-    if (!g.surfaces.some((s) => matchSurface(g.projectRoot, s, p))) {
+    // lexical match, and the real path (links resolved) must be inside the surface too
+    const realRoot = realish(g.projectRoot);
+    const real = realish(p);
+    if (!g.surfaces.some((s) => matchSurface(g.projectRoot, s, p) && matchSurface(realRoot, s, real))) {
       return deny("R09", `Blocked: ${p} is outside this worker's allowed edit surfaces (${g.surfaces.join(", ")}).`, "outside surfaces");
     }
   }
@@ -157,7 +162,8 @@ function disjoint(root: string, a: string[], b: string[]): boolean {
     const px = parseSurface(x, root);
     for (const y of b) {
       const py = parseSurface(y, root);
-      if (px.ok && py.ok && overlaps(root, px.prefix, py.prefix)) return false;
+      // fail closed: a surface that cannot be parsed might overlap anything
+      if (!px.ok || !py.ok || overlaps(root, px.prefix, py.prefix)) return false;
     }
   }
   return true;
@@ -280,7 +286,9 @@ function run15(g: GuardInput): GuardResult {
   if (spec !== "") {
     const first = spec.split(",")[0].trim();
     const abs = resolve(g.projectRoot, first);
-    if (first === "" || insideRoot(g.projectRoot, abs) === undefined || !isFile(abs)) {
+    const real = realish(abs);
+    const realRoot = realish(g.projectRoot);
+    if (first === "" || insideRoot(g.projectRoot, abs) === undefined || insideRoot(realRoot, real) === undefined || !isFile(abs)) {
       return deny("R15", `Refused: Spec must name an existing task file (odd/tasks/<feature>.md); "${first}" is not a file.`, "spec not a file");
     }
   }

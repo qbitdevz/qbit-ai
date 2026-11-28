@@ -334,6 +334,7 @@ test("13 run.json is written and a new runner finds the cut-off unit", async () 
     packageRoot: "P",
     config: loadDelegationConfig(join(f.home, "settings.json")),
     env: {},
+    now: () => f.clock.t, // the record was written under the fixture's clock: it is not 30 days old
   });
   const hit = again.continuable(unitKey("worker", "odd/tasks/x.md, T1, S1", "do it"), f.cwd);
   assert.equal(hit?.id, "w1");
@@ -537,44 +538,204 @@ test("M2 killAll stops every live worker", async () => {
   assert.deepEqual(f.children.map((c) => c.killed), [1, 1]);
 });
 
-function orphanHome(status: string, pid: number | undefined) {
+function orphanHome(status: string, pid: number | undefined, extra: Record<string, unknown> = {}) {
   const f = fixture();
   const dir = join(f.home, "workers", "wOld");
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     join(dir, "run.json"),
-    JSON.stringify({ id: "wOld", agent: "worker", unit: "u", cwd: f.cwd, surfaces: [], skills: [], model: "m", status, turns: 0, touched: [], startedAt: 1, continuations: 0, pid }),
+    JSON.stringify({ id: "wOld", agent: "worker", unit: "u", cwd: f.cwd, surfaces: [], skills: [], model: "m", status, turns: 0, touched: [], startedAt: 1, continuations: 0, pid, parentPid: 9001, ...extra }),
   );
   return f;
 }
-const withProc = (f: ReturnType<typeof fixture>, proc: any) =>
-  createRunner({ spawn: () => { throw new Error("no"); }, home: f.home, packageRoot: "P", config: loadDelegationConfig(join(f.home, "settings.json")), env: {}, proc });
-
-test("M2 startup kills a still-running orphan only when its command line is the one the record started", () => {
+/** A process layer for the sweep: parent 9001 is dead unless `alive` says otherwise. */
+function fakeProc(over: Record<string, any> = {}) {
   const killed: number[] = [];
-  const ok = withProc(orphanHome("running", 4242), {
-    commandLine: () => `node pi --mode json --session-dir ${join("x", "workers", "wOld", "session")}`,
-    kill: (pid: number) => killed.push(pid),
-  });
-  assert.deepEqual(killed, [4242]);
+  const lookups: number[][] = [];
+  const proc = {
+    alive: (_pid: number) => false,
+    commandLines: async (pids: number[]) => {
+      lookups.push(pids);
+      return new Map<number, string>();
+    },
+    kill: (pid: number) => {
+      killed.push(pid);
+    },
+    ...over,
+  };
+  return { proc, killed, lookups };
+}
+const withProc = (f: ReturnType<typeof fixture>, proc: any, extra: Record<string, unknown> = {}) =>
+  createRunner({ spawn: () => { throw new Error("no"); }, home: f.home, packageRoot: "P", config: loadDelegationConfig(join(f.home, "settings.json")), env: {}, proc, ...extra });
+
+test("M2 startup kills a still-running orphan only when its command line is the one the record started", async () => {
+  const cmd = `node pi --mode json --session-dir ${join("x", "workers", "wOld", "session")}`;
+  const a = fakeProc({ commandLines: async () => new Map([[4242, cmd]]) });
+  const ok = withProc(orphanHome("running", 4242), a.proc);
+  await ok.swept;
+  assert.deepEqual(a.killed, [4242]);
   const rec = ok.records().find((r) => r.id === "wOld")!;
   assert.equal(rec.status, "error");
   assert.match(rec.error ?? "", /ended while it ran/);
+  assert.match(rec.error ?? "", /its process was stopped/);
 
-  const killed2: number[] = [];
-  const other = withProc(orphanHome("running", 4242), { commandLine: () => "chrome.exe --foo", kill: (pid: number) => killed2.push(pid) });
-  assert.deepEqual(killed2, []);
+  const b = fakeProc({ commandLines: async () => new Map([[4242, "chrome.exe --foo"]]) });
+  const other = withProc(orphanHome("running", 4242), b.proc);
+  await other.swept;
+  assert.deepEqual(b.killed, []);
   assert.equal(other.records().find((r) => r.id === "wOld")!.status, "error");
 
-  const killed3: number[] = [];
-  const gone = withProc(orphanHome("running", 4242), { commandLine: () => undefined, kill: (pid: number) => killed3.push(pid) });
-  assert.deepEqual(killed3, []);
+  const c = fakeProc();
+  const gone = withProc(orphanHome("running", 4242), c.proc);
+  await gone.swept;
+  assert.deepEqual(c.killed, []);
   assert.equal(gone.records().find((r) => r.id === "wOld")!.status, "error");
 
-  const killed4: number[] = [];
-  withProc(orphanHome("done", 4242), { commandLine: () => "pi --session-dir workers/wOld/session", kill: (pid: number) => killed4.push(pid) });
-  assert.deepEqual(killed4, []);
+  const d = fakeProc({ commandLines: async () => new Map([[4242, cmd]]) });
+  await withProc(orphanHome("done", 4242), d.proc).swept;
+  assert.deepEqual(d.killed, []);
+  assert.deepEqual(d.lookups, []);
 });
+
+test("R3-startup-sweep two runners on one home: the second never touches the live first session's workers", async () => {
+  const f = fixture();
+  const alive = new Set([111, 222]);
+  const cmd = (id: string) => `node pi --mode json --session-dir ${join("x", "workers", id, "session")}`;
+  const a = fakeProc({ alive: (p: number) => alive.has(p), commandLines: async () => new Map([[777, cmd("wA")]]) });
+  const spawn: SpawnFn = (spec) => Object.assign(new FakeChild(spec), { pid: 777 });
+  const mk = (parentPid: number, spawnFn: SpawnFn, newId: () => string) =>
+    createRunner({ spawn: spawnFn, home: f.home, packageRoot: "P", config: loadDelegationConfig(join(f.home, "settings.json")), env: {}, proc: a.proc, parentPid, newId, timers: { setInterval: () => 1, clearInterval() {} } });
+  const first = mk(111, spawn, () => "wA");
+  void first.run({ agent: "worker", task: "t", spec: "s", surfaces: ["a"], cwd: f.cwd, session: "pi-session-1" } as any);
+  const onDisk = () => JSON.parse(readFileSync(join(f.home, "workers", "wA", "run.json"), "utf8"));
+  assert.equal(onDisk().status, "running");
+  assert.equal(onDisk().parentPid, 111);
+  assert.equal(onDisk().parentSession, "pi-session-1");
+
+  const second = mk(222, () => { throw new Error("no"); }, () => "wB");
+  await second.swept;
+  assert.deepEqual(a.killed, [], "a live parent's worker is not killed");
+  assert.deepEqual(a.lookups, [], "and its process is not even looked up");
+  assert.equal(onDisk().status, "running", "and its record is not rewritten");
+  assert.equal(second.records().some((r) => r.id === "wA"), false);
+
+  // the first session dies: now the record is an orphan
+  alive.delete(111);
+  const third = mk(222, () => { throw new Error("no"); }, () => "wC");
+  await third.swept;
+  assert.deepEqual(a.killed, [777]);
+  assert.equal(onDisk().status, "error");
+  assert.equal(third.records().find((r) => r.id === "wA")?.status, "error");
+});
+
+test("R4-001 the sweep is asynchronous, looks every process up in one call, and prunes old finished records", async () => {
+  const f = fixture();
+  const mkRec = (id: string, status: string, pid: number | undefined, endedAt: number | undefined) => {
+    const dir = join(f.home, "workers", id);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, "run.json"),
+      JSON.stringify({ id, agent: "worker", unit: id, cwd: f.cwd, surfaces: [], skills: [], model: "m", status, turns: 0, touched: [], startedAt: 1, endedAt, continuations: 0, pid, parentPid: 9001 }),
+    );
+  };
+  const DAY = 86_400_000;
+  const NOW = 100 * DAY;
+  mkRec("o1", "running", 11, undefined);
+  mkRec("o2", "running", 12, undefined);
+  mkRec("o3", "running", 13, undefined);
+  mkRec("old", "done", undefined, NOW - 31 * DAY);
+  mkRec("oldErr", "error", undefined, NOW - 45 * DAY);
+  mkRec("fresh", "done", undefined, NOW - 2 * DAY);
+  mkRec("oldRunning", "running", undefined, undefined); // startedAt 1 but still running: an orphan, never pruned
+  let release: (m: Map<number, string>) => void = () => {};
+  const gate = new Promise<Map<number, string>>((res) => (release = res));
+  const p = fakeProc({ commandLines: (pids: number[]) => (p.lookups.push(pids), gate) });
+  const runner = withProc(f, p.proc, { now: () => NOW });
+  // construction returned: records are usable at once, the process lookup is still pending
+  assert.equal(runner.records().find((r) => r.id === "o1")?.status, "error");
+  assert.equal(runner.records().some((r) => r.id === "fresh"), true);
+  assert.equal(runner.records().some((r) => r.id === "old"), false);
+  assert.deepEqual(p.killed, []);
+  release(new Map([[11, "pi --mode json workers/o1/session"], [12, "pi --mode json workers/o2/session"]]));
+  await runner.swept;
+  assert.equal(p.lookups.length, 1, "one lookup for all records");
+  assert.deepEqual([...p.lookups[0]].sort(), [11, 12, 13]);
+  assert.deepEqual(p.killed.sort(), [11, 12]);
+  const has = (id: string) => existsSync(join(f.home, "workers", id));
+  assert.equal(has("old"), false);
+  assert.equal(has("oldErr"), false);
+  assert.equal(has("fresh"), true);
+  assert.equal(has("oldRunning"), true);
+  assert.equal(has("o1"), true);
+});
+
+test("R4-001 the real process layer does not block with spawnSync for a lookup", () => {
+  const src = readFileSync(new URL("../extensions/delegation/process.ts", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("export const defaultProc"), src.indexOf("export type SpawnFn"));
+  assert.doesNotMatch(body, /spawnSync/);
+});
+
+test("R3-kill-noop a child that never stops is finished as cancelled after the grace period", async () => {
+  const f = fixture();
+  const pending: { fn: () => void; ms: number; live: boolean }[] = [];
+  const stubborn: SpawnFn = (spec) => {
+    const c = new FakeChild(spec);
+    c.kill = () => { c.killed++; }; // kill is a no-op: no close, no exit
+    return c;
+  };
+  const runner = createRunner({
+    spawn: stubborn, home: f.home, packageRoot: "P", config: loadDelegationConfig(join(f.home, "settings.json")), env: {},
+    timers: { setInterval: () => 1, clearInterval() {}, setTimeout: (fn: () => void, ms: number) => (pending.push({ fn, ms, live: true }), pending.length), clearTimeout: (h: unknown) => { pending[(h as number) - 1].live = false; } } as any,
+    killGraceMs: 1234,
+    newId: () => "wS",
+  });
+  const p = runner.run({ agent: "worker", task: "t", spec: "s", surfaces: ["a"], cwd: f.cwd });
+  runner.cancel("wS");
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].ms, 1234);
+  pending[0].fn();
+  const r = await p;
+  assert.equal(r.status, "cancelled");
+  assert.match(r.text, /did not stop/);
+  assert.equal(JSON.parse(readFileSync(join(f.home, "workers", "wS", "run.json"), "utf8")).status, "cancelled");
+  // the slot is free again
+  assert.equal(runner.running().length, 0);
+});
+
+test("R3-kill-noop a child that exits in time clears the hard stop", async () => {
+  const f = fixture();
+  const cleared: unknown[] = [];
+  const runner = createRunner({
+    spawn: (spec) => new FakeChild(spec), home: f.home, packageRoot: "P", config: loadDelegationConfig(join(f.home, "settings.json")), env: {},
+    timers: { setInterval: () => 1, clearInterval() {}, setTimeout: () => 7, clearTimeout: (h: unknown) => cleared.push(h) } as any,
+    newId: () => "wT",
+  });
+  const p = runner.run({ agent: "worker", task: "t", spec: "s", surfaces: ["a"], cwd: f.cwd });
+  runner.cancel("wT");
+  assert.equal((await p).status, "cancelled");
+  assert.deepEqual(cleared, [7]);
+});
+
+test("R3-kill-noop the real spawn: a start failure is an error event with code 127, and kill() afterwards finishes too", async () => {
+  const missing = join(mkdtempSync(join(tmpdir(), "qbit-err-")), "no-such-folder");
+  const child = spawnChild({ command: "pi", args: ["--mode", "json"], env: { ...process.env } as any, cwd: missing, stdin: "" });
+  const errs: string[] = [];
+  child.onStderr((c) => errs.push(c));
+  const code = await new Promise<number | null>((res) => child.onExit(res));
+  assert.equal(code, 127);
+  assert.match(errs.join(""), /could not start pi/);
+  assert.equal(child.pid, undefined);
+  child.kill(); // no pid, already finished: nothing throws
+
+  const again = spawnChild({ command: "pi", args: [], env: { ...process.env } as any, cwd: missing, stdin: "" });
+  let calls = 0;
+  const done = new Promise<void>((res) => again.onExit(() => (calls++, res())));
+  again.kill(); // no pid: the child is finished at once, not left waiting
+  await done;
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(calls, 1, "exit is reported once");
+});
+
 
 test("M2 the child's pid is saved in the record while it runs and cleared after", async () => {
   const f = fixture();

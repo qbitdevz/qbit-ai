@@ -66,7 +66,7 @@ and made relative). It is **not narrow** when: empty, `.`, `/`, a drive root, co
 segment, resolves outside the root, has a segment `.git` or `node_modules` or one ending in a space or a dot (m7), contains a control character, or is a glob with no folder before its first wildcard (`**`, `*`,
 `**/*.ts`; `*.ts` is also refused). `src/**`, `src/app/*.ts`, `test/x.test.ts`, `package.json` are narrow.
 Two surfaces overlap when one is the other or a folder prefix of the other (compared on the part
-before the first wildcard).
+before the first wildcard). Disjointness fails closed: a surface that cannot be parsed counts as overlapping (not disjoint) with everything.
 
 ### 3.3 Full-delegation path guard (`tool_call` on `write` and `edit`, primary session, mode full delegation)
 
@@ -77,7 +77,8 @@ plus exactly the contract file (`contract.path`, default `bcdd/contrato.md`). Ev
 location and extension, not content. Organic mode: no limit. A shell write is not seen; in full
 delegation a `bash` command that redirects (`>`, `>>` except to `/dev/null` or `&1`), uses `tee` or
 `sed -i`, gets one notice on its result: `... full delegation: this command writes files; code goes to a writer.`
-(guard `R09`, outcome `notice`).
+(guard `R09`, outcome `notice`). Text inside single or double quotes is data: an operator, `tee` or `sed -i` inside a quoted string does not count
+(`echo "a > b"` is no write; `echo x > "f"` is, the target is outside the quotes).
 
 ### 3.4 Child branch: a worker's own edit surfaces
 
@@ -99,7 +100,7 @@ required`, `routine too long`, `organic admission`, `verifier admission`, `revie
 
 - **Trigger:** `tool_call` on `subagent_run`, primary session, agents `worker`, `verify`, `review`.
 - **Refused when** `spec` is given and its first item (before the first comma) is not an existing
-  regular file inside the project root: `Refused: Spec must name an existing task file (odd/tasks/<feature>.md); "<x>" is not a file.`
+  regular file inside the project root, both lexically and by real path (a link under the project that leads outside is refused): `Refused: Spec must name an existing task file (odd/tasks/<feature>.md); "<x>" is not a file.`
   When no `spec` is given, R09 decides (3.1); R15 does not repeat it.
 - **Interface tasks (proposed in the design):** for `worker`, when the last declaration has an
   interface other than `none`, `task` must contain both `design/system.md` and `interface-design`, else
@@ -185,6 +186,12 @@ Common
 24. Registry order: `R09`, `R15`, `A08` follow `A04`; a launch that A14 refuses is refused by A14 only.
 25. A guard that throws blocks the launch (foundation section 7).
 
+Review findings (each seen failing first)
+26. A worker cannot write through a link inside its surface that points outside: the real path of the target (or of its nearest existing parent, as the main-agent guard's `realish`) must also be inside the surface. A symlink is used, a junction on Windows when the symlink is refused; the test never passes silently.
+27. R15: a spec reaching outside the project through a link is refused as not a file.
+28. An unparseable surface of a running or sibling writer makes the pair not disjoint (organic admission refuses).
+29. Quoted operators are not shell writes; a quoted redirect target still is.
+
 ## 9. Known limits
 
 - "On request" for the reviewer is the model's word (`requested: true`); the code cannot see the user's message.
@@ -192,4 +199,4 @@ Common
 - A write by `bash` is seen by no guard; the notice and the mode paragraph are the only protection.
 - The lookup definition and the byte counts are estimates (D42); R08 is advisory.
 - R12 depends on `ctx.getContextUsage`, which can be missing or null (right after compaction).
-- A worker's surfaces are enforced only on `write` and `edit`.
+- A worker's surfaces are enforced only on `write` and `edit`; the real-path check protects against links, not against a link created by the worker's own `bash` in the same run after the check (a race).
