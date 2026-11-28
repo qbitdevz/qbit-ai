@@ -1034,6 +1034,37 @@ event rewrite of every message (changes the request on each call, risks the cach
 answer; R35 only when every T line is done (the model may never mark them); a date comparison for R35 (a date has no
 time); a git-history lint on `bash` content (not seen, as the design says).
 
+## D45. qbit-ai becomes a complete product, leveraging gentle-shell and gentle-ai
+
+Date: 2026-11-28. Status: decided by the owner. Asked whether qbit-ai has "todo como gentle-ai? una
+tui con identidad propia, todos los comandos, las instaciones one command, actualizaciones
+automaticas", the owner said verbatim: "no voy a probar nada hasta que no este completo" and "todo
+lo que puedas sumar de gentle-ai y que yo no te haya dicho o me he dado cuenta. pero preguntame y
+explicame de manera sencilla. te dije bien claro que quiero hacer un producto mejorado
+apalancandome de gentle-shell y gentle-ai que estan bastante maduros".
+
+- **Scope.** Everything, in order: core first, extras last. Reference: gentle-ai v5.1.0 and
+  gentle-shell (gentle-pi) v5.1.0, both 2026-11-27, both MIT.
+  1. Product core: one-command install (brings Node and Pi when missing), `qbit upgrade` and
+     `qbit update` with channels, `qbit doctor`, `qbit uninstall`, config backups, bundled tools
+     (Context7, CodeGraph).
+  2. TUI with the qbitdev identity: banner, theme, status bar, changes and tasks panel, live
+     worker view, usage and cost, background jobs, notices as cards.
+  3. `/qbit:*` commands and control: palette, permission modes (Normal, Auto, YOLO), model profiles
+     with fallbacks, prompt history and Vim, stats, messages between sessions.
+  4. Own code review with lenses, BCDD (the business layer, part 5 of D2, and the D14 changes),
+     design with a canvas.
+  5. qbit-ai rules in other agents (Claude Code, Codex, OpenCode and more), personas.
+  6. Extras last: desktop, Tower web, voice, music, sounds, own model provider.
+- **How.** Port gentle-shell and gentle-ai MIT code with its notice, as D36 did, under qbit-ai's
+  own name and identity. qbit-ai still does not depend on gentle-pi being installed (D3).
+- **Identity.** The qbitdev brand: `D:/Proyectos/Propios/qbitdev-brand` (brand.md, tokens.json,
+  logo, mascot bit0) and `D:/Proyectos/Propios/qbitdev/design/system.md`.
+- **Supersedes** the "no bundled tools" part of D25 and the postponed installer parts of D2 and D11.
+
+Alternatives considered and not chosen: writing everything from scratch; leaving desktop, Tower,
+voice, music and sounds out.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.

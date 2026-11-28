@@ -1,0 +1,41 @@
+# product-parity
+
+Objective: make qbit-ai a complete product at or above gentle-ai and gentle-shell 5.1.0, porting
+their MIT code under the qbitdev identity (D45). Branch per piece, merged into main and pushed when
+verified. Exempt: internal technical - the owner's own product (Working Agreement rule 2).
+Tests: `npm test`.
+
+## Specs
+
+- S1 "no voy a probar nada hasta que no este completo"
+- S2 "todo lo que puedas sumar de gentle-ai y que yo no te haya dicho o me he dado cuenta. pero
+  preguntame y explicame de manera sencilla. te dije bien claro que quiero hacer un producto
+  mejorado apalancandome de gentle-shell y gentle-ai que estan bastante maduros"
+- S3 Selected: "Instalar en un comando, actualizar, doctor, desinstalar", "TUI con identidad propia",
+  "Comandos /qbit:*", "Revisión de código propia y BCDD"; "Panel de cambios y de tareas", "Vista en
+  vivo de los workers", "Uso, costo y estadísticas", "Trabajos en segundo plano y avisos"; "Modos de
+  permiso (Normal, Auto, YOLO)", "Perfiles de modelo con respaldo", "Hablar entre sesiones",
+  "Historial de prompts y modo Vim"; "Usar qbit-ai desde otros agentes", "Herramientas incluidas
+  (Context7, CodeGraph)", "Backups de configuración y personas", "Diseño con canvas".
+- S4 Order: "Todo, pero en orden: núcleo primero, extras al final".
+- S5 How: "Portar código MIT de gentle-shell (recomendado)".
+- S6 Identity: "Usá la de qbitdev que ya tengo" - qbitdev-brand and qbitdev/design/system.md.
+- S7 Each piece: build spec under docs/build/<piece>/, tests first, npm test green, verify by risk,
+  native review when due (split into commits under the review budget), merge and push. Open details
+  decided with the recommended option and marked "decided by Opus, pending owner review".
+
+## Tasks
+
+- P1 S3 S5 S7 delegated - pending - product core: one-command install, upgrade/update, doctor, uninstall, config backups, bundled tools
+- P2 S3 S5 S6 S7 delegated - pending - TUI identity: banner, theme, status bar, changes/tasks panel, worker view, usage/cost, jobs, notice cards
+- P3 S3 S5 S7 delegated - pending - /qbit:* palette, permission modes, model profiles with fallbacks, history and Vim, stats, cross-session messages
+- P4 S3 S5 S7 delegated - pending - own code review with lenses, BCDD (part 5, D14), design canvas
+- P5 S3 S5 S7 delegated - pending - rules in other agents, personas
+- P6 S4 S5 S7 delegated - pending - extras: desktop, Tower web, voice, music, sounds, own provider
+
+## Log
+
+- L1 (2026-11-28) The owner asked: "qbit-ai ya tiene todo como gentle-ai? una tui con identidad
+  propia,todos los comandos, las instaciones one command, actualizaciones automaticas, etc? revisa y
+  comparalo con la ultima version de gentle-ai y gentle-shell", then "no voy a probar nada hasta que
+  no este completo". Comparison given (gentle-ai v5.1.0, gentle-shell v5.1.0); answers in S3-S6.
