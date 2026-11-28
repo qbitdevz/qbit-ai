@@ -40,6 +40,9 @@ function fx(opts: Opts = {}) {
   const project = join(base, "project");
   mkdirSync(home, { recursive: true });
   mkdirSync(project, { recursive: true });
+  // these tests declare rules at stake and read the contract: the BCDD module is on (a bcdd/ folder with a file)
+  mkdirSync(join(project, "bcdd"), { recursive: true });
+  writeFileSync(join(project, "bcdd", "contrato.md"), "x");
   if (opts.settings !== undefined) writeFileSync(join(home, "settings.json"), JSON.stringify(opts.settings));
   const usage = { current: opts.usage ?? null };
   const ctx: any = {
@@ -62,7 +65,7 @@ function fx(opts: Opts = {}) {
   });
   const events = () => {
     const f = join(home, "events", "2026-11.jsonl");
-    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((e: any) => e.guard !== "MOD") : [];
   };
   const put = (rel: string, text = "x") => {
     mkdirSync(join(project, rel, ".."), { recursive: true });
@@ -98,7 +101,7 @@ test("3 narrow surfaces", async () => {
   f.put("odd/tasks/x.md");
   for (const bad of [undefined, [], ["."], ["**"], ["../x"], ["*.ts"], ["**/*.ts"], ["/"], [""], Array.from({ length: 21 }, (_, i) => `src/f${i}.ts`)]) {
     const r = await f.launch({ surfaces: bad });
-    assert.match(reason(r) ?? "", /^Refused: a writer needs narrow edit surfaces: /, JSON.stringify(bad)?.slice(0, 40));
+    assert.match(reason(r) ?? "", /^R09 Refused: a writer needs narrow edit surfaces: /, JSON.stringify(bad)?.slice(0, 40));
   }
   assert.equal(await f.launch({ surfaces: ["src/a.ts"], spec: "odd/tasks/x.md" }), undefined);
   assert.equal(await f.launch({ surfaces: ["src/**"], spec: "odd/tasks/x.md" }), undefined);
@@ -112,7 +115,7 @@ test("4 overlap with a running writer is refused", async () => {
   await f.declare();
   f.put("odd/tasks/x.md");
   const spec = "odd/tasks/x.md, T1, S1";
-  assert.match(reason(await f.launch({ surfaces: ["src/app/a.ts"], spec })) ?? "", /^Refused: edit surfaces overlap writer w1 \(src\/app\/a\.ts\); run them one after the other\.$/);
+  assert.match(reason(await f.launch({ surfaces: ["src/app/a.ts"], spec })) ?? "", /^R09 Refused: edit surfaces overlap writer w1 \(src\/app\/a\.ts\); run them one after the other\.$/);
   assert.match(reason(await f.launch({ surfaces: ["src/**"], spec })) ?? "", /overlap writer w1/);
   assert.equal(await f.launch({ surfaces: ["src/lib/b.ts"], spec }), undefined);
 });
@@ -123,7 +126,7 @@ test("5 a Tracked writer needs a spec to an existing file, in both modes", async
     await f.g.sessionStart({}, f.ctx);
     f.put("odd/tasks/x.md", "# f\nRequirement: REQ-01\nRules at stake: none\n## Tasks\nT1 S1 active x\n");
     await f.tracked();
-    assert.match(reason(await f.launch({ surfaces: ["src/a.ts"] })) ?? "", /^Refused: Tracked and Sensitive work is handed over by reference/);
+    assert.match(reason(await f.launch({ surfaces: ["src/a.ts"] })) ?? "", /^R09 Refused: Tracked and Sensitive work is handed over by reference/);
     assert.equal(await f.launch({ surfaces: ["src/a.ts"], spec: "odd/tasks/x.md, T1, S1" }), undefined, mode);
   }
 });
@@ -138,7 +141,7 @@ test("6 a Routine writer without a spec: 2,000 bytes, and the organic admission"
   const org = fx();
   await org.g.sessionStart({}, org.ctx);
   await org.declare();
-  assert.match(reason(await org.launch({ surfaces: ["src/a.ts"] })) ?? "", /^Refused: in organic mode do understood work yourself/);
+  assert.match(reason(await org.launch({ surfaces: ["src/a.ts"] })) ?? "", /^R09 Refused: in organic mode do understood work yourself/);
   // the backstop (R12) admits it
   org.usage.current = { tokens: 160_000, contextWindow: 1_000_000 };
   await org.result("read", { path: "src/x.ts" }, "x");
@@ -194,8 +197,8 @@ test("7 verifier and reviewer admission", async () => {
   f.put("odd/tasks/x.md");
   await f.tracked();
   const spec = "odd/tasks/x.md, T1";
-  assert.match(reason(await f.call("subagent_run", { agent: "verify", task: "t", spec })) ?? "", /^Refused: a verifier runs at Sensitive or with a rule at stake/);
-  assert.match(reason(await f.call("subagent_run", { agent: "review", task: "t", spec })) ?? "", /^Refused: a reviewer runs at Sensitive/);
+  assert.match(reason(await f.call("subagent_run", { agent: "verify", task: "t", spec })) ?? "", /^R09 Refused: a verifier runs at Sensitive or with a rule at stake/);
+  assert.match(reason(await f.call("subagent_run", { agent: "review", task: "t", spec })) ?? "", /^R09 Refused: a reviewer runs at Sensitive/);
   assert.equal(await f.call("subagent_run", { agent: "review", task: "t", spec, requested: true }), undefined);
   await f.tracked({ rulesAtStake: ["RN-01"] });
   assert.equal(await f.call("subagent_run", { agent: "verify", task: "t", spec }), undefined);
@@ -212,13 +215,13 @@ test("8 explore is admitted with nothing else; an unknown agent is refused", asy
   const f = fx();
   await f.g.sessionStart({}, f.ctx);
   assert.equal(await f.call("subagent_run", { agent: "explore", task: "where is x" }), undefined);
-  assert.match(reason(await f.call("subagent_run", { agent: "scout", task: "t" })) ?? "", /^Refused: unknown agent "scout"; use explore, worker, verify or review\.$/);
+  assert.match(reason(await f.call("subagent_run", { agent: "scout", task: "t" })) ?? "", /^R09 Refused: unknown agent "scout"; use explore, worker, verify or review\.$/);
 });
 
 test("9 full delegation path guard on write and edit", async () => {
   const f = fx({ env: { QBIT_MODE: "full-delegation" } });
   await f.g.sessionStart({}, f.ctx);
-  const BLOCK = "Blocked: full delegation: give this to a writer (edit surfaces plus a Spec line).";
+  const BLOCK = "R09 Blocked: full delegation: give this to a writer (edit surfaces plus a Spec line).";
   for (const tool of ["write", "edit"]) {
     assert.equal(reason(await f.call(tool, { path: "src/a.ts" })), BLOCK);
     assert.equal(reason(await f.call(tool, { path: "README.md" })), BLOCK);
@@ -245,7 +248,7 @@ test("9b the contract file named in the project settings is allowed by its exact
   writeFileSync(join(f.project, ".qbit", "settings.json"), JSON.stringify({ contract: { path: "docs/bcdd/contrato.md" } }));
   await f.g.sessionStart({}, f.ctx);
   assert.equal(await f.call("edit", { path: "docs/bcdd/contrato.md" }), undefined);
-  assert.match(reason(await f.call("edit", { path: "docs/bcdd/other.md" })) ?? "", /^Blocked: full delegation/);
+  assert.match(reason(await f.call("edit", { path: "docs/bcdd/other.md" })) ?? "", /^R09 Blocked: full delegation/);
 });
 
 test("10 full delegation: a shell write gets one notice", async () => {
@@ -276,7 +279,7 @@ test("11 a worker enforces its own edit surfaces", async () => {
     assert.equal(await f.call(tool, { path: "src/a/b.ts" }), undefined);
     assert.equal(await f.call(tool, { path: "lib/one.ts" }), undefined);
     assert.equal(await f.call(tool, { path: "docs/x/y.md" }), undefined);
-    assert.match(reason(await f.call(tool, { path: "lib/two.ts" })) ?? "", /^Blocked: .*lib\/two\.ts is outside this worker's allowed edit surfaces \(src\/\*\*, lib\/one\.ts, docs\)\.$/);
+    assert.match(reason(await f.call(tool, { path: "lib/two.ts" })) ?? "", /^R09 Blocked: .*lib\/two\.ts is outside this worker's allowed edit surfaces \(src\/\*\*, lib\/one\.ts, docs\)\.$/);
     assert.match(reason(await f.call(tool, { path: "package.json" })) ?? "", /outside this worker's allowed edit surfaces/);
   }
   assert.equal(f.events().at(-1).detail, "outside surfaces");
@@ -324,7 +327,7 @@ test("13 R15: the spec must be an existing regular file", async () => {
   mkdirSync(join(f.project, "odd", "tasks", "dir"), { recursive: true });
   await f.tracked();
   const ask = (spec: string, agent = "worker") => f.call("subagent_run", { agent, task: "t", spec, surfaces: ["src/a.ts"], requested: true });
-  assert.match(reason(await ask("odd/tasks/missing.md, T1")) ?? "", /^Refused: Spec must name an existing task file \(odd\/tasks\/<feature>\.md\); "odd\/tasks\/missing\.md" is not a file\.$/);
+  assert.match(reason(await ask("odd/tasks/missing.md, T1")) ?? "", /^R15 Refused: Spec must name an existing task file \(odd\/tasks\/<feature>\.md\); "odd\/tasks\/missing\.md" is not a file\.$/);
   assert.match(reason(await ask("odd/tasks/dir")) ?? "", /is not a file/);
   assert.match(reason(await ask("../outside.md")) ?? "", /is not a file/);
   assert.equal(await ask("odd/tasks/x.md, T2, S1"), undefined);
@@ -343,7 +346,7 @@ test("R15-symlink a spec that reaches outside the project through a link is not 
   writeFileSync(join(out, "spec.md"), "x");
   link(out, join(f.project, "odd", "tasks", "linked"));
   const ask = (spec: string) => f.call("subagent_run", { agent: "worker", task: "t", spec, surfaces: ["src/a.ts"] });
-  assert.match(reason(await ask("odd/tasks/linked/spec.md")) ?? "", /^Refused: Spec must name an existing task file .*"odd\/tasks\/linked\/spec\.md" is not a file\.$/);
+  assert.match(reason(await ask("odd/tasks/linked/spec.md")) ?? "", /^R15 Refused: Spec must name an existing task file .*"odd\/tasks\/linked\/spec\.md" is not a file\.$/);
   assert.equal(await ask("odd/tasks/x.md"), undefined);
 });
 
@@ -365,7 +368,7 @@ test("14 R15: an interface task's brief names the system file and the skill", as
   f.put("odd/tasks/x.md");
   await f.tracked({ interface: "new screen" });
   const go = (task: string) => f.call("subagent_run", { agent: "worker", task, spec: "odd/tasks/x.md", surfaces: ["src/a.tsx"] });
-  const ERR = /^Refused: this task has an interface; the brief names design\/system\.md and the interface-design skill path\.$/;
+  const ERR = /^R15 Refused: this task has an interface; the brief names design\/system\.md and the interface-design skill path\.$/;
   assert.match(reason(await go("build it")) ?? "", ERR);
   assert.match(reason(await go("follow design/system.md")) ?? "", ERR);
   assert.match(reason(await go("use skills/interface-design")) ?? "", ERR);
@@ -385,11 +388,11 @@ test("15 A08: a cut-off unit is continued, not relaunched", async () => {
   f.put("odd/tasks/x.md");
   await f.tracked();
   const r = await f.launch({ surfaces: ["src/a.ts"], spec });
-  assert.equal(reason(r), "Refused: this unit was cut off (run w7, cap-turns). Ask the user, then continue it with subagent_continue w7; do not relaunch it.");
+  assert.equal(reason(r), "A08 Refused: this unit was cut off (run w7, cap-turns). Ask the user, then continue it with subagent_continue w7; do not relaunch it.");
   assert.equal(f.events().at(-1).guard, "A08");
   assert.equal(f.events().at(-1).detail, "cap-turns");
   assert.equal(await f.launch({ surfaces: ["src/a.ts"], spec: "odd/tasks/x.md, T2" }), undefined);
-  assert.equal(reason(await f.launch({ surfaces: ["src/a.ts"], spec })), "Refused: this unit was cut off (run w7, cap-turns). Ask the user, then continue it with subagent_continue w7; do not relaunch it.");
+  assert.equal(reason(await f.launch({ surfaces: ["src/a.ts"], spec })), "A08 Refused: this unit was cut off (run w7, cap-turns). Ask the user, then continue it with subagent_continue w7; do not relaunch it.");
   // the unit key without a spec is the task text
   const g = fx({ cut: { [unitKey("explore", undefined, "where is x")]: { id: "w2", status: "error" } } });
   await g.g.sessionStart({}, g.ctx);
@@ -515,7 +518,7 @@ test("24 a launch that A14 refuses is refused by A14 only", async () => {
   await f.g.sessionStart({}, f.ctx);
   f.user();
   const r = await f.launch({ surfaces: ["."] });
-  assert.match(reason(r) ?? "", /^Blocked: call qbit_declare/);
+  assert.match(reason(r) ?? "", /^A14 Blocked: call qbit_declare/);
   assert.deepEqual(f.events().map((e) => e.guard), ["A14"]);
 });
 
@@ -523,7 +526,7 @@ test("25 a guard that throws blocks the launch", async () => {
   const boom = { id: "R09" as const, run: () => { throw new Error("kaput"); } };
   const f = fx({ guards: [boom] });
   await f.g.sessionStart({}, f.ctx);
-  assert.equal(reason(await f.launch({ surfaces: ["a"] })), "qbit guard R09 failed: kaput. The call was not run.");
+  assert.equal(reason(await f.launch({ surfaces: ["a"] })), "R09 qbit guard failed: kaput. The call was not run.");
 });
 
 // ---- verification findings (B1, M1, m7)
@@ -540,7 +543,7 @@ test("B1 R09 refuses control characters in agent, spec, skills and surfaces", as
     { surfaces: ["src/a.ts"], spec: "odd/tasks/x.md\nT1" },
     { agent: "worker\n", surfaces: ["src/a.ts"], spec },
   ];
-  for (const b of bad) assert.match(reason(await f.launch(b)) ?? "", /^Refused: /, JSON.stringify(b));
+  for (const b of bad) assert.match(reason(await f.launch(b)) ?? "", /^R09 Refused: /, JSON.stringify(b));
   for (const agent of ["explore", "verify", "review"]) {
     assert.match(reason(await f.launch({ agent, skills: ["x\ny"], spec, requested: true })) ?? "", /control character/, agent);
   }
@@ -551,7 +554,7 @@ test("m7 R09 refuses surfaces on .git, node_modules or ending in a space or dot"
   await f.g.sessionStart({}, f.ctx);
   f.put("odd/tasks/x.md");
   for (const s of [".git/config", "src/node_modules/x", "src/a.", "src/a ", "src/b /c.ts"]) {
-    assert.match(reason(await f.launch({ surfaces: [s], spec: "odd/tasks/x.md" })) ?? "", /^Refused: a writer needs narrow edit surfaces: /, s);
+    assert.match(reason(await f.launch({ surfaces: [s], spec: "odd/tasks/x.md" })) ?? "", /^R09 Refused: a writer needs narrow edit surfaces: /, s);
   }
   assert.equal(await f.launch({ surfaces: ["src/.github/x.yml", "src/a.b"], spec: "odd/tasks/x.md" }), undefined);
 });

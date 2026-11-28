@@ -1,7 +1,8 @@
 {
   "measuredOn": "2026-11-28",
-  "rule": "Each ceiling is the measured bytes plus 10%, rounded up to 10. The core keeps its 6,000-byte ceiling (S3), now measured on the text rendered from the rule records (docs/build/phase4/01-rule-records.md); test/rule-records.test.ts renders 128 combinations against the same 6,000. Product targets for Phase 4 (300 B per tool description, 2,000 B per on-demand file) are in docs/product/context-budget.md.",
-  "core": { "pi-default": 6000 },
+  "unit3": "Unit 3 (docs/build/phase4/03-method-module.md): `core.pi-default` is the core with the contract module off (5,222 measured, ceiling 5,400); `core.pi-module-bcdd` is the core with it on (5,888 measured at the reference path, ceiling 6,000). `moduleSkills` are listed only with their module on, so they are outside `alwaysLoaded`.",
+  "rule": "Each ceiling is the measured bytes plus 10%, rounded up to 10. The core keeps its 6,000-byte ceiling (S3), now measured on the text rendered from the rule records (docs/build/phase4/01-rule-records.md); test/rule-records.test.ts renders 128 combinations against the same 6,000. Product targets for Phase 4 (300 B per tool description, 2,000 B per on-demand file) are in docs/product/context-budget.md. Unit 1b: `declarations` is the whole declaration of a tool (name, description and parameters as JSON, from rules/records/TOOL-*.md); its total is today's 5,754 bytes plus 6, and falls with units 4 and 8. `descriptionAbove` names the two descriptions over the 300-byte target and the unit that shortens each.",
+  "core": { "pi-default": 5400, "pi-module-bcdd": 6000 },
   "mode": { "organic": 130, "full-delegation": 270 },
   "tools": {
     "qbit_ask": 300,
@@ -15,6 +16,24 @@
     "subagent_status": 110
   },
   "skills": { "interface-design": 280 },
-  "rules": { "report.md": 510, "review.md": 1520, "task.md": 1650, "test.md": 920 },
+  "moduleSkills": { "bcdd": 1020 },
+  "rules": { "contract.md": 1100, "report.md": 510, "review.md": 1520, "task.md": 1650, "test.md": 920 },
+  "declarations": {
+    "qbit_ask": 1230,
+    "qbit_declare": 1120,
+    "qbit_recall": 350,
+    "qbit_remember": 890,
+    "subagent_cancel": 240,
+    "subagent_continue": 430,
+    "subagent_result": 220,
+    "subagent_run": 1530,
+    "subagent_status": 230
+  },
+  "declarationsTotal": 5745,
+  "descriptionTarget": 300,
+  "descriptionAbove": {
+    "qbit_declare": "unit 4 shortens it (372 bytes today)",
+    "subagent_run": "unit 8 shortens it to the target (612 bytes today)"
+  },
   "alwaysLoaded": 9360
 }

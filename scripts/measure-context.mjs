@@ -3,7 +3,7 @@
 // docs/product/product.md section 4.2; build spec docs/build/phase0/01-phase0.md.
 //
 //   node scripts/measure-context.mjs <session.jsonl | rpc-output.jsonl> [--json]
-//   node scripts/measure-context.mjs --static [--json]
+//   node scripts/measure-context.mjs --static [--module bcdd] [--json]   (--module measures an optional module as on)
 //
 // Input 1: a Pi session file, or the JSON lines `pi --mode rpc` prints. Both carry the first system message with
 //   every prompt section (`preamble`, `tools`, `rules`, `docs`, `addendum`, `project_context`, `skills`, `cwd`, ...)
@@ -13,7 +13,7 @@
 //
 // Tokens are bytes divided by four, rounded up (the convention of docs/reference/assembly.md). It is an estimate;
 // when the session has usage for the first call, that real number is printed beside it.
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -230,28 +230,20 @@ export function repoSkills(root = repoRoot) {
 }
 
 /**
- * The description of every tool qbit-ai registers, read from the extension code without Pi or typebox installed.
- * Four of the five delegation tools are described inline, so the registration is run against a recording stand-in.
+ * The declaration (description and parameters) of every tool qbit-ai registers, read from the tool records
+ * (rules/records/TOOL-<name>.md) without Pi or typebox installed. Map of tool name to { description, parameters }.
  */
-export async function toolDescriptions(root = repoRoot) {
+export async function toolDeclarations(root = repoRoot) {
   const url = (p) => pathToFileURL(join(root, p)).href;
-  const out = new Map();
-  const { DECLARE_DESCRIPTION } = await import(url("extensions/guards/a14.ts"));
-  out.set("qbit_declare", DECLARE_DESCRIPTION);
-  const { ASK_DESCRIPTION } = await import(url("extensions/guards/a06.ts"));
-  out.set("qbit_ask", ASK_DESCRIPTION);
-  const { REMEMBER_DESCRIPTION, RECALL_DESCRIPTION } = await import(url("extensions/memory/register.ts"));
-  out.set("qbit_remember", REMEMBER_DESCRIPTION);
-  out.set("qbit_recall", RECALL_DESCRIPTION);
-  const { registerDelegation } = await import(url("extensions/delegation/register.ts"));
-  const { tmpdir } = await import("node:os");
-  const { mkdtempSync } = await import("node:fs");
-  const home = mkdtempSync(join(tmpdir(), "qbit-measure-"));
-  registerDelegation(
-    { registerTool: (t) => out.set(t.name, t.description), on: () => {} },
-    { env: { QBIT_HOME: home }, home, packageRoot: root, spawn: () => { throw new Error("measure: no worker is started"); } },
-  );
-  return out;
+  const { loadRecordSet } = await import(url("extensions/core/records.ts"));
+  const { renderTool, toolRecordNames } = await import(url("extensions/core/render.ts"));
+  const set = loadRecordSet(join(root, "rules"));
+  return new Map(toolRecordNames(set).map((name) => [name, renderTool(set, name)]));
+}
+
+/** The description of every tool qbit-ai registers (from the tool records). Map of tool name to text. */
+export async function toolDescriptions(root = repoRoot) {
+  return new Map([...(await toolDeclarations(root))].map(([name, d]) => [name, d.description]));
 }
 
 /** Names registered with `registerTool` in the extension sources: the completeness check for `toolDescriptions`. */
@@ -273,16 +265,25 @@ export function registeredToolNames(root = repoRoot) {
  * present, no module, the reference rules path of 22 characters); the on-demand files are the committed files the records write.
  * Returns rows { id, group, label, bytes }.
  */
-export async function staticLayers(root = repoRoot) {
+/** Skills that belong to an optional module: skill name to module name. They are listed only while the module is on. */
+export const MODULE_SKILLS = { bcdd: "bcdd" };
+
+/** `modules`: the optional modules to measure as on (names, e.g. ["bcdd"]); none by default, which is a clean install. */
+export async function staticLayers(root = repoRoot, modules = []) {
+  const on = new Set(modules);
   const rows = [];
   const add = (id, group, label, text) => rows.push({ id, group, label, bytes: bytes(text) });
   const { loadRecordSet } = await import(pathToFileURL(join(root, "extensions/core/records.ts")).href);
   const { contextFor, detailFiles, renderCoreParts } = await import(pathToFileURL(join(root, "extensions/core/render.ts")).href);
   const set = loadRecordSet(join(root, "rules"));
-  add("core", "core", "rules/core.md, rendered from rules/records (Pi, every tool, organic)", renderCoreParts(set, contextFor({ mode: "organic" })).core);
-  for (const mode of ["organic", "full-delegation"]) add(`mode:${mode}`, "mode", `mode paragraph ${mode} (rendered)`, renderCoreParts(set, contextFor({ mode })).mode);
-  for (const [name, text] of [...(await toolDescriptions(root))].sort(([a], [b]) => a.localeCompare(b))) add(`tool:${name}`, "tool", `${name} description`, text);
-  for (const s of repoSkills(root)) add(`skill:${s.name}`, "skill", `${s.path} frontmatter description`, s.description);
+  const tag = on.size === 0 ? "" : `, modules: ${[...on].join(" ")}`;
+  add("core", "core", `core, rendered from rules/records (Pi, every tool, organic${tag})`, renderCoreParts(set, contextFor({ mode: "organic", modules: on })).core);
+  for (const mode of ["organic", "full-delegation"]) add(`mode:${mode}`, "mode", `mode paragraph ${mode} (rendered${tag})`, renderCoreParts(set, contextFor({ mode, modules: on })).mode);
+  const declarations = [...(await toolDeclarations(root))].sort(([a], [b]) => a.localeCompare(b));
+  for (const [name, d] of declarations) add(`tool:${name}`, "tool", `${name} description`, d.description);
+  // What the provider receives for a tool: name, description and parameters as JSON (the same measure as a session's `tools-qbit` layer).
+  for (const [name, d] of declarations) add(`decl:${name}`, "decl", `${name} declaration`, JSON.stringify({ name, description: d.description, parameters: d.parameters }));
+  for (const s of repoSkills(root)) if (!(s.name in MODULE_SKILLS) || on.has(MODULE_SKILLS[s.name])) add(`skill:${s.name}`, "skill", `${s.path} frontmatter description`, s.description);
   for (const f of detailFiles(set)) add(`rule:${f}`, "rule", `rules/${f}`, read(join(root, "rules", f)));
   return rows;
 }
@@ -314,9 +315,10 @@ export function formatStatic(rows) {
 
 async function main(argv) {
   const json = argv.includes("--json");
-  const args = argv.filter((a) => !a.startsWith("--"));
+  const args = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--module");
   if (argv.includes("--static")) {
-    const rows = await staticLayers();
+    const modules = argv.flatMap((a, i) => (a.startsWith("--module=") ? [a.slice(9)] : a === "--module" && argv[i + 1] ? [argv[i + 1]] : []));
+    const rows = await staticLayers(repoRoot, modules);
     console.log(json ? JSON.stringify(rows, null, 2) : formatStatic(rows));
     return 0;
   }
@@ -330,6 +332,17 @@ async function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (isMainModule(process.argv[1], import.meta.url)) {
   process.exitCode = await main(process.argv.slice(2));
+}
+
+/** True when this file is the script node was asked to run, comparing real paths: a linked folder
+ * (macOS: /var is /private/var) makes argv[1] and import.meta.url spell the same file differently. */
+function isMainModule(argv1, metaUrl) {
+  if (!argv1) return false;
+  try {
+    return realpathSync(resolve(argv1)) === realpathSync(fileURLToPath(metaUrl));
+  } catch {
+    return false;
+  }
 }

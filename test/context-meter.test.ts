@@ -120,7 +120,9 @@ test("M9 --static measures this repository's own layers and the command line wor
   assert.ok(rows.some((r: any) => r.id === "tool:qbit_declare" && r.bytes > 0));
   const r = spawnSync(process.execPath, [resolve(root, "scripts", "measure-context.mjs"), "--static"], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /rules\/core\.md/);
+  assert.match(r.stdout, /core, rendered from rules\/records/);
+  assert.doesNotMatch(r.stdout, /rules\/core\.md/);
+  assert.match(r.stdout, /^decl\s+qbit_declare declaration/m);
   const bad = spawnSync(process.execPath, [resolve(root, "scripts", "measure-context.mjs")], { encoding: "utf8" });
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /usage/);

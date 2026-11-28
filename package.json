@@ -21,7 +21,8 @@
   },
   "scripts": {
     "test": "node --test",
-    "eval": "node trials/eval.mjs"
+    "eval": "node trials/eval.mjs",
+    "rules:build": "node scripts/rules-build.mjs"
   },
   "pi": {
     "extensions": [
@@ -32,7 +33,7 @@
       "./extensions/qbit-ask.ts"
     ],
     "skills": [
-      "./skills"
+      "./skills/interface-design"
     ]
   },
   "peerDependencies": {

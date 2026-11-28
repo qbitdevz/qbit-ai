@@ -66,7 +66,7 @@ function run(input: GuardInput) {
     return {
       kind: "deny" as const,
       id: "A15",
-      reason: `Blocked: ${shown} is interface code and this project has no design/system.md. Write the design system first with the interface-design skill, or ask the user whether the project has none; if so, they state it in design/system.md as "Design system: none. Decided by the owner on <date>."`,
+      reason: `A15 Blocked: ${shown} is interface code and this project has no design/system.md. Write the design system first with the interface-design skill, or ask the user whether the project has none; if so, they state it in design/system.md as "Design system: none. Decided by the owner on <date>."`,
       detail: `no design/system.md; ${ext}`,
     };
   }

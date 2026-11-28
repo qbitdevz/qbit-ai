@@ -124,7 +124,7 @@ test("D-4 `writer`, the name in the core table, is the worker for the guards and
   const ctx: any = { cwd: base, hasUI: true, ui: { notify() {}, confirm: async () => true }, sessionManager: { getSessionId: () => "s", getBranch: () => [] } };
   g.input({ source: "interactive" });
   const r: any = await g.toolCall({ toolName: "subagent_run", toolCallId: "c", input: { agent: "writer", task: "x" } }, ctx);
-  assert.match(r.reason, /^Blocked: call qbit_declare/);
+  assert.match(r.reason, /^A14 Blocked: call qbit_declare/);
   const home = mkdtempSync(join(tmpdir(), "qbit-d4h-"));
   const { tools, pi } = fakePi();
   registerDelegation(pi, { env: {}, home, spawn: (s) => new OneShot(s) });

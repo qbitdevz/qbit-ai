@@ -8,7 +8,7 @@ export type Layer = (typeof LAYERS)[number];
 export const KINDS = ["text", "code", "both"] as const;
 const KEYS = ["id", "kind", "layer", "order", "needs", "max", "guard", "file", "evals"] as const;
 const NEEDS = /^(tool|module|host|mode|persona):[A-Za-z0-9_*-]+$/;
-const SECTION = /^## (core|detail|parameters|role:[a-z-]+|host:[a-z-]+)\s*$/;
+const SECTION = /^## (core|detail|description|parameters|role:[a-z-]+|host:[a-z-]+|module:[a-z-]+)\s*$/;
 
 export interface RuleRecord {
   id: string;
@@ -20,7 +20,7 @@ export interface RuleRecord {
   guard?: string;
   file?: string;
   evals: string[];
-  /** Section name (`core`, `detail`, `host:codex`, ...) to its text, trimmed of surrounding blank lines. */
+  /** Section name (`core`, `detail`, `description`, `parameters`, `role:verify`, `host:codex`, ...) to its text, trimmed of surrounding blank lines. */
   sections: Map<string, string>;
 }
 
@@ -74,6 +74,20 @@ function sectionsOf(body: string, name: string): Map<string, string> {
   return out;
 }
 
+/** The `## parameters` block of a tool record: JSON schema data, optionally inside a json code fence. It must be an object schema. */
+export function parseParameters(text: string, name: string): Record<string, unknown> {
+  const m = /^```(?:json)?\n([\s\S]*)\n```$/.exec(text.trim());
+  let value: unknown;
+  try {
+    value = JSON.parse(m ? m[1] : text);
+  } catch (e) {
+    throw new Error(`${name}: parameters is not valid JSON (${(e as Error).message})`);
+  }
+  if (value === null || typeof value !== "object" || Array.isArray(value) || (value as { type?: unknown }).type !== "object")
+    throw new Error(`${name}: parameters must be an object schema ({"type": "object", ...})`);
+  return value as Record<string, unknown>;
+}
+
 /** Parses one record. `fileName` is `<id>.md`; the id must match it. */
 export function parseRecord(text: string, fileName: string): RuleRecord {
   const { fields, body } = splitFrontMatter(text, fileName);
@@ -84,7 +98,7 @@ export function parseRecord(text: string, fileName: string): RuleRecord {
     return v;
   };
   const id = need("id");
-  if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(id)) throw new Error(`${fileName}: bad id "${id}"`);
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id)) throw new Error(`${fileName}: bad id "${id}"`);
   if (`${id}.md` !== fileName) throw new Error(`${fileName}: id ${id} does not match the file name ${fileName}`);
   const kind = need("kind");
   if (!(KINDS as readonly string[]).includes(kind)) throw new Error(`${fileName}: kind "${kind}" is not one of ${KINDS.join(", ")}`);
@@ -103,6 +117,16 @@ export function parseRecord(text: string, fileName: string): RuleRecord {
   const sections = sectionsOf(body, fileName);
   if (sections.size === 0) throw new Error(`${fileName}: no section`);
   if (layer === "detail" && !fields.has("file")) throw new Error(`${fileName}: a detail record names its file`);
+  if (layer === "tool") {
+    if (!id.startsWith("TOOL-")) throw new Error(`${fileName}: a tool record's id is TOOL-<tool name>`);
+    if (!sections.get("description")) throw new Error(`${fileName}: a tool record needs a description section`);
+    if (!sections.has("parameters")) throw new Error(`${fileName}: a tool record needs a parameters section`);
+    parseParameters(sections.get("parameters")!, fileName);
+  }
+  if (layer === "role") {
+    if (!id.startsWith("ROLE-")) throw new Error(`${fileName}: a role record's id is ROLE-<role>`);
+    if (!sections.get(`role:${id.slice(5)}`)) throw new Error(`${fileName}: a role record needs a role:${id.slice(5)} section (the body)`);
+  }
   return {
     id,
     kind: kind as RuleRecord["kind"],

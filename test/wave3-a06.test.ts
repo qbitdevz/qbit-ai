@@ -41,7 +41,7 @@ function fx(opts: { hasUI?: boolean; select?: (title: string, choices: string[])
   const ask = (params: Record<string, unknown>, c: any = ctx) => tool.execute("id", params, undefined, undefined, c);
   const events = () => {
     const f = join(home, "events", "2026-11.jsonl");
-    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((e: any) => e.guard !== "MOD") : [];
   };
   return { home, tools, handlers, ctx, calls, ask, events };
 }
@@ -108,7 +108,7 @@ test("17 every malformed call is refused and nothing is shown", async () => {
   for (const params of bad) {
     const r = await f.ask(params);
     assert.equal(r.isError, true, JSON.stringify(params).slice(0, 80));
-    assert.match(text(r), /^Refused: /);
+    assert.match(text(r), /^A06 Refused: /);
   }
   assert.equal(f.calls.select.length, 0);
   assert.equal(f.events().filter((e) => e.outcome === "denied" && e.guard === "A06").length, bad.length);
@@ -131,13 +131,13 @@ test("18 caps: 3 per message, 2 messages per feature, cutoff exempt, another tas
   for (let i = 0; i < 3; i++) assert.ok(!(await f.ask(GOOD)).isError, `q${i}`);
   const fourth = await f.ask(GOOD);
   assert.equal(fourth.isError, true);
-  assert.match(text(fourth), /^Refused: a question message has at most 3 questions\. Record what stays open in the task file \(Assumptions\) and go on with your recommendation\.$/);
+  assert.match(text(fourth), /^A06 Refused: a question message has at most 3 questions\. Record what stays open in the task file \(Assumptions\) and go on with your recommendation\.$/);
   branch = [declared("odd/tasks/x.md"), asst("m1"), asst("m2")];
   assert.ok(!(await f.ask(GOOD)).isError);
   branch = [declared("odd/tasks/x.md"), asst("m1"), asst("m2"), asst("m3")];
   const third = await f.ask(GOOD);
   assert.equal(third.isError, true);
-  assert.match(text(third), /^Refused: this feature already had 2 question messages\. Record what stays open/);
+  assert.match(text(third), /^A06 Refused: this feature already had 2 question messages\. Record what stays open/);
   assert.ok(!(await f.ask({ ...GOOD, cutoff: true })).isError);
   branch = [declared("odd/tasks/y.md"), asst("m4")];
   assert.ok(!(await f.ask(GOOD)).isError);

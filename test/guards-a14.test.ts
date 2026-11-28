@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createGuards } from "../extensions/guards/runner.ts";
 import { A14 } from "../extensions/guards/a14.ts";
 
-const BLOCK_NO_DECL = "Blocked: call qbit_declare before the first write of this task.";
+const BLOCK_NO_DECL = "A14 Blocked: call qbit_declare before the first write of this task.";
 
 function fixture(env: Record<string, string> = {}, branch: unknown[] = []) {
   const base = mkdtempSync(join(tmpdir(), "qbit-a14-"));
@@ -14,6 +14,9 @@ function fixture(env: Record<string, string> = {}, branch: unknown[] = []) {
   const project = join(base, "project");
   mkdirSync(home, { recursive: true });
   mkdirSync(project, { recursive: true });
+  // these tests declare rules at stake and read the contract: the BCDD module is on (a bcdd/ folder with a file)
+  mkdirSync(join(project, "bcdd"), { recursive: true });
+  writeFileSync(join(project, "bcdd", "contrato.md"), "x");
   const ctx = {
     cwd: project,
     hasUI: true,
@@ -29,7 +32,7 @@ function fixture(env: Record<string, string> = {}, branch: unknown[] = []) {
   });
   const events = () => {
     const f = join(home, "events", "2026-11.jsonl");
-    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((e: any) => e.guard !== "MOD") : [];
   };
   const put = (rel: string, text: string) => {
     mkdirSync(join(project, rel, ".."), { recursive: true });
@@ -105,7 +108,7 @@ test("4 a missing task file blocks writes outside odd/ until it exists", async (
   assert.notEqual(r.isError, true);
   assert.deepEqual(await f.write("src/a.ts"), {
     block: true,
-    reason: "Blocked: the task file odd/tasks/x.md does not exist yet. Write it first.",
+    reason: "A14 Blocked: the task file odd/tasks/x.md does not exist yet. Write it first.",
   });
   assert.equal(f.events().find((e) => e.outcome === "denied").detail, "missing task file");
   assert.equal(await f.write("odd/tasks/x.md"), undefined);
@@ -118,12 +121,12 @@ test("5 each refusal returns isError with its exact text and records nothing", a
   await f.g.sessionStart({}, f.ctx);
   f.user();
   const cases: [Record<string, unknown>, string][] = [
-    [{ rulesAtStake: ["RN-01", "RN-02"] }, "Refused: business rules are at stake (RN-01, RN-02), so the level is at least Tracked."],
-    [{ interface: "new screen" }, "Refused: a new screen adds behavior a person can see, so the level is at least Tracked."],
-    [{ level: "Tracked", reason: "", taskFile: "odd/tasks/x.md" }, "Refused: a Tracked or Sensitive task needs a reason for its level."],
-    [{ level: "Sensitive", reason: "r" }, "Refused: a Tracked or Sensitive task names its task file under odd/tasks/."],
-    [{ level: "Tracked", reason: "r", taskFile: "src/x.md" }, "Refused: a Tracked or Sensitive task names its task file under odd/tasks/."],
-    [{ level: "Tracked", reason: "r", taskFile: "odd/tasks/../../x.md" }, "Refused: a Tracked or Sensitive task names its task file under odd/tasks/."],
+    [{ rulesAtStake: ["RN-01", "RN-02"] }, "A14 Refused: business rules are at stake (RN-01, RN-02), so the level is at least Tracked."],
+    [{ interface: "new screen" }, "A14 Refused: a new screen adds behavior a person can see, so the level is at least Tracked."],
+    [{ level: "Tracked", reason: "", taskFile: "odd/tasks/x.md" }, "A14 Refused: a Tracked or Sensitive task needs a reason for its level."],
+    [{ level: "Sensitive", reason: "r" }, "A14 Refused: a Tracked or Sensitive task names its task file under odd/tasks/."],
+    [{ level: "Tracked", reason: "r", taskFile: "src/x.md" }, "A14 Refused: a Tracked or Sensitive task names its task file under odd/tasks/."],
+    [{ level: "Tracked", reason: "r", taskFile: "odd/tasks/../../x.md" }, "A14 Refused: a Tracked or Sensitive task names its task file under odd/tasks/."],
   ];
   for (const [over, reason] of cases) {
     const r = await f.declare(over);

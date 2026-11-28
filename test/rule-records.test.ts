@@ -1,11 +1,12 @@
 // Phase 4 unit 1: rule records and the generated core (docs/build/phase4/01-rule-records.md, tests 1 to 9, 12 and 13).
-// Tests 10 and 11 (tool declarations and role bodies from records) are deferred to unit 1b: see the unit document.
+// Tests 10 and 11 (tool declarations and role bodies from records) are in tool-records.test.ts and role-records.test.ts (unit 1b).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { loadRecordSet, parseRecord } from "../extensions/core/records.ts";
 import {
   HOST_NAMES,
@@ -23,10 +24,15 @@ const root = resolve(import.meta.dirname, "..");
 const rulesDir = join(root, "rules");
 const set = loadRecordSet(rulesDir);
 const CORE_CEILING = 6000;
+/** Unit 3: the core with the contract module off has its own, lower ceiling. */
+const CORE_CEILING_NO_MODULE = 5400;
 const QBIT_TOOLS = ["qbit_declare", "qbit_ask", "qbit_remember", "qbit_recall"];
 const DELEGATION_TOOLS = ["subagent_run", "subagent_continue", "subagent_status", "subagent_result", "subagent_cancel"];
 const bytes = (s: string) => Buffer.byteLength(s, "utf8");
 const lf = (s: string) => s.replace(/\r\n/g, "\n");
+/** The text a record is measured by: its core line, its on-demand file, a tool's description or a role's body. */
+const primary = (r: { sections: Map<string, string> }) =>
+  r.sections.get("core") ?? r.sections.get("detail") ?? r.sections.get("description") ?? [...r.sections].find(([k]) => k.startsWith("role:"))?.[1] ?? "";
 
 const RECORD = `---
 id: R99
@@ -78,7 +84,7 @@ test("RR-1 every record file of the repository parses", () => {
   const files = readdirSync(dir).filter((f) => f.endsWith(".md"));
   assert.ok(files.length >= 30, `${files.length} record files`);
   assert.equal(set.records.length, files.length);
-  for (const r of set.records) assert.ok(bytes(r.sections.get("core") ?? r.sections.get("detail") ?? "") > 0, r.id);
+  for (const r of set.records) assert.ok(bytes(primary(r)) > 0, r.id);
 });
 
 // ---- 2. one rule, one record
@@ -110,7 +116,7 @@ test("RR-2 every eval id has the shape of an eval case", () => {
 test("RR-2 every record stays within its own max", () => {
   for (const r of set.records) {
     if (r.max === undefined) continue;
-    const text = r.sections.get("core") ?? r.sections.get("detail") ?? "";
+    const text = primary(r);
     assert.ok(bytes(text) <= r.max, `${r.id} is ${bytes(text)} bytes, max ${r.max}`);
   }
 });
@@ -144,7 +150,8 @@ test("RR-3 128 combinations render within the ceiling and are byte-identical on 
     const b = renderCore(set, ctx);
     assert.ok(Buffer.from(a).equals(Buffer.from(b)), name);
     const core = renderCoreParts(set, ctx).core;
-    assert.ok(bytes(core) <= CORE_CEILING, `${name}: the core is ${bytes(core)} bytes`);
+    const ceiling = ctx.modules.size > 0 ? CORE_CEILING : CORE_CEILING_NO_MODULE;
+    assert.ok(bytes(core) <= ceiling, `${name}: the core is ${bytes(core)} bytes, over ${ceiling}`);
     assert.doesNotMatch(a, /\{\{|\{R\}|\{P\}/, name);
     assert.match(a, /^# qbit-ai core\n/, name);
   }
@@ -159,7 +166,7 @@ test("RR-3 a record whose need does not hold is skipped, in the right layer, and
   assert.equal(renderCore(set, contextFor({ mode: "organic" })).split("Mode: ").length, 2);
 });
 
-test("RR-3 a module record renders only when its module is on (mechanism; the contract wording moves in unit 3)", () => {
+test("RR-3 a module record renders only when its module is on (mechanism, with a synthetic record; the real wording is tested in method-module.test.ts)", () => {
   const extra = parseRecord(RECORD.replace("needs: [tool:qbit_ask]", "needs: [module:bcdd]"), "R99.md");
   const withExtra = { ...set, records: [...set.records, extra] };
   assert.equal(renderCore(withExtra, contextFor({ modules: new Set() })).includes("R99 A rule line."), false);
@@ -195,11 +202,34 @@ test("RR-5 a row whose tool is absent is not emitted; no delegation, no (D) row 
 test("RR-6 the committed on-demand files and golden files equal the render (npm run rules:build)", () => {
   const outputs = buildOutputs(root) as Map<string, string>;
   assert.ok(outputs.size >= 4 + 7, `${outputs.size} outputs`);
+  assert.ok([...outputs.keys()].filter((p) => p.startsWith("test/golden/")).length >= 7, "the golden files are written under test/golden/");
+  assert.ok([...outputs.keys()].every((p) => !p.startsWith("scripts/")), "nothing is generated under scripts/");
   for (const [path, text] of outputs) {
     assert.ok(existsSync(join(root, path)), `${path} is not committed: run node scripts/rules-build.mjs`);
     assert.equal(lf(readFileSync(join(root, path), "utf8")), text, `${path} differs from its render: run node scripts/rules-build.mjs`);
   }
   for (const f of detailFiles(set)) assert.ok(outputs.has(`rules/${f}`), f);
+});
+
+test("RR-6 the goldens live under test/golden/, and the old folder is gone", () => {
+  assert.equal(existsSync(join(root, "scripts", "golden")), false, "scripts/golden/ moved to test/golden/");
+  for (const host of HOST_NAMES) assert.ok(existsSync(join(root, "test", "golden", host)), `test/golden/${host}`);
+});
+
+test("RR-6 npm run rules:build writes the files and --check is how CI finds a stale one", () => {
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  assert.equal(pkg.scripts["rules:build"], "node scripts/rules-build.mjs");
+  const ok = spawnSync(process.execPath, [join(root, "scripts", "rules-build.mjs"), "--check"], { encoding: "utf8" });
+  assert.equal(ok.status, 0, ok.stderr);
+  const dir = mkdtempSync(join(tmpdir(), "qbit-build-"));
+  for (const part of ["rules", "extensions", "scripts", join("test", "golden"), "package.json"]) cpSync(join(root, part), join(dir, part), { recursive: true });
+  writeFileSync(join(dir, "test", "golden", "pi", "default.md"), "stale\n");
+  const stale = spawnSync(process.execPath, [join(dir, "scripts", "rules-build.mjs"), "--check"], { encoding: "utf8" });
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /differs: test\/golden\/pi\/default\.md/);
+  const fix = spawnSync(process.execPath, [join(dir, "scripts", "rules-build.mjs")], { encoding: "utf8" });
+  assert.equal(fix.status, 0, fix.stderr);
+  assert.equal(spawnSync(process.execPath, [join(dir, "scripts", "rules-build.mjs"), "--check"], { encoding: "utf8" }).status, 0);
 });
 
 test("RR-6 rules/ holds no hand-written core, mode or status file any more (the controller deletes the four files)", () => {
@@ -241,8 +271,13 @@ test("RR-8 the interface values and the Spec example are written once and render
 
 // ---- 9. denylist
 
-test("RR-9 no rendered text of any combination, and no committed rule file, names the owner's rules or tools", () => {
+test("RR-9 no rendered text of any combination, and no committed rule file, names the owner's rules or tools; bcdd and contract wording appear only with the module on", () => {
   const deny = /Working Agreement|Tec5|qbitdev|qbit-vault|qbit-jay|qbit-shell/i;
+  const contractWords = /\bRN\b|\bREQ\b|contract|bcdd/i;
+  for (const { name, ctx } of combos().filter((c) => c.ctx.modules.size === 0)) assert.doesNotMatch(renderCore(set, ctx), contractWords, name);
+  const withModule = combos().filter((c) => c.ctx.modules.size > 0 && c.ctx.host === "pi" && c.ctx.tools.has("qbit_declare"));
+  assert.ok(withModule.length > 0);
+  for (const { name, ctx } of withModule) assert.match(renderCore(set, ctx), /contract/, name);
   for (const { name, ctx } of combos()) assert.doesNotMatch(renderCore(set, ctx), deny, name);
   for (const f of detailFiles(set)) assert.doesNotMatch(renderDetail(set, f), deny, f);
   for (const r of set.records) for (const [name, text] of r.sections) assert.doesNotMatch(text, deny, `${r.id} ${name}`);

@@ -10,8 +10,10 @@ export type Settings = {
   interface: { extensions?: string[]; exclude?: string[] };
   writerAgents: string[];
   contract: { path?: string };
-  /** `vault`: home file only; "qbit-vault" says the vault is installed (03-credential-guard.md section 4). */
-  vault?: "qbit-vault";
+  /** `modules.bcdd`: home file only; "on" or "off" wins over detection (docs/build/phase4/03-method-module.md section 2). Missing means auto. */
+  modules: { bcdd?: "on" | "off" };
+  /** `integrations.vault`: home file only; the name of a tool that uses a credential without showing it. A12 names it in its message. */
+  integrations: { vault?: string };
 };
 
 export const DEFAULT_WRITER_AGENTS: readonly string[] = ["worker", "gentle-ai-worker", "jd-fix-agent"];
@@ -69,6 +71,8 @@ export type GuardResult = GuardVerdict | GuardNotice;
 
 export type GuardDef = {
   id: GuardId | "R44-hard"; // "R44-hard" is always on: not in GUARD_IDS, so no setting switches it off (D35)
+  /** The guard belongs to an optional module and runs only while that module is on for the session. */
+  module?: "bcdd";
   run: (input: GuardInput) => GuardResult;
 };
 

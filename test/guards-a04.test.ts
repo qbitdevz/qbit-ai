@@ -54,7 +54,7 @@ function fixture(env: Record<string, string> = {}) {
   });
   const events = () => {
     const f = join(home, "events", "2026-11.jsonl");
-    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((e: any) => e.guard !== "MOD") : [];
   };
   const put = (rel: string, text: string) => {
     mkdirSync(join(project, rel, ".."), { recursive: true });
@@ -90,7 +90,7 @@ function fixture(env: Record<string, string> = {}) {
 }
 
 const blockedText = (file: string, id: string, what: string) =>
-  `Blocked: ${file} cites ${id}, which ${what}. Update the contract first with the bcdd skill, or mark the task Exempt if it is a bug fix, refactor or internal technical work.`;
+  `A04 Blocked: ${file} cites ${id}, which ${what}. Update the contract first with the bcdd skill, or mark the task Exempt if it is a bug fix, refactor or internal technical work.`;
 
 test("1. no contract: citing REQ-99 is allowed with no message", async () => {
   const f = fixture();
@@ -166,7 +166,7 @@ test("6. a client change must cite a higher contract version", async () => {
   assert.equal(bad.verdict?.block, true);
   assert.equal(
     bad.verdict?.reason,
-    'Blocked: a client change cites the contract version it comes from, higher than v2. Update the contract first with the bcdd skill (D12.4).',
+    'A04 Blocked: a client change cites the contract version it comes from, higher than v2. Update the contract first with the bcdd skill (D12.4).',
   );
   const ok = await f.call("write", { path: abs(f, "odd/tasks/x.md"), content: old + "L5 2026-11-27 client change, contract v3, touches S1: y\n" });
   assert.equal(ok.verdict, undefined);
@@ -203,7 +203,7 @@ test("7. a moved contract blocks writes outside odd/ and bcdd/ and writer launch
   const src = await f.call("write", { path: abs(f, "src/a.ts"), content: "x" });
   assert.equal(
     src.verdict?.reason,
-    'Blocked: the contract is now v3 and odd/tasks/x.md was checked against v2. Re-read the requirements it cites, then set "Contract: v3" in its header.',
+    'A04 Blocked: the contract is now v3 and odd/tasks/x.md was checked against v2. Re-read the requirements it cites, then set "Contract: v3" in its header.',
   );
   assert.equal((await f.call("edit", { path: abs(f, "src/a.ts") })).verdict?.block, true);
   assert.equal((await f.call("subagent_run", { agent: "worker" })).verdict?.block, true);

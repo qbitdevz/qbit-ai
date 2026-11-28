@@ -12,15 +12,16 @@ import {
   type TaskState,
 } from "./task-state.ts";
 import type { GuardDef, GuardInput, TaskLevel } from "./types.ts";
+import { toolDeclaration } from "../core/declarations.ts";
 
-export const DECLARE_DESCRIPTION =
-  "Declare what you understood before the first write of a task: what you understood, what you assume, the level, the business rules at stake, whether it touches an interface, and the task file. Writes are refused until this is called. The user sees it. If you assume anything, the user is asked to confirm it before the declaration counts; when unsure, ask the user instead.";
+/** The description of `qbit_declare`: rules/records/TOOL-qbit_declare.md. */
+export const DECLARE_DESCRIPTION = toolDeclaration("qbit_declare").description;
 
 export const LEVELS: readonly TaskLevel[] = ["Routine", "Tracked", "Sensitive"];
 export const INTERFACES: readonly Interface[] = ["none", "existing screen", "new screen"];
 
-export const BLOCK_NO_DECLARATION = "Blocked: call qbit_declare before the first write of this task.";
-export const blockMissingTaskFile = (file: string) => `Blocked: the task file ${file} does not exist yet. Write it first.`;
+export const BLOCK_NO_DECLARATION = "A14 Blocked: call qbit_declare before the first write of this task.";
+export const blockMissingTaskFile = (file: string) => `A14 Blocked: the task file ${file} does not exist yet. Write it first.`;
 
 export type DeclareResult = {
   content: { type: "text"; text: string }[];
@@ -70,7 +71,7 @@ export function declare(
     typeof p.reason !== "string"
   ) {
     return refuse(
-      "Refused: understood, assumed, level, rulesAtStake (RN-nn), interface and reason are all required, with their listed values.",
+      "A14 Refused: understood, assumed, level, rulesAtStake (RN-nn), interface and reason are all required, with their listed values.",
       "invalid parameters",
     );
   }
@@ -78,22 +79,22 @@ export function declare(
   const reason = p.reason.trim();
   if (declaredRules.length > 0 && level === "Routine") {
     return refuse(
-      `Refused: business rules are at stake (${declaredRules.join(", ")}), so the level is at least Tracked.`,
+      `A14 Refused: business rules are at stake (${declaredRules.join(", ")}), so the level is at least Tracked.`,
       "rules at stake at Routine",
     );
   }
   if (iface === "new screen" && level === "Routine") {
     return refuse(
-      "Refused: a new screen adds behavior a person can see, so the level is at least Tracked.",
+      "A14 Refused: a new screen adds behavior a person can see, so the level is at least Tracked.",
       "new screen at Routine",
     );
   }
   if (level !== "Routine" && reason === "") {
-    return refuse("Refused: a Tracked or Sensitive task needs a reason for its level.", "no reason for the level");
+    return refuse("A14 Refused: a Tracked or Sensitive task needs a reason for its level.", "no reason for the level");
   }
   const taskFile = normaliseTaskFile(p.taskFile);
   if (level !== "Routine" && taskFile === undefined) {
-    return refuse("Refused: a Tracked or Sensitive task names its task file under odd/tasks/.", "no task file");
+    return refuse("A14 Refused: a Tracked or Sensitive task names its task file under odd/tasks/.", "no task file");
   }
 
   // Never lower: the level kept is the higher of declared and header, the rules are the union.
