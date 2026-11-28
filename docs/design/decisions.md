@@ -795,6 +795,10 @@ Date: 2026-11-27. Status: decided by the owner. The open points of D32. Detail i
   not run wait for the task close and memory to exist; D32's "measure" stays incomplete until
   then.
 
+- **Design approved.** On 2026-11-27 the owner approved `review-step.md` as written, including
+  its section 8: the 5 MB monthly cap stays, the review deletes nothing, and the owner may delete
+  month files older than 12 months by hand. Build specification: `docs/build/review/01-review.md`.
+
 Alternatives considered and not chosen: a review that runs on its own at session start;
 proposals inside the qbit-ai repository; trial events in a separate file or counted like any
 other; designing the correction and check events in this pass.

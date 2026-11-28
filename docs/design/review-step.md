@@ -90,10 +90,10 @@ Applies to: qbit-ai package | personal layer
 - A rejected proposal stays in its file. The next review does not propose the same change again
   unless the evidence has at least doubled; when it does, it cites the earlier rejection.
 
-## 8. Retention (proposed, not decided)
+## 8. Retention (approved by the owner, 2026-11-27, D38)
 
 The 5 MB monthly cap stays. Month files older than 12 months may be deleted by the owner; the
-review deletes nothing. To be confirmed by the owner when the build specification is written.
+review deletes nothing.
 
 ## 9. Not covered
 
