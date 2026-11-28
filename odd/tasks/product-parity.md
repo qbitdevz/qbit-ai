@@ -39,3 +39,5 @@ Tests: `npm test`.
   propia,todos los comandos, las instaciones one command, actualizaciones automaticas, etc? revisa y
   comparalo con la ultima version de gentle-ai y gentle-shell", then "no voy a probar nada hasta que
   no este completo". Comparison given (gentle-ai v5.1.0, gentle-shell v5.1.0); answers in S3-S6.
+- L2 (2026-11-28) Port map for P1 done (explorer). Trademarks: MIT code may be reused with notices; no Gentle/Engram names, logos, themes or confusingly similar names as qbit-ai branding. Asked whether import copies Pi's auth.json, the owner chose "No copiar: te logueás una vez en qbit-ai (recomendado)": import copies mcp.json and the default provider/model settings only; first run tells the user to /login.
+- L3 P1 units: U1 doctor, U2 backup library, U3 update (Pi), U4 upgrade (release channel; main channel dropped), U5 import-pi without auth.json, U6 uninstall, U7 one-command install scripts (with Node acquisition), U8 bundled tools (Context7, CodeGraph, engram).
