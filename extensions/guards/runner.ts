@@ -69,7 +69,7 @@ const CHILD_EXEMPT = new Set(["A14", "A04"]);
 
 /**
  * The D32 review's proposal files are harness output, not project work: A14 does not apply to a
- * write or edit whose every path is `<home>/proposals/<name>.md` (docs/build/review/01-review.md
+ * `write` or `edit` (never a `subagent_run` writer) whose every path is `<home>/proposals/<name>.md` (docs/build/review/01-review.md
  * section 6). Nothing else is exempted.
  */
 function proposalOnly(paths: readonly string[], proposalsDir: string): boolean {
@@ -82,7 +82,8 @@ function proposalOnly(paths: readonly string[], proposalsDir: string): boolean {
       const a = low(p);
       if (!a.startsWith(dir)) return false;
       const name = a.slice(dir.length);
-      return name.length > 3 && !name.includes("/") && name.endsWith(".md");
+      // a plain file name: no folder, no NTFS stream (`:`) or other reserved character
+      return /^[^/\\:*?"<>|]+\.md$/.test(name);
     })
   );
 }
@@ -213,7 +214,7 @@ export function createGuards(opts: RunnerOptions) {
         current = guard.id;
         if (settings.guards[guard.id] === "off") continue;
         if (isChild && CHILD_EXEMPT.has(guard.id)) continue;
-        if (guard.id === "A14" && proposalOnly(guardInput.paths, normalisePath(`${home}/proposals`, cwd, opts.userHome, platform))) continue;
+        if (guard.id === "A14" && (tool === "write" || tool === "edit") && proposalOnly(guardInput.paths, normalisePath(`${home}/proposals`, cwd, opts.userHome, platform))) continue;
         const result: GuardResult = guard.run(guardInput);
         if (result.kind === "allow") continue;
         if (result.kind === "notice") {

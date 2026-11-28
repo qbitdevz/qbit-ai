@@ -56,8 +56,8 @@ test("R3-13 an unreadable events folder prints nothing and writes no event", () 
   writeFileSync(join(h, "events"), "not a folder");
   mkdirSync(join(h, "proposals"));
   writeFileSync(join(h, "proposals", "2026-10-01.md"), "x");
-  // 89 days since the proposal, but the count cannot be read: the notice still uses the days.
-  assert.equal(dueNotice(h, NOW, false), "qbit: review due (89 days, 0 events). Run /qbit-review.");
+  // 89 days since the proposal, but the events cannot be read: a failure prints nothing (section 5).
+  assert.equal(dueNotice(h, NOW, false), undefined);
   const broken = mkdtempSync(join(tmpdir(), "qbit-r3-"));
   writeFileSync(join(broken, "events"), "not a folder");
   assert.equal(dueNotice(broken, NOW, false), undefined);

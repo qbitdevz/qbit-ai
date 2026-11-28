@@ -161,7 +161,14 @@ no `Status` changed, no file other than the proposal edited. Record it in `trial
 - As built (2026-11-27): the due notice shows only with a UI (print and RPC-less runs stay
   quiet); dates in file names and in `since` are UTC days, so a review run in the evening in
   Argentina may carry the next day's date. `/qbit-review` runs as a command in interactive and
-  RPC mode; in print mode (`-p`) Pi sends it to the model as text.
+  RPC mode; in print mode (`-p`) Pi sends it to the model as text (seen in the real check of
+  2026-11-27, not documented by Pi).
+- After the independent verification (2026-11-27): the A14 exemption applies to `write` and
+  `edit` only, never to a `subagent_run` writer, and the file name must be a plain name ending in
+  `.md` (no folder, no `:` stream or other reserved character). The exemption covers every proposal
+  file, older ones included, so "never change a Status line" rests on `rules/review.md`. The due
+  notice shows at every `session_start`, so a resumed session shows it again. Windows device names
+  (`CON.md`) and junctions are not checked.
 
 - The model writes the proposed change; a weak change still reaches the owner, who rejects it.
 - Patterns count only what the guards log. User corrections and skipped checks are not seen

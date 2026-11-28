@@ -32,3 +32,12 @@ Agreement rule 2). Test runner: `npm test` (node --test).
   afterwards. In print mode the text goes to the model instead. Fable 5.2 quota exhausted until
   5:00; the trial isolates the review with QBIT_HOME on a temp folder while Pi keeps its own home
   (auth.json is never read or copied).
+- L3 (2026-11-27) Risk: item 2 (A14 exemption). Independent verify: S3 S4 pass; S1 fail on one
+  major (a subagent_run writer carrying a proposal `path` skipped A14), S2 partial (test 13 did not
+  match the spec). Fixed test-first: exemption limited to write/edit, plain .md names only (NTFS
+  stream minor), unreadable events folder prints nothing, no-pattern command sends nothing; RED seen,
+  npm test 322/322.
+- L4 (2026-11-27) Haiku 5.5 trial, 2 runs over RPC (isolated QBIT_HOME, 7 seeded events, 2
+  patterns): 2/2 replaced every TO WRITE, 0 Status changed, no other file edited, repo unchanged;
+  `.atl/` in the run folder comes from the Claude Code user hook (STATE item 7). Both wrote
+  P1 "Change: none" with a reason and P2 a one-sentence rule change with a named trial.

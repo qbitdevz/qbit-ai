@@ -28,7 +28,8 @@ export function dueNotice(home: string, now: Date, isChild: boolean): string | u
   try {
     if (isChild) return undefined;
     const proposal = latestProposalDate(home);
-    const { events } = readEvents(home, proposal);
+    const { events, unreadable } = readEvents(home, proposal);
+    if (unreadable) return undefined;
     const first = events.length ? events.map((e) => e.ts).sort()[0] : undefined;
     const last = proposal ?? (first ? new Date(first) : undefined);
     if (!last) return undefined;

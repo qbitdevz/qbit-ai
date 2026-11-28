@@ -110,8 +110,21 @@ function guards() {
   };
   const g = createGuards({ guards: [A14], env: { QBIT_HOME: h }, userHome: base, now: () => NOW, git: () => undefined });
   const edit = (path: string) => g.toolCall({ toolName: "edit", toolCallId: "c", input: { path } }, ctx as any);
-  return { h, project, edit };
+  const call = (toolName: string, input: Record<string, unknown>) => g.toolCall({ toolName, toolCallId: "c", input }, ctx as any);
+  return { h, project, edit, call };
 }
+
+test("R4-20b the exemption covers write and edit only: a subagent_run writer naming a proposal path is still denied", async () => {
+  const { h, call } = guards();
+  const p = join(h, "proposals", "a.md");
+  assert.equal((await call("subagent_run", { agent: "worker", task: "x", path: p }))?.block, true);
+  assert.equal((await call("subagent_run", { agent: "worker", task: "x", paths: [p] }))?.block, true);
+  assert.equal(await call("write", { path: p.replace(/\//g, "\\") }), undefined);
+  assert.equal(await call("write", { paths: [p, join(h, "proposals", "b.md")] }), undefined);
+  assert.equal((await call("write", { paths: [p, join(h, "x.md")] }))?.block, true);
+  assert.equal((await call("write", { path: join(h, "proposals", ".md") }))?.block, true);
+  assert.equal((await call("write", { path: join(h, "proposals", "x.md:evil.md") }))?.block, true);
+});
 
 test("R4-20 A14 lets the agent edit a proposal file without a declaration, and nothing else", async () => {
   const { h, project, edit } = guards();
@@ -158,6 +171,16 @@ test("R4-21 /qbit-review writes the file, notifies its path and sends the messag
   r3.sessionStart({ hasUI: true, ui: { notify: (m: string) => shown.push(m) } });
   review.sessionStart({ hasUI: false, ui: { notify: (m: string) => shown.push(m) } });
   assert.equal(shown.length, 1);
+});
+
+test("R4-21b with no pattern the command notifies the file and sends no message", async () => {
+  const h = home([rec({})]);
+  const pi = fakePi();
+  registerReview(pi.api, { home: () => h, now: () => NOW, isChild: () => false });
+  const notes: string[] = [];
+  await pi.commands.get("qbit-review")!.handler("", { hasUI: true, ui: { notify: (m: string) => notes.push(m) } });
+  assert.deepEqual(notes, [`qbit review: ${join(h, "proposals", "2026-12-28.md")} (0 proposals)`]);
+  assert.deepEqual(pi.sent, []);
 });
 
 test("R4-22 a failing review run notifies the error and sends nothing", async () => {

@@ -15,7 +15,8 @@ export const EXAMPLES_MAX = 3;
 
 const MONTH_FILE = /^\d{4}-\d{2}\.jsonl$/;
 
-export type ReadResult = { events: GuardEvent[]; trialsSkipped: number; badLines: number; capped: string[] };
+/** `unreadable`: the events folder exists but could not be listed. */
+export type ReadResult = { events: GuardEvent[]; trialsSkipped: number; badLines: number; capped: string[]; unreadable: boolean };
 
 export type PatternId =
   | "error"
@@ -45,13 +46,14 @@ export function isTrial(e: Partial<GuardEvent>): boolean {
 
 /** Reads every month file from the month of `since` (all when absent), in month order. */
 export function readEvents(home: string, since?: Date): ReadResult {
-  const out: ReadResult = { events: [], trialsSkipped: 0, badLines: 0, capped: [] };
+  const out: ReadResult = { events: [], trialsSkipped: 0, badLines: 0, capped: [], unreadable: false };
   const dir = join(home, "events");
   let names: string[];
   try {
     if (!existsSync(dir)) return out;
     names = readdirSync(dir).filter((f) => MONTH_FILE.test(f)).sort();
   } catch {
+    out.unreadable = true;
     return out;
   }
   const fromMonth = since ? since.toISOString().slice(0, 7) : "";
