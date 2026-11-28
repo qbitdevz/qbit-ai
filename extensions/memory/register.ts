@@ -3,7 +3,7 @@
 // (typebox lives in qbit-memory.ts). `qbit_close` replaced `qbit_remember`: the memory step of A07 is the `memory` field of the close.
 // Pi API used: `on` (`session_start`, `input`, `tool_result`, `agent_before_settle`), `registerTool`, `sendMessage`.
 import { toolDeclaration } from "../core/declarations.ts";
-import { NO_FACTS, PARTIAL_AFTER, evaluateClose, partialBlocks, refusalText, type CloseBridge, type CloseFacts } from "../guards/a16.ts";
+import { NO_FACTS, PARTIAL_AFTER, evaluateClose, partialBlocks, refusalText, type CloseBridge, type CloseFacts, type CloseRecord } from "../guards/a16.ts";
 import { normaliseToolName } from "../guards/tools.ts";
 import { NOTICE } from "./format.ts";
 import { createMemoryService, unavailableText } from "./service.ts";
@@ -67,11 +67,21 @@ export function registerMemory(pi: PiLike, opts: RegisterOptions): void {
   };
 
   /** The guards' facts for this close; a bridge that fails gives no facts (the memory step still runs). */
-  const factsOf = (bridge: CloseBridge | undefined, ctx: any): CloseFacts => {
+  const factsOf = (bridge: CloseBridge | undefined, ctx: any): { facts: CloseFacts; error?: string } => {
     try {
-      return bridge?.facts(ctx) ?? NO_FACTS;
-    } catch {
-      return NO_FACTS;
+      return { facts: bridge?.facts(ctx) ?? NO_FACTS };
+    } catch (e) {
+      return { facts: NO_FACTS, error: (e as Error)?.message ?? "unexpected failure" };
+    }
+  };
+
+  /** A record failure never changes what the close answers; it is returned as a marked line, or undefined. */
+  const recordOf = (bridge: CloseBridge | undefined, ctx: any, r: CloseRecord): string | undefined => {
+    try {
+      bridge?.record(ctx, r);
+      return undefined;
+    } catch (e) {
+      return `${NOTICE} The close could not be recorded for the guards (${(e as Error)?.message ?? "unexpected failure"}). What the close did is reported above.`;
     }
   };
 
@@ -89,7 +99,8 @@ export function registerMemory(pi: PiLike, opts: RegisterOptions): void {
         seeCtx(ctx);
         const p = (params ?? {}) as Record<string, unknown>;
         const bridge = opts.close?.();
-        const facts = factsOf(bridge, ctx);
+        const { facts, error: factsError } = factsOf(bridge, ctx);
+        const factsLine = factsError === undefined ? undefined : `${NOTICE} The guard facts could not be read (${factsError}); the close guard rows were not checked.`;
         const ev = evaluateClose(p, facts);
         const items = Array.isArray(p.memory) ? p.memory : [];
         const memoryActive = !off && unavailable === undefined;
@@ -97,11 +108,12 @@ export function registerMemory(pi: PiLike, opts: RegisterOptions): void {
         const rows = [...ev.guardRows, ...(memoryRow ? [memoryRow] : [])];
         const partial = rows.length > 0 && facts.refusedInARow >= PARTIAL_AFTER;
         if (rows.length > 0 && !partial) {
-          bridge?.record(ctx, { accepted: false, partial: false, rows, level: facts.level, checks: 0, memory: 0 });
-          return text(refusalText(rows), { isError: true });
+          recordOf(bridge, ctx, { accepted: false, partial: false, rows, level: facts.level, checks: 0, memory: 0, factsError });
+          return text([refusalText(rows), factsLine].filter(Boolean).join("\n"), { isError: true });
         }
 
         const lines = [...ev.blocks, ...(partial ? partialBlocks(rows) : [])];
+        if (factsLine) lines.push(factsLine);
         let saved = 0;
         if (items.length > 0) {
           if (off) lines.push(OFF_TEXT);
@@ -114,7 +126,8 @@ export function registerMemory(pi: PiLike, opts: RegisterOptions): void {
         }
         // Accepted: a close with a failed or refused memory step is still the close (the risk line was recorded); the nudge stops.
         closed = true;
-        bridge?.record(ctx, { accepted: true, partial, rows: partial ? rows : [], level: facts.level, items: ev.risk?.items, checks: ev.checks, memory: saved });
+        const recordLine = recordOf(bridge, ctx, { accepted: true, partial, rows: partial ? rows : [], level: facts.level, items: ev.risk?.items, checks: ev.checks, memory: saved, factsError });
+        if (recordLine) lines.push(recordLine);
         // The blocks are for the user; the reminder is the last thing the model reads before its final message (recency, no always-loaded bytes).
         const out = text(lines.join("\n") || "Closed.", { details: { saved } });
         out.content.push({ type: "text" as const, text: FINAL_REMINDER });

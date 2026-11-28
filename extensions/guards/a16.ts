@@ -55,6 +55,8 @@ export type CloseRecord = {
   items?: number[];
   checks: number;
   memory: number;
+  /** The facts of this close could not be read: the guard rows were not checked. */
+  factsError?: string;
 };
 
 export type CloseBridge = {
