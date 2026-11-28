@@ -32,7 +32,7 @@
       "./extensions/qbit-ask.ts"
     ],
     "skills": [
-      "./skills"
+      "./skills/interface-design"
     ]
   },
   "peerDependencies": {

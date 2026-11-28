@@ -270,4 +270,5 @@ function run(input: GuardInput): GuardResult {
   return ALLOW;
 }
 
-export const A04: GuardDef = { id: "A04", run };
+/** A module guard: it runs only while the bcdd module is on (docs/build/phase4/03-method-module.md 3.2). */
+export const A04: GuardDef = { id: "A04", module: "bcdd", run };

@@ -27,7 +27,7 @@ function fx(env: Record<string, string> = {}, settings?: unknown) {
   const g = createGuards({ guards: [R21], env: { QBIT_HOME: home, ...env }, userHome: base, now: () => new Date("2026-11-28T10:00:00.000Z"), git: () => undefined });
   const events = () => {
     const f = join(home, "events", "2026-11.jsonl");
-    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((e: any) => e.guard !== "MOD") : [];
   };
   const write = (path: string, content: string, tool = "write") =>
     g.toolCall({ toolName: tool, toolCallId: "c", input: tool === "write" ? { path, content } : { path, edits: [{ oldText: "a", newText: content }] } }, ctx);

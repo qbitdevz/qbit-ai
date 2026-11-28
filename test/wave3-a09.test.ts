@@ -18,6 +18,9 @@ function fx(markNotices: boolean, env: Record<string, string> = {}, usage?: { to
   const project = join(base, "project");
   mkdirSync(home, { recursive: true });
   mkdirSync(join(project, "odd", "tasks"), { recursive: true });
+  // the A03 notice belongs to the BCDD module: a bcdd/ folder with a file switches it on
+  mkdirSync(join(project, "bcdd"), { recursive: true });
+  writeFileSync(join(project, "bcdd", "contrato.md"), "x");
   const ctx: any = {
     cwd: project,
     hasUI: true,

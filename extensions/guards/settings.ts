@@ -6,7 +6,7 @@ import { DEFAULT_WRITER_AGENTS, GUARD_IDS, type GuardId, type Settings } from ".
 export type Env = Record<string, string | undefined>;
 
 export function defaultSettings(): Settings {
-  return { guards: {}, interface: {}, writerAgents: [...DEFAULT_WRITER_AGENTS], contract: {} };
+  return { guards: {}, interface: {}, writerAgents: [...DEFAULT_WRITER_AGENTS], contract: {}, modules: {}, integrations: {} };
 }
 
 /** qbit home: `QBIT_HOME`, else Pi's agent dir (the launcher sets it to the same place), else `~/.qbit-ai/agent`. */
@@ -50,7 +50,17 @@ export function loadSettings(homeFile: string, projectFile: string): LoadedSetti
   const home = readJson(homeFile);
   if (home.error) notes.push(`${homeFile} does not parse (${home.error}); all guards stay on.`);
   else if (home.json) {
-    if (home.json.vault === "qbit-vault") settings.vault = "qbit-vault";
+    const mods = home.json.modules;
+    if (mods && typeof mods === "object" && !Array.isArray(mods)) {
+      const b = (mods as Record<string, unknown>).bcdd;
+      if (b === "on" || b === "off") settings.modules.bcdd = b;
+    }
+    const integ = home.json.integrations;
+    if (integ && typeof integ === "object" && !Array.isArray(integ)) {
+      const v = (integ as Record<string, unknown>).vault;
+      // The name goes into a message the model reads: a plain tool name only.
+      if (typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(v)) settings.integrations.vault = v;
+    }
     const g = home.json.guards;
     if (g && typeof g === "object" && !Array.isArray(g)) {
       for (const id of GUARD_IDS) {

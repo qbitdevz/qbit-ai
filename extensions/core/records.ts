@@ -8,7 +8,7 @@ export type Layer = (typeof LAYERS)[number];
 export const KINDS = ["text", "code", "both"] as const;
 const KEYS = ["id", "kind", "layer", "order", "needs", "max", "guard", "file", "evals"] as const;
 const NEEDS = /^(tool|module|host|mode|persona):[A-Za-z0-9_*-]+$/;
-const SECTION = /^## (core|detail|description|parameters|role:[a-z-]+|host:[a-z-]+)\s*$/;
+const SECTION = /^## (core|detail|description|parameters|role:[a-z-]+|host:[a-z-]+|module:[a-z-]+)\s*$/;
 
 export interface RuleRecord {
   id: string;

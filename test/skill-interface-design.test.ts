@@ -36,9 +36,9 @@ test("S2 the description is within the Pi limit and says when to use it", () => 
   assert.match(d, /design\/system\.md/);
 });
 
-test("S2 package.json ships the skills folder through pi.skills", () => {
+test("S2 package.json ships the interface-design skill through pi.skills (the bcdd skill comes with its module)", () => {
   const pkg = JSON.parse(read(join(root, "package.json")));
-  assert.ok(pkg.pi.skills.includes("./skills"));
+  assert.ok(pkg.pi.skills.includes("./skills/interface-design"));
   assert.ok(statSync(join(root, "skills")).isDirectory());
   assert.ok(pkg.pi.extensions.length >= 2, "extensions kept");
 });

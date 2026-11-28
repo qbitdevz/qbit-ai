@@ -69,7 +69,9 @@ export function textOf(r: RuleRecord, set: RecordSet, ctx: RenderContext, sectio
   const own = r.sections.get(`host:${ctx.host}`);
   const failing = r.needs.filter((n) => !holds(n, ctx));
   if (failing.length > 0 && !(failing.every((n) => n.startsWith("tool:")) && own !== undefined && own !== "omit")) return undefined;
-  const text = own !== undefined ? own : r.sections.get(section);
+  // A `## module:<name>` section is the text of the core line while that module is on (the base `## core` is the module-off text).
+  const variant = section === "core" ? [...ctx.modules].sort().map((m) => r.sections.get(`module:${m}`)).find((t) => t !== undefined) : undefined;
+  const text = own !== undefined ? own : variant !== undefined ? variant : r.sections.get(section);
   if (text === undefined || text === "omit") return undefined;
   return expand(text, set, ctx);
 }

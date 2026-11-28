@@ -24,6 +24,8 @@ const root = resolve(import.meta.dirname, "..");
 const rulesDir = join(root, "rules");
 const set = loadRecordSet(rulesDir);
 const CORE_CEILING = 6000;
+/** Unit 3: the core with the contract module off has its own, lower ceiling. */
+const CORE_CEILING_NO_MODULE = 5400;
 const QBIT_TOOLS = ["qbit_declare", "qbit_ask", "qbit_remember", "qbit_recall"];
 const DELEGATION_TOOLS = ["subagent_run", "subagent_continue", "subagent_status", "subagent_result", "subagent_cancel"];
 const bytes = (s: string) => Buffer.byteLength(s, "utf8");
@@ -151,7 +153,8 @@ test("RR-3 128 combinations render within the ceiling and are byte-identical on 
     const b = renderCore(set, ctx);
     assert.ok(Buffer.from(a).equals(Buffer.from(b)), name);
     const core = renderCoreParts(set, ctx).core;
-    assert.ok(bytes(core) <= CORE_CEILING, `${name}: the core is ${bytes(core)} bytes`);
+    const ceiling = ctx.modules.size > 0 ? CORE_CEILING : CORE_CEILING_NO_MODULE;
+    assert.ok(bytes(core) <= ceiling, `${name}: the core is ${bytes(core)} bytes, over ${ceiling}`);
     assert.doesNotMatch(a, /\{\{|\{R\}|\{P\}/, name);
     assert.match(a, /^# qbit-ai core\n/, name);
   }
@@ -166,7 +169,7 @@ test("RR-3 a record whose need does not hold is skipped, in the right layer, and
   assert.equal(renderCore(set, contextFor({ mode: "organic" })).split("Mode: ").length, 2);
 });
 
-test("RR-3 a module record renders only when its module is on (mechanism; the contract wording moves in unit 3)", () => {
+test("RR-3 a module record renders only when its module is on (mechanism, with a synthetic record; the real wording is tested in method-module.test.ts)", () => {
   const extra = parseRecord(RECORD.replace("needs: [tool:qbit_ask]", "needs: [module:bcdd]"), "R99.md");
   const withExtra = { ...set, records: [...set.records, extra] };
   assert.equal(renderCore(withExtra, contextFor({ modules: new Set() })).includes("R99 A rule line."), false);
@@ -271,8 +274,13 @@ test("RR-8 the interface values and the Spec example are written once and render
 
 // ---- 9. denylist
 
-test("RR-9 no rendered text of any combination, and no committed rule file, names the owner's rules or tools", () => {
+test("RR-9 no rendered text of any combination, and no committed rule file, names the owner's rules or tools; bcdd and contract wording appear only with the module on", () => {
   const deny = /Working Agreement|Tec5|qbitdev|qbit-vault|qbit-jay|qbit-shell/i;
+  const contractWords = /RN|REQ|contract|bcdd/i;
+  for (const { name, ctx } of combos().filter((c) => c.ctx.modules.size === 0)) assert.doesNotMatch(renderCore(set, ctx), contractWords, name);
+  const withModule = combos().filter((c) => c.ctx.modules.size > 0 && c.ctx.host === "pi" && c.ctx.tools.has("qbit_declare"));
+  assert.ok(withModule.length > 0);
+  for (const { name, ctx } of withModule) assert.match(renderCore(set, ctx), /contract/, name);
   for (const { name, ctx } of combos()) assert.doesNotMatch(renderCore(set, ctx), deny, name);
   for (const f of detailFiles(set)) assert.doesNotMatch(renderDetail(set, f), deny, f);
   for (const r of set.records) for (const [name, text] of r.sections) assert.doesNotMatch(text, deny, `${r.id} ${name}`);

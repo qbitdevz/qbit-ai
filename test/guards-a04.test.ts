@@ -54,7 +54,7 @@ function fixture(env: Record<string, string> = {}) {
   });
   const events = () => {
     const f = join(home, "events", "2026-11.jsonl");
-    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+    return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((e: any) => e.guard !== "MOD") : [];
   };
   const put = (rel: string, text: string) => {
     mkdirSync(join(project, rel, ".."), { recursive: true });

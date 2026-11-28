@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { capReached, clip, monthFile, writeEvent } from "./events.ts";
 import { a03Notice, taskFileRel } from "./a03.ts";
+import { bcddDetail, resolveBcdd, type Bcdd } from "../core/modules.ts";
 import { declare as declareTask } from "./a14.ts";
 import { createTracker, type Tracker } from "./delegation.ts";
 import { resolveMode } from "../qbit-core-lib.ts";
@@ -147,6 +148,9 @@ export function createGuards(opts: RunnerOptions) {
   let projectFile = "";
   let stamps = "";
   let loaded: LoadedSettings | undefined;
+  // The optional BCDD module, resolved once at session start and fixed for the session (docs/build/phase4/03-method-module.md section 2).
+  let bcdd: Bcdd = { on: false, source: "none" };
+  let rulesNoted = false;
   let eventFailurePrinted = false;
   let guardFailurePrinted = false;
   const pendingNotices = new Map<string, string>();
@@ -181,6 +185,9 @@ export function createGuards(opts: RunnerOptions) {
     tracker = createTracker();
     wroteThisRequest = false;
     r35Noticed.clear();
+    const { settings: start } = settingsNow();
+    bcdd = resolveBcdd({ homeSetting: start.modules?.bcdd, contractPath: start.contract?.path, projectRoot });
+    rulesNoted = false;
     rebuildState(ctx);
   };
 
@@ -227,6 +234,7 @@ export function createGuards(opts: RunnerOptions) {
   const sessionStart = async (_event: unknown, ctx: GuardCtx): Promise<void> => {
     try {
       init(ctx);
+      if (envOf().QBIT_AI_CHILD !== "1") event(ctx, "MOD", "notice", "session_start", bcddDetail(bcdd), false);
       const lines = [...settingsNow().notes];
       if (capReached(monthFile(home, now().toISOString()))) {
         lines.push("the event log is at its 5 MB cap and is not appended.");
@@ -278,6 +286,7 @@ export function createGuards(opts: RunnerOptions) {
       const ordered = [makeF0(protectedFiles, platform), ...registry];
       for (const guard of ordered) {
         current = guard.id;
+        if (guard.module === "bcdd" && !bcdd.on) continue;
         // a worker's edit surfaces are a limit the runner set, not a rule of the user's: R09 off does not lift them
         if (settings.guards[guard.id] === "off" && !(isChild && guard.id === "R09")) continue;
         if (isChild && CHILD_EXEMPT.has(guard.id)) continue;
@@ -380,7 +389,7 @@ export function createGuards(opts: RunnerOptions) {
   /** A03 (piece 1 section 7): after a successful write or edit of odd/tasks/*.md. Never blocks. */
   const taskFileNotice = (ev: ToolResultLike, ctx: GuardCtx): string | undefined => {
     try {
-      if (!loaded || ev.isError) return undefined;
+      if (!loaded || ev.isError || !bcdd.on) return undefined;
       const tool = normaliseToolName(String(ev.toolName ?? ""));
       if (tool !== "write" && tool !== "edit") return undefined;
       const { settings } = settingsNow();
@@ -450,8 +459,16 @@ export function createGuards(opts: RunnerOptions) {
   const declare = async (params: Record<string, unknown>, ctx: GuardCtx) => {
     if (!loaded) init(ctx);
     const isChild = envOf().QBIT_AI_CHILD === "1";
-    const result = declareTask(params, taskState, projectRoot, { defer: true });
+    // Without the BCDD module there is no contract to hold rules at stake: the list is kept in the schema (a stable declaration)
+    // and ignored here, with one line saying so the first time (docs/build/phase4/03-method-module.md 3.2).
+    const ignored = !bcdd.on && Array.isArray(params.rulesAtStake) && params.rulesAtStake.length > 0;
+    const result = declareTask(ignored ? { ...params, rulesAtStake: [] } : params, taskState, projectRoot, { defer: true });
     const { event: ev, commit, ...toolResult } = result;
+    if (ignored && !result.isError && !rulesNoted) {
+      rulesNoted = true;
+      toolResult.content = [{ ...toolResult.content[0], text: `${toolResult.content[0].text}
+No contract in this project: rules at stake ignored.` }];
+    }
     // D37: a declaration with assumptions waits for the user's confirmation.
     const assumed = typeof params.assumed === "string" ? params.assumed.trim() : "";
     if (commit && assumed !== "" && assumed.toLowerCase() !== "nothing") {
