@@ -23,7 +23,7 @@ export type RegisterOptions = {
 };
 
 export const REMEMBER_DESCRIPTION =
-  "At task close, before the closing report, record what to remember. items: an empty list when there is nothing, else at most 2, each a preference of the user, a decision (with its reason and where its document is) or a correction the user made (its text starts with the rule ID or table row it concerns, e.g. 'R19 ...'). Never explanations, requests, status or secrets. topic (optional): a short name to update an earlier entry, as printed in a recall. The result is the Memory line to copy into the report.";
+  "At task close, before the closing report, record what to remember (A07). items: an empty list when there is nothing, else at most 2. Never secrets. topic (optional): a short name to update an earlier entry, as printed in a recall. The result is the Memory line to copy into the report.";
 export const RECALL_DESCRIPTION =
   "Look up saved memory by a few words (for example two rule IDs to find a saved conflict answer). Returns at most 3 one-line entries.";
 

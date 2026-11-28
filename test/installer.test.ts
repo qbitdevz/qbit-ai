@@ -203,7 +203,7 @@ if (a[0] === "--version") console.log(${JSON.stringify(tested)});`);
 "${process.execPath}" "%~dp0pi-dump.mjs" %*
 `,
     `#!/bin/sh
-exec "${process.execPath}" "$(dirname "$0")/pi-dump.mjs" "$@"
+exec "${process.execPath}" "\${0%/*}/pi-dump.mjs" "$@"
 `);
   add("git", "@echo off\r\nexit /b 0\r\n", "#!/bin/sh\nexit 0\n");
   // PATH holds only the fake bin and the directory of node, so the machine's real pi is not found.

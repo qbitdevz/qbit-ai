@@ -1,0 +1,79 @@
+// Byte ceilings per layer qbit-ai controls (docs/product/product.md 4.1 law 3: "a layer without a byte ceiling and a
+// test is not allowed to grow"). The ceilings are in test/context-budget.json: today's measurement plus 10%.
+// Raising one is a decision: change the JSON in a commit that says why. The measured table is docs/product/context-budget.md.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { markdownFiles, registeredToolNames, repoSkills, staticLayers } from "../scripts/measure-context.mjs";
+
+const root = resolve(import.meta.dirname, "..");
+const budget = JSON.parse(readFileSync(join(import.meta.dirname, "context-budget.json"), "utf8")) as {
+  core: Record<string, number>;
+  mode: Record<string, number>;
+  tools: Record<string, number>;
+  skills: Record<string, number>;
+  rules: Record<string, number>;
+  alwaysLoaded: number;
+};
+const rows = await staticLayers(root);
+const measured = (group: string, key: string) => rows.find((r: any) => r.id === `${group}:${key}`)?.bytes;
+
+function check(group: string, ceilings: Record<string, number>, label: (k: string) => string) {
+  for (const [key, max] of Object.entries(ceilings)) {
+    const n = measured(group, key);
+    assert.notEqual(n, undefined, `${label(key)} has a ceiling but is not measured: remove the entry or restore the file`);
+    assert.ok((n as number) <= max, `${label(key)} is ${n} bytes, over its ceiling of ${max}`);
+  }
+}
+
+test("B1 the core is at most its ceiling", () => {
+  const n = rows.find((r: any) => r.id === "core")!.bytes;
+  assert.ok(n <= budget.core["rules/core.md"], `rules/core.md is ${n} bytes, over ${budget.core["rules/core.md"]}`);
+});
+
+test("B2 each mode paragraph is at most its ceiling, and every mode has one", () => {
+  check("mode", budget.mode, (k) => `rules/mode-${k}.md`);
+  const modes = markdownFiles(root, "rules").filter((p) => /^rules\/mode-/.test(p)).map((p) => p.slice("rules/mode-".length, -3));
+  assert.deepEqual(modes.sort(), Object.keys(budget.mode).sort());
+});
+
+test("B3 each qbit tool description is at most its ceiling, and every registered tool has one", () => {
+  check("tool", budget.tools, (k) => `the description of ${k}`);
+  assert.deepEqual([...registeredToolNames(root)].sort(), Object.keys(budget.tools).sort(), "a tool is registered without a ceiling (or the reverse)");
+});
+
+test("B4 each skill's frontmatter description is at most its ceiling, and every skill has one", () => {
+  check("skill", budget.skills, (k) => `the description of skill ${k}`);
+  assert.deepEqual(repoSkills(root).map((s: any) => s.name).sort(), Object.keys(budget.skills).sort());
+});
+
+test("B5 each on-demand rules file is at most its ceiling, and every file has one", () => {
+  check("rule", budget.rules, (k) => `rules/${k}`);
+  const files = markdownFiles(root, "rules").filter((p) => p !== "rules/core.md" && !/^rules\/mode-/.test(p)).map((p) => p.slice("rules/".length));
+  assert.deepEqual(files.sort(), Object.keys(budget.rules).sort());
+});
+
+test("B6 what qbit-ai always loads (core, the larger mode, every tool description, every skill description) stays under its total", () => {
+  const sum = (group: string) => rows.filter((r: any) => r.group === group).map((r: any) => r.bytes);
+  const total = rows.find((r: any) => r.id === "core")!.bytes + Math.max(...sum("mode")) + sum("tool").reduce((a: number, b: number) => a + b, 0) + sum("skill").reduce((a: number, b: number) => a + b, 0);
+  assert.ok(total <= budget.alwaysLoaded, `always-loaded text is ${total} bytes, over ${budget.alwaysLoaded}`);
+});
+
+test("B7 a ceiling is a real number and never below zero; the file says when it was measured", () => {
+  for (const group of [budget.core, budget.mode, budget.tools, budget.skills, budget.rules]) {
+    for (const [k, v] of Object.entries(group)) assert.ok(Number.isInteger(v) && v >= 0, `${k}: ${v}`);
+  }
+  assert.ok(Number.isInteger(budget.alwaysLoaded) && budget.alwaysLoaded > 0);
+  assert.match((budget as any).measuredOn, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("B8 the margin stays small: a ceiling more than 15% (plus 10 bytes) above its text is not a ceiling, lower it", () => {
+  const groups: [string, Record<string, number>][] = [["mode", budget.mode], ["tool", budget.tools], ["skill", budget.skills], ["rule", budget.rules]];
+  for (const [group, ceilings] of groups) {
+    for (const [key, max] of Object.entries(ceilings)) {
+      const n = measured(group, key) as number;
+      assert.ok(max <= Math.ceil(n * 1.15) + 10, `${group}:${key} is ${n} bytes with a ceiling of ${max}`);
+    }
+  }
+});

@@ -119,7 +119,8 @@ test("R4-20b the exemption covers write and edit only: a subagent_run writer nam
   const p = join(h, "proposals", "a.md");
   assert.equal((await call("subagent_run", { agent: "worker", task: "x", path: p }))?.block, true);
   assert.equal((await call("subagent_run", { agent: "worker", task: "x", paths: [p] }))?.block, true);
-  assert.equal(await call("write", { path: p.replace(/\//g, "\\") }), undefined);
+  // A backslash separates path parts on Windows only; on POSIX it is a file name character.
+  if (process.platform === "win32") assert.equal(await call("write", { path: p.replace(/\//g, "\\") }), undefined);
   assert.equal(await call("write", { paths: [p, join(h, "proposals", "b.md")] }), undefined);
   assert.equal((await call("write", { paths: [p, join(h, "x.md")] }))?.block, true);
   assert.equal((await call("write", { path: join(h, "proposals", ".md") }))?.block, true);
