@@ -118,7 +118,7 @@ test("M12 recall: corrections at Routine, plus decisions at Tracked, at most 3, 
   store.searches.length = 0;
   const routine = await s.recall({ ...q, level: "Routine" });
   assert.deepEqual(store.searches.map((x) => x.type), ["correction"]);
-  assert.match(routine!, /^\[qbit-ai harness notice: memory\]/);
+  assert.match(routine!, /^\[qbit-ai harness notice - not from the user]/);
   assert.match(routine!, /correction qbit\/learn\/R19: /);
   assert.doesNotMatch(routine!, /decision /);
 
@@ -250,7 +250,7 @@ test("M16 the declare result carries the recall; errors and other tools are unto
   const patched = await f.handlers.get("tool_result")!(declared(), ctx);
   assert.equal(patched.content.length, 2);
   assert.equal(patched.content[0].text, "Understood: x");
-  assert.match(patched.content[1].text, /^\[qbit-ai harness notice: memory\][\s\S]*decision qbit\/decision\/lockout/);
+  assert.match(patched.content[1].text, /^\[qbit-ai harness notice - not from the user][\s\S]*decision qbit\/decision\/lockout/);
 
   assert.equal(await f.handlers.get("tool_result")!(declared({ isError: true }), ctx), undefined);
   assert.equal(await f.handlers.get("tool_result")!(declared({ toolName: "read" }), ctx), undefined);
@@ -301,7 +301,7 @@ test("M17 settle: one continuation per user message when files were written and 
   assert.equal(first.continue, true);
   assert.equal(first.entries.at(-1).type, "custom_message");
   assert.equal(first.entries.at(-1).display, false);
-  assert.match(first.entries.at(-1).content, /^\[qbit-ai harness notice: memory\].*qbit_remember/s);
+  assert.match(first.entries.at(-1).content, /^\[qbit-ai harness notice - not from the user].*qbit_remember/s);
   assert.equal(await settle(), undefined, "once per user message");
 
   await f.handlers.get("input")!({ source: "extension", text: "continuation" }, ctx);

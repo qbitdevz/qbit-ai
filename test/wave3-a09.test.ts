@@ -75,6 +75,7 @@ test("22 with markNotices on every appended notice starts with the prefix; with 
   }
 });
 
-test("23 memory's head still starts the harness stem that R42 recognises", () => {
-  assert.ok(MEMORY_NOTICE.startsWith("[qbit-ai harness notice"));
+test("23 memory's head is the exact A09 prefix", () => {
+  assert.equal(MEMORY_NOTICE, NOTICE_PREFIX);
+  assert.ok(isMarked(MEMORY_NOTICE));
 });

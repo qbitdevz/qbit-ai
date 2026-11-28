@@ -1025,8 +1025,7 @@ Specification: `docs/build/wave3/01-wave3.md`.
    a switch for the question tool has nothing to protect.
 10. **Marking (A09).** One prefix constant, `[qbit-ai harness notice - not from the user]`. The runner marks every text it
     appends to a result when `markNotices` is on (`qbit-guards.ts` turns it on); it is off by default so the wave 1 and
-    2 tests keep their texts. Memory's notices keep their head `[qbit-ai harness notice: memory]` (R42 recognises it);
-    aligning them needs a change in the memory files, left for the owner's review.
+    2 tests keep their texts. Memory's notices use the same prefix (aligned on 2026-11-28).
 11. **Status paragraph.** `rules/status.md` is emptied: the question tool was the last piece it named, and an empty
     file appends nothing by design.
 

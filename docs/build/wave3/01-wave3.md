@@ -95,8 +95,9 @@ declaration is reported first; A04 stays fourth from the end (a wave 2 test pins
   The message is the last assistant message of the branch (`ctx.sessionManager.getBranch()`); when it cannot be told
   apart, calls in one request count as one message.
 - **With an interface** (`ctx.hasUI`): `ctx.ui.select(title, choices)` where the title is the question plus
-  `Recommended: <label> - <reason>`, each choice `<n>. <label> - if chosen: <consequence>` (the recommended one ends
-  `(recommended)`), and a last choice `Other: type my own answer`, which opens `ctx.ui.input`. Results to the model:
+  `→ <label>: <reason>` on its own line, each choice `<n>. <label> — <consequence>` (the recommended one starts with
+  `★ `), and a last choice `✎ …`, which opens `ctx.ui.input`. The dialog's fixed words are language-free, so it reads
+  well around the model's text in any language. Results to the model:
   `The user chose: "<label>" (option <n>).` or `The user answered in their own words: <text>`. A dismissed dialog or an
   empty input: `The user closed the question without an answer. Do not assume one.` No `ctx.ui.confirm`: a select is
   already an explicit choice (D44.8).
@@ -118,8 +119,8 @@ declaration is reported first; A04 stays fourth from the end (a wave 2 test pins
 - **The test that fails otherwise:** every notice path of the runner is driven with `markNotices` on and each appended
   text must start with the prefix; the R35 entry too; the prefix is the one the delegation guards already use, and memory's
   head still starts `[qbit-ai harness notice` (R42 recognises it).
-- **Known deviation:** memory's notices begin `[qbit-ai harness notice: memory]`, not the A09 prefix. Fixing it means
-  changing `extensions/memory/format.ts` and its tests; outside this task's edit surface.
+- **Memory's notices** use the exact A09 prefix: `NOTICE` in `extensions/memory/format.ts` is `NOTICE_PREFIX` (the
+  earlier `[qbit-ai harness notice: memory]` deviation is fixed).
 
 ## 6. Tests (written first, each seen failing)
 

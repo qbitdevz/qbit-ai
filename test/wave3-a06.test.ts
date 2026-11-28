@@ -55,11 +55,11 @@ test("14 a complete call: the choice goes back with its number; title and choice
   assert.equal(text(r), 'The user chose: "Merge them" (option 2).');
   assert.ok(!r.isError);
   const { title, choices } = f.calls.select[0];
-  assert.match(title, /^Merge the two report screens\?\nRecommended: Merge them - less to maintain$/);
+  assert.match(title, /^Merge the two report screens\?\n→ Merge them: less to maintain$/);
   assert.equal(choices.length, 3);
-  assert.equal(choices[0], "1. Keep both - if chosen: two screens stay; more to maintain");
-  assert.equal(choices[1], "2. Merge them - if chosen: one screen; the old links redirect (recommended)");
-  assert.equal(choices[2], "Other: type my own answer");
+  assert.equal(choices[0], "1. Keep both — two screens stay; more to maintain");
+  assert.equal(choices[1], "★ 2. Merge them — one screen; the old links redirect");
+  assert.equal(choices[2], "✎ …");
 });
 
 test("15 Other opens the input; an empty input or a dismissed select closes the question", async () => {

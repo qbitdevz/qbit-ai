@@ -165,7 +165,7 @@ session (design: "the harness stores each entry with the RN IDs and the task fil
 | Moment | What is read | Where it arrives |
 |---|---|---|
 | Session start (`startup` and `new` only) | Preferences: `search "qbit pref" --type preference`, newest first, one per key, at most 10 entries and 1,500 bytes, each one line of at most 160 characters | A custom message `qbit-memory` with `deliverAs: "nextTurn"` and `display: false`: queued with the first user message, never a turn, never in the system prompt (A11), not shown to the person |
-| Each accepted `qbit_declare` | Corrections (all levels) and, at Tracked and Sensitive, decisions; query = the RN IDs at stake, the words of the task file name and the words of `understood` (4 letters or more, no stop words, at most 12 distinct, lower-cased), `--match any`, across projects; at most 3 entries in all, corrections first | A text block appended to the `qbit_declare` result by a `tool_result` handler; it starts `[qbit-ai harness notice: memory]` |
+| Each accepted `qbit_declare` | Corrections (all levels) and, at Tracked and Sensitive, decisions; query = the RN IDs at stake, the words of the task file name and the words of `understood` (4 letters or more, no stop words, at most 12 distinct, lower-cased), `--match any`, across projects; at most 3 entries in all, corrections first | A text block appended to the `qbit_declare` result by a `tool_result` handler; it starts with the A09 prefix `[qbit-ai harness notice - not from the user]` |
 | On request of the agent | `qbit_recall(query)`: the same search, at most 3 entries, any type | The tool result. It is the lookup A13 uses for `qbit/conflict` and for resuming (design: "the one search the model makes itself") |
 
 Recall line: `<type> <key>: <text first line, 160 characters>`. Nothing found → no block is
@@ -179,7 +179,7 @@ At `agent_before_settle`, once per user message, one continuation when all hold:
 not a child, memory is not off or unavailable, a `write` or `edit` succeeded since the last user
 message (an `input` whose `source` is not `extension`), and `qbit_remember` was not called since
 that message. The continuation is a hidden custom message (`display: false`):
-`[qbit-ai harness notice: memory] This run wrote files. Before the closing report, call
+`[qbit-ai harness notice - not from the user] This run wrote files. Before the closing report, call
 qbit_remember: an empty list if there is nothing to remember, else at most 2 items (preference,
 decision, correction).` A run that wrote nothing gets none; the agent may still call the tool when
 the user states a preference or a correction. The R35 notice (wave 3) will go in the same
