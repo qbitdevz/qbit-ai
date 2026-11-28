@@ -13,7 +13,7 @@
 //
 // Tokens are bytes divided by four, rounded up (the convention of docs/reference/assembly.md). It is an estimate;
 // when the session has usage for the first call, that real number is printed beside it.
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -325,6 +325,17 @@ async function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (isMainModule(process.argv[1], import.meta.url)) {
   process.exitCode = await main(process.argv.slice(2));
+}
+
+/** True when this file is the script node was asked to run, comparing real paths: a linked folder
+ * (macOS: /var is /private/var) makes argv[1] and import.meta.url spell the same file differently. */
+function isMainModule(argv1, metaUrl) {
+  if (!argv1) return false;
+  try {
+    return realpathSync(resolve(argv1)) === realpathSync(fileURLToPath(metaUrl));
+  } catch {
+    return false;
+  }
 }
