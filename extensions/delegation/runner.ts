@@ -126,6 +126,25 @@ export function buildChildArgs(input: {
   return args;
 }
 
+/**
+ * The Pi command the host gave us: QBIT_PI_COMMAND, a JSON array [executable, ...args]. Unset or empty: `pi` from PATH.
+ * Set but wrong: an error message, never a silent fallback.
+ */
+export function resolvePiCommand(env: Env): { ok: true; command: string; prefix: string[]; direct: boolean } | { ok: false; why: string } {
+  const raw = env.QBIT_PI_COMMAND;
+  if (raw === undefined || raw === "") return { ok: true, command: "pi", prefix: [], direct: false };
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return { ok: false, why: "it is not valid JSON" };
+  }
+  if (!Array.isArray(v) || v.length === 0) return { ok: false, why: "it must be a non-empty JSON array [executable, ...args]" };
+  if (!v.every((s) => typeof s === "string" && s !== "")) return { ok: false, why: "every item must be a non-empty string" };
+  if (v.some((s: string) => hasControl(s))) return { ok: false, why: "an item holds a control character (CR, LF or NUL)" };
+  return { ok: true, command: v[0], prefix: v.slice(1), direct: true };
+}
+
 export function buildChildEnv(base: Env, input: { role: Role; id: string; surfaces?: string[] }): Env {
   const env: Env = { ...base, QBIT_AI_CHILD: "1", QBIT_AI_ROLE: input.role, QBIT_AI_RUN: input.id };
   // fail closed: a worker without surfaces gets an explicit empty list, which allows no write
@@ -287,6 +306,7 @@ export function createRunner(opts: RunnerOptions) {
 
   function start(rec: RunRecord, prompt: string, roleFile: string, signal?: AbortSignal, continueSession?: string, session?: string): Promise<RunResult> {
     const caps = opts.config.caps[rec.agent];
+    const pi = resolvePiCommand(baseEnv()) as Extract<ReturnType<typeof resolvePiCommand>, { ok: true }>; // checked by piRefusal before a record exists
     const reducer = createReducer();
     rec.status = "running";
     rec.startedAt = now();
@@ -306,7 +326,7 @@ export function createRunner(opts: RunnerOptions) {
     const turnsBefore = rec.turns;
     let child: Child;
     try {
-      child = opts.spawn({ command: "pi", args, env, cwd: rec.cwd, stdin: prompt });
+      child = opts.spawn({ command: pi.command, args: [...pi.prefix, ...args], env, cwd: rec.cwd, stdin: prompt, ...(pi.direct ? { direct: true } : {}) });
     } catch (e) {
       // no record stays "running" when the process could not even be started
       rec.status = "error";
@@ -413,6 +433,11 @@ export function createRunner(opts: RunnerOptions) {
     return file;
   }
 
+  const piRefusal = (): RunResult | undefined => {
+    const c = resolvePiCommand(baseEnv());
+    return c.ok ? undefined : refuse(`Refused: QBIT_PI_COMMAND is set by the host but invalid (${c.why}); it must be a JSON array [executable, ...args] of non-empty strings. Nothing was started.`);
+  };
+
   const tooMany = (): RunResult | undefined => {
     const running = runningRecs();
     if (running.length < opts.config.maxParallel) return undefined;
@@ -440,6 +465,8 @@ export function createRunner(opts: RunnerOptions) {
       if (!s.ok) return refuse(`Refused: a surface is not allowed: ${s.why}.`);
       surfaces.push(s.rel);
     }
+    const bad = piRefusal();
+    if (bad) return bad;
     const busy = tooMany();
     if (busy) return busy;
     const id = newId();
@@ -480,6 +507,8 @@ export function createRunner(opts: RunnerOptions) {
     if (!rec.session || !existsSync(rec.session)) {
       return refuse(`Refused: ${p.id} has no session file; relaunch the unit from the task file Log after the user's answer.`);
     }
+    const bad = piRefusal();
+    if (bad) return bad;
     const busy = tooMany();
     if (busy) return busy;
     rec.continuations += 1;

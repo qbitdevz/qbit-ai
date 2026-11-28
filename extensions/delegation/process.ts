@@ -11,6 +11,8 @@ export type ChildSpec = {
   cwd: string;
   /** Written to the child's stdin, which is then closed. */
   stdin: string;
+  /** True when `command` is a real executable from the host (QBIT_PI_COMMAND): spawned with the argument array, no shell, no cmd quoting. */
+  direct?: boolean;
 };
 
 export type Child = {
@@ -112,7 +114,7 @@ export function lineSplitter(onLine: (line: string) => void) {
 const EXIT_GRACE_MS = 500;
 
 export const spawnChild: SpawnFn = (spec) => {
-  const run = buildSpawn({ command: spec.command, args: spec.args });
+  const run = spec.direct ? { command: spec.command, args: spec.args, shell: false } : buildSpawn({ command: spec.command, args: spec.args });
   const env = Object.fromEntries(Object.entries(spec.env).filter(([, v]) => v !== undefined)) as NodeJS.ProcessEnv;
   const options = { env, cwd: spec.cwd, stdio: ["pipe", "pipe", "pipe"] as ["pipe", "pipe", "pipe"] };
   const child = run.shell ? spawn(run.command, { ...options, shell: true }) : spawn(run.command, run.args, options);
