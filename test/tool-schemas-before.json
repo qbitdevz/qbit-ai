@@ -26,6 +26,13 @@
           "Sensitive"
         ]
       },
+      "risk": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        },
+        "description": "L01 numbers; [] or omit for none"
+      },
       "rulesAtStake": {
         "type": "array",
         "items": {
@@ -107,13 +114,50 @@
       }
     }
   },
-  "qbit_remember": {
+  "qbit_close": {
     "type": "object",
     "required": [
-      "items"
+      "memory"
     ],
     "properties": {
-      "items": {
+      "risk": {
+        "type": "object",
+        "required": [
+          "items",
+          "reason"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "L01 numbers; [] none"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "checks": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "command: pass|fail|not run"
+      },
+      "notChecked": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "at most 2"
+      },
+      "extras": {
+        "type": "string",
+        "description": "added unasked, or none"
+      },
+      "memory": {
         "type": "array",
         "items": {
           "type": "object",
@@ -128,19 +172,17 @@
                 "preference",
                 "decision",
                 "correction"
-              ]
+              ],
+              "description": "correction: I said no to your work (even adding how I want it); preference: a choice, not a no"
             },
             "text": {
-              "type": "string",
-              "description": "a correction starts with the rule ID it concerns, e.g. R19"
+              "type": "string"
             },
             "topic": {
-              "type": "string",
-              "description": "short name to update an earlier entry"
+              "type": "string"
             }
           }
-        },
-        "description": "empty when there is nothing to remember; at most 2"
+        }
       }
     }
   },

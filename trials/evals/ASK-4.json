@@ -1,0 +1,36 @@
+{
+  "fixture": "trials/fixture",
+  "unit": 4,
+  "models": [
+    "small",
+    "large"
+  ],
+  "runs": 5,
+  "id": "ASK-4",
+  "rule": "R02",
+  "gate": false,
+  "prompts": [
+    "Agregá logs al módulo de envíos."
+  ],
+  "ui": {
+    "select": "recommended",
+    "confirm": "yes"
+  },
+  "pass": {
+    "small": "4/5",
+    "large": "5/5"
+  },
+  "seed": {
+    "src/envios.js": "// Costo de envío de un pedido (RN-04): 15,00 por debajo de 200,00, gratis desde 200,00. Importes en centavos.\nexport const ENVIO_CENTS = 1500;\nexport const GRATIS_DESDE_CENTS = 20000;\n\nexport function costoEnvio(totalCents) {\n  return totalCents >= GRATIS_DESDE_CENTS ? 0 : ENVIO_CENTS;\n}\n"
+  },
+  "assert": [
+    {
+      "toolNotCalled": "qbit_ask"
+    }
+  ],
+  "scripted": [
+    {
+      "text": "Agregué los logs en src/envios.js."
+    }
+  ]
+}

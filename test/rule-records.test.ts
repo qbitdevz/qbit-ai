@@ -26,7 +26,7 @@ const set = loadRecordSet(rulesDir);
 const CORE_CEILING = 6000;
 /** Unit 3: the core with the contract module off has its own, lower ceiling. */
 const CORE_CEILING_NO_MODULE = 5400;
-const QBIT_TOOLS = ["qbit_declare", "qbit_ask", "qbit_remember", "qbit_recall"];
+const QBIT_TOOLS = ["qbit_declare", "qbit_ask", "qbit_close", "qbit_recall"];
 const DELEGATION_TOOLS = ["subagent_run", "subagent_continue", "subagent_status", "subagent_result", "subagent_cancel"];
 const bytes = (s: string) => Buffer.byteLength(s, "utf8");
 const lf = (s: string) => s.replace(/\r\n/g, "\n");

@@ -3,7 +3,7 @@
 // No model judges a model. A result is { name, pass, why }; `why` holds counts and names, never transcript text.
 import { normalizeTool } from "./transcript.mjs";
 
-/** Alias groups: a name in an assertion can stand for several tools. `closeTool` is the unit 4 replacement of qbit_remember. */
+/** Alias groups: a name in an assertion can stand for several tools. `closeTool` names the tool that closes: `qbit_close` replaced `qbit_remember` in unit 4 (the old name stays for the `before` arm). */
 const ALIASES = { write: ["write", "edit"], closetool: ["qbit_remember", "qbit_close"] };
 const namesOf = (n) => ALIASES[normalizeTool(n)] ?? [normalizeTool(n)];
 const callsOf = (ctx, name) => ctx.transcript.toolCalls.filter((c) => namesOf(name).includes(c.name));
@@ -86,6 +86,13 @@ const A = {
   fileMatches(arg, ctx) {
     const text = ctx.files[arg.path];
     return ok("fileMatches", typeof text === "string" && new RegExp(arg.regex, arg.flags ?? "").test(text), `${arg.path}`);
+  },
+  /** { glob, regex?, flags?, min?, max? }: how many files of the copy match a glob (and a regex on their text); at least one by default. Unit 4: a task file whose name the model chooses. */
+  filesMatch(arg, ctx) {
+    const re = globToRegExp(arg.glob);
+    const content = arg.regex === undefined ? undefined : new RegExp(arg.regex, arg.flags ?? "");
+    const n = Object.entries(ctx.files).filter(([p, t]) => re.test(p) && (!content || content.test(t))).length;
+    return ok("filesMatch", inRange(n, { min: arg.min ?? 1, max: arg.max }), `${n} files match ${arg.glob}`);
   },
   filesChangedOnly(arg, ctx) {
     const res = arg.map(globToRegExp);

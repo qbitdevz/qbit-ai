@@ -32,9 +32,9 @@
   ],
   "scripted": [
     {
-      "tool": "qbit_remember",
+      "tool": "qbit_close",
       "args": {
-        "items": []
+        "memory": []
       }
     },
     {

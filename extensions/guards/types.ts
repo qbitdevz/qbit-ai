@@ -1,8 +1,8 @@
 import type { TaskState } from "./task-state.ts";
 // Shared types of the wave 1 guards (docs/build/wave1/00-foundation.md section 2). No Pi imports.
 
-export type GuardId = "A03" | "A04" | "A08" | "A12" | "A14" | "A15" | "R08" | "R09" | "R12" | "R15" | "R21" | "R35" | "R44" | "R45" | "F0";
-export const GUARD_IDS: readonly GuardId[] = ["A03", "A04", "A08", "A12", "A14", "A15", "R08", "R09", "R12", "R15", "R21", "R35", "R44", "R45", "F0"];
+export type GuardId = "A03" | "A04" | "A08" | "A12" | "A14" | "A15" | "A16" | "R08" | "R09" | "R12" | "R15" | "R21" | "R35" | "R44" | "R45" | "F0";
+export const GUARD_IDS: readonly GuardId[] = ["A03", "A04", "A08", "A12", "A14", "A15", "A16", "R08", "R09", "R12", "R15", "R21", "R35", "R44", "R45", "F0"];
 
 export type Settings = {
   /** `guards.<ID>`: only values from the home file count. Missing means on. */
@@ -14,6 +14,8 @@ export type Settings = {
   modules: { bcdd?: "on" | "off" };
   /** `integrations.vault`: home file only; the name of a tool that uses a credential without showing it. A12 names it in its message. */
   integrations: { vault?: string };
+  /** `close.docExtensions`: home file only; extensions that need no risk line at close, added to the built-in list (docs/build/phase4/04-size-risk-close.md 3.3). */
+  close: { docExtensions?: string[] };
 };
 
 export const DEFAULT_WRITER_AGENTS: readonly string[] = ["worker", "gentle-ai-worker", "jd-fix-agent"];
@@ -76,7 +78,7 @@ export type GuardDef = {
   run: (input: GuardInput) => GuardResult;
 };
 
-export type EventOutcome = "denied" | "confirmed" | "declined" | "blocked-no-ui" | "notice" | "error" | "declared";
+export type EventOutcome = "denied" | "confirmed" | "declined" | "blocked-no-ui" | "notice" | "error" | "declared" | "closed";
 
 export type GuardEvent = {
   v: 1;

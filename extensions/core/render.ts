@@ -20,7 +20,7 @@ export interface RenderContext {
 
 /** The tools qbit-ai registers, plus the one outside tool the core routes to. */
 export const PI_DEFAULT_TOOLS: readonly string[] = [
-  "qbit_declare", "qbit_ask", "qbit_remember", "qbit_recall",
+  "qbit_declare", "qbit_ask", "qbit_close", "qbit_recall",
   "subagent_run", "subagent_continue", "subagent_status", "subagent_result", "subagent_cancel",
   "codegraph",
 ];

@@ -80,7 +80,8 @@ test("B14 the always-loaded total with the module on (core, mode, declarations, 
   assert.ok(total(rows) <= 12436, `module off: ${total(rows)}`);
   // The owner chose the long skill description (2026-11-28, "Larga, como la original"): with the module on the total passes the old 12,436
   // by the description's length. This ceiling is measured plus a small margin; it is the price of a project that uses the contract.
-  assert.ok(total(withModule) <= 13050, `module on: ${total(withModule)}`);
+  // Unit 4: 13,050 became 13,080 when L01 item 1 was reworded ("stored data rewritten or deleted") after SIZE-2 (docs/build/phase4/04-size-risk-close.md 10.5).
+  assert.ok(total(withModule) <= 13080, `module on: ${total(withModule)}`);
 });
 
 test("B5 each on-demand rules file is at most its ceiling, and every file has one", () => {

@@ -2,7 +2,7 @@
 // Every qbit tool's description and parameter schema is read from rules/records/TOOL-<name>.md; the code keeps only the name
 // and the behavior. The schemas must stay what they were: `tool-schemas-before.json` is the JSON of the previous `Type.*`
 // definitions (generated with typebox 1.3.27 from main 61dad6f, before this unit); a later unit that changes a schema updates it
-// with its reason.
+// with its reason. Unit 4 did: `qbit_declare` gained the optional `risk`, and `qbit_close` (new) replaced `qbit_remember`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,14 +12,14 @@ import { renderTool, toolRecordNames } from "../extensions/core/render.ts";
 import { toolDeclaration } from "../extensions/core/declarations.ts";
 import { DECLARE_DESCRIPTION } from "../extensions/guards/a14.ts";
 import { ASK_DESCRIPTION, registerAsk } from "../extensions/guards/a06.ts";
-import { RECALL_DESCRIPTION, REMEMBER_DESCRIPTION, registerMemory } from "../extensions/memory/register.ts";
+import { CLOSE_DESCRIPTION, RECALL_DESCRIPTION, registerMemory } from "../extensions/memory/register.ts";
 import { registerDelegation } from "../extensions/delegation/register.ts";
 import { registeredToolNames } from "../scripts/measure-context.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const set = loadRecordSet(join(root, "rules"));
 const before = JSON.parse(readFileSync(join(import.meta.dirname, "tool-schemas-before.json"), "utf8")) as Record<string, any>;
-const NAMES = ["qbit_declare", "qbit_ask", "qbit_remember", "qbit_recall", "subagent_run", "subagent_continue", "subagent_status", "subagent_result", "subagent_cancel"];
+const NAMES = ["qbit_declare", "qbit_ask", "qbit_close", "qbit_recall", "subagent_run", "subagent_continue", "subagent_status", "subagent_result", "subagent_cancel"];
 
 const TOOL = `---
 id: TOOL-x_tool
@@ -82,7 +82,7 @@ test("TR-3 the descriptions the extensions register are the records' description
   const rec = (n: string) => renderTool(set, n).description;
   assert.equal(DECLARE_DESCRIPTION, rec("qbit_declare"));
   assert.equal(ASK_DESCRIPTION, rec("qbit_ask"));
-  assert.equal(REMEMBER_DESCRIPTION, rec("qbit_remember"));
+  assert.equal(CLOSE_DESCRIPTION, rec("qbit_close"));
   assert.equal(RECALL_DESCRIPTION, rec("qbit_recall"));
   const seen = delegation();
   assert.deepEqual([...seen.keys()].sort(), NAMES.filter((n) => n.startsWith("subagent_")).sort());
@@ -91,8 +91,8 @@ test("TR-3 the descriptions the extensions register are the records' description
   registerAsk({ registerTool: (t) => ask.push(t), on: () => {} }, { schema: {}, home: () => "x" });
   assert.equal(ask[0].description, rec("qbit_ask"));
   const mem: any[] = [];
-  registerMemory({ registerTool: (t) => mem.push(t), on: () => {}, sendMessage: () => {} }, { store: {} as any, project: () => "p", schemas: { remember: {}, recall: {} } });
-  assert.deepEqual(mem.map((t) => [t.name, t.description]), [["qbit_remember", rec("qbit_remember")], ["qbit_recall", rec("qbit_recall")]]);
+  registerMemory({ registerTool: (t) => mem.push(t), on: () => {}, sendMessage: () => {} }, { store: {} as any, project: () => "p", schemas: { close: {}, recall: {} } });
+  assert.deepEqual(mem.map((t) => [t.name, t.description]), [["qbit_close", rec("qbit_close")], ["qbit_recall", rec("qbit_recall")]]);
 });
 
 test("TR-3 without schemas from the caller the delegation tools take the records' parameters", () => {
@@ -118,6 +118,7 @@ function valid(schema: Schema, v: unknown): boolean {
       if (schema.minLength !== undefined && v.length < schema.minLength) return false;
       return schema.maxLength === undefined || v.length <= schema.maxLength;
     case "boolean": return typeof v === "boolean";
+    case "integer": return Number.isInteger(v) && (schema.minimum === undefined || (v as number) >= schema.minimum) && (schema.maximum === undefined || (v as number) <= schema.maximum);
     case "array":
       if (!Array.isArray(v)) return false;
       if (schema.minItems !== undefined && v.length < schema.minItems) return false;
@@ -148,6 +149,11 @@ const CASES: [string, unknown, boolean][] = [
   ["qbit_declare", { ...DECLARE, taskFile: 3 }, false],
   ["qbit_declare", { understood: "u", assumed: "a", level: "Routine", rulesAtStake: [], interface: "none" }, false],
   ["qbit_declare", "text", false],
+  ["qbit_declare", { ...DECLARE, level: "Sensitive", taskFile: "odd/tasks/x.md", risk: [1, 5] }, true],
+  ["qbit_declare", { ...DECLARE, risk: [] }, true],
+  ["qbit_declare", { ...DECLARE, risk: "1" }, false],
+  ["qbit_declare", { ...DECLARE, risk: ["1"] }, false],
+  ["qbit_declare", { ...DECLARE, risk: [1.5] }, false],
   ["qbit_ask", ASK, true],
   ["qbit_ask", { ...ASK, options: [OPTION, OPTION, OPTION], cutoff: true }, true],
   ["qbit_ask", { ...ASK, question: "" }, false],
@@ -162,12 +168,20 @@ const CASES: [string, unknown, boolean][] = [
   ["qbit_ask", { ...ASK, reason: "x".repeat(161) }, false],
   ["qbit_ask", { ...ASK, cutoff: "yes" }, false],
   ["qbit_ask", { question: ASK.question, options: ASK.options, reason: ASK.reason }, false],
-  ["qbit_remember", { items: [] }, true],
-  ["qbit_remember", { items: [{ type: "decision", text: "t" }, { type: "correction", text: "R19 x", topic: "k" }] }, true],
-  ["qbit_remember", { items: [{ type: "note", text: "t" }] }, false],
-  ["qbit_remember", { items: [{ type: "decision" }] }, false],
-  ["qbit_remember", { items: [{ type: "decision", text: "t", topic: 1 }] }, false],
-  ["qbit_remember", {}, false],
+  ["qbit_close", { memory: [] }, true],
+  ["qbit_close", { memory: [{ type: "decision", text: "t" }, { type: "correction", text: "R19 x", topic: "k" }] }, true],
+  ["qbit_close", { memory: [], risk: { items: [1, 5], reason: "CI and data" }, checks: ["npm test: pass"], notChecked: ["lint"], extras: "none" }, true],
+  ["qbit_close", { memory: [], risk: { items: [], reason: "r" } }, true],
+  ["qbit_close", { memory: [{ type: "note", text: "t" }] }, false],
+  ["qbit_close", { memory: [{ type: "decision" }] }, false],
+  ["qbit_close", { memory: [{ type: "decision", text: "t", topic: 1 }] }, false],
+  ["qbit_close", { memory: [], risk: { items: "1", reason: "r" } }, false],
+  ["qbit_close", { memory: [], risk: { items: ["1"], reason: "r" } }, false],
+  ["qbit_close", { memory: [], checks: [{ command: "x", result: "pass" }] }, false],
+  ["qbit_close", { memory: [], notChecked: "lint" }, false],
+  ["qbit_close", { memory: [], extras: 3 }, false],
+  ["qbit_close", { items: [] }, false],
+  ["qbit_close", {}, false],
   ["qbit_recall", { query: "R19 R02" }, true],
   ["qbit_recall", { query: "" }, false],
   ["qbit_recall", {}, false],

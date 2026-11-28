@@ -17,11 +17,14 @@ const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const GOLDEN = [
   ["pi", "default", {}],
   ["pi", "full-delegation", { mode: "full-delegation" }],
-  ["pi", "no-delegation", { tools: new Set(["qbit_declare", "qbit_ask", "qbit_remember", "qbit_recall"]) }],
+  ["pi", "no-delegation", { tools: new Set(["qbit_declare", "qbit_ask", "qbit_close", "qbit_recall"]) }],
   ["claude-code", "default", { tools: new Set() }],
   ["claude-code", "codegraph", { tools: new Set(["codegraph"]) }],
   ["codex", "default", { tools: new Set() }],
   ["opencode", "default", { tools: new Set() }],
+  // the contract module on (docs/build/phase4/03-method-module.md): a fourth element names the folder
+  ["pi", "default", { modules: new Set(["bcdd"]) }, "bcdd-on"],
+  ["pi", "full-delegation", { mode: "full-delegation", modules: new Set(["bcdd"]) }, "bcdd-on"],
 ];
 
 /** Every generated file as a map of repository-relative path to text. */
@@ -30,10 +33,10 @@ export function buildOutputs(root = here) {
   const set = loadRecordSet(rulesDir);
   const out = new Map();
   for (const f of detailFiles(set)) out.set(`rules/${f}`, renderDetail(set, f));
-  for (const [host, name, overrides] of GOLDEN) {
+  for (const [host, name, overrides, dir = host] of GOLDEN) {
     const ctx = contextFor({ host, rulesDir: REFERENCE_RULES_DIR, ...overrides });
     const text = host === "pi" ? renderCore(set, ctx) : renderHostBlock(set, loadHostProfile(rulesDir, host), ctx);
-    out.set(`test/golden/${host}/${name}.md`, text);
+    out.set(`test/golden/${dir}/${name}.md`, text);
   }
   return out;
 }

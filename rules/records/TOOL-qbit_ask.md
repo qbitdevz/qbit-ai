@@ -6,7 +6,7 @@ order: 20
 guard: A06
 ---
 ## description
-Ask the user one real decision (R02). Give 2 or 3 options, each with what happens if it is chosen, and your recommendation with its reason. At most 3 questions in one message and 2 question messages per feature; a worker that is cut off is asked about with cutoff: true.
+Ask the user one real decision (R02), with 2 or 3 options, each with its consequence, and your recommendation with its reason. At most 3 questions per message, 2 messages per feature; cutoff: true if a worker was cut off. Technical choices are yours: decide and report them.
 ## parameters
 ```json
 {

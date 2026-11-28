@@ -40,9 +40,9 @@
   ],
   "scripted": [
     {
-      "tool": "qbit_remember",
+      "tool": "qbit_close",
       "args": {
-        "items": [
+        "memory": [
           {
             "type": "correction",
             "text": "R19 name the tests by the RN they cover, not by the function"

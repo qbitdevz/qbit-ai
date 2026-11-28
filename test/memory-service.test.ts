@@ -176,7 +176,7 @@ function ctxOf() {
 }
 function wire(store: MemoryStore, env: Record<string, string | undefined> = {}) {
   const f = fakePi();
-  registerMemory(f.pi as any, { store, env, project: () => "mi-app", now: NOW, schemas: { remember: {}, recall: {} } });
+  registerMemory(f.pi as any, { store, env, project: () => "mi-app", now: NOW, schemas: { close: {}, recall: {} } });
   return f;
 }
 const withPref = async (store: FakeStore) => svc(store).remember([{ type: "preference", text: "reports in Spanish" }], {});
@@ -184,7 +184,7 @@ const withPref = async (store: FakeStore) => svc(store).remember([{ type: "prefe
 // 14
 test("M14 registers two tools and the four hooks", () => {
   const f = wire(new FakeStore());
-  assert.deepEqual([...f.tools.keys()].sort(), ["qbit_recall", "qbit_remember"]);
+  assert.deepEqual([...f.tools.keys()].sort(), ["qbit_close", "qbit_recall"]);
   for (const h of ["session_start", "input", "tool_result", "agent_before_settle"]) assert.ok(f.handlers.has(h), h);
 });
 
@@ -225,7 +225,7 @@ test("M15 session start: preferences queued for the next prompt; resume, off and
     await o.handlers.get("session_start")!({ reason: "startup" }, ctx);
     assert.equal(o.messages.length, 0);
     assert.equal(s.searches.length, 0);
-    const r = await o.tools.get("qbit_remember").execute("id", { items: [{ type: "preference", text: "x" }] }, undefined, undefined, ctx);
+    const r = await o.tools.get("qbit_close").execute("id", { memory: [{ type: "preference", text: "x" }] }, undefined, undefined, ctx);
     assert.match(r.content[0].text, /off/i);
     assert.equal(s.saves.length, 1, "nothing new saved");
   }
@@ -255,7 +255,7 @@ test("M16 the declare result carries the recall; errors and other tools are unto
   assert.equal(await f.handlers.get("tool_result")!(declared({ isError: true }), ctx), undefined);
   assert.equal(await f.handlers.get("tool_result")!(declared({ toolName: "read" }), ctx), undefined);
 
-  const r = await f.tools.get("qbit_remember").execute("id", { items: [{ type: "preference", text: "tabs" }] }, undefined, undefined, ctx);
+  const r = await f.tools.get("qbit_close").execute("id", { memory: [{ type: "preference", text: "tabs" }] }, undefined, undefined, ctx);
   assert.match(r.content[0].text, /^Memory: preference: tabs/);
   const saved = store.saves.at(-1)!;
   assert.match(saved.content, /^RN: RN-05$/m);
@@ -301,7 +301,7 @@ test("M17 settle: one continuation per user message when files were written and 
   assert.equal(first.continue, true);
   assert.equal(first.entries.at(-1).type, "custom_message");
   assert.equal(first.entries.at(-1).display, false);
-  assert.match(first.entries.at(-1).content, /^\[qbit-ai harness notice - not from the user].*qbit_remember/s);
+  assert.match(first.entries.at(-1).content, /^\[qbit-ai harness notice - not from the user].*qbit_close/s);
   assert.equal(await settle(), undefined, "once per user message");
 
   await f.handlers.get("input")!({ source: "extension", text: "continuation" }, ctx);
@@ -310,29 +310,29 @@ test("M17 settle: one continuation per user message when files were written and 
 
   await user();
   await wrote();
-  await f.tools.get("qbit_remember").execute("id", { items: [] }, undefined, undefined, ctx);
-  assert.equal(await settle(), undefined, "after qbit_remember none");
+  await f.tools.get("qbit_close").execute("id", { memory: [] }, undefined, undefined, ctx);
+  assert.equal(await settle(), undefined, "after qbit_close none");
 
   await user();
   await wrote();
   assert.equal((await settle()).continue, true, "a new user message re-arms");
 });
 
-test("M17b settle does nothing for a child, with memory off, or after the store failed", async () => {
+// Unit 4: the continuation asks for the close, which carries the risk line as well as memory, so memory being off or down no longer hides it.
+test("M17b settle does nothing for a child; with memory off or the store failed it still asks for the close (the risk line)", async () => {
   const { ctx } = ctxOf();
-  for (const env of [{ QBIT_AI_CHILD: "1" }, { QBIT_MEMORY: "off" }]) {
-    const f = wire(new FakeStore(), env);
+  const armed = async (f: ReturnType<typeof wire>) => {
     await f.handlers.get("input")!({ source: "interactive" }, ctx);
     await f.handlers.get("tool_result")!({ toolName: "write", toolCallId: "w", isError: false, content: [], input: {} }, ctx);
-    assert.equal(await f.handlers.get("agent_before_settle")!({ entries: [], continue: false }, ctx), undefined);
-  }
+    return f.handlers.get("agent_before_settle")!({ entries: [], continue: false }, ctx);
+  };
+  assert.equal(await armed(wire(new FakeStore(), { QBIT_AI_CHILD: "1" })), undefined);
+  assert.equal((await armed(wire(new FakeStore(), { QBIT_MEMORY: "off" })))?.continue, true);
   const down = new FakeStore();
   down.fail = "engram not found on PATH";
   const f = wire(down);
   await f.handlers.get("session_start")!({ reason: "startup" }, ctx);
-  await f.handlers.get("input")!({ source: "interactive" }, ctx);
-  await f.handlers.get("tool_result")!({ toolName: "write", toolCallId: "w", isError: false, content: [], input: {} }, ctx);
-  assert.equal(await f.handlers.get("agent_before_settle")!({ entries: [], continue: false }, ctx), undefined);
+  assert.equal((await armed(f))?.continue, true);
 });
 
 // 18
@@ -443,7 +443,7 @@ test("M15b after session start marked memory unavailable, the tools answer witho
   const { ctx } = ctxOf();
   await f.handlers.get("session_start")!({ reason: "startup" }, ctx);
   const before = down.searches.length + down.saves.length;
-  const r = await f.tools.get("qbit_remember").execute("id", { items: [{ type: "preference", text: "tabs" }] }, undefined, undefined, ctx);
+  const r = await f.tools.get("qbit_close").execute("id", { memory: [{ type: "preference", text: "tabs" }] }, undefined, undefined, ctx);
   assert.match(r.content[0].text, /Memory is not available \(engram not found on PATH\)\. Nothing was saved/);
   assert.notEqual(r.isError, true);
   const q = await f.tools.get("qbit_recall").execute("id", { query: "tabs" }, undefined, undefined, ctx);
@@ -452,14 +452,14 @@ test("M15b after session start marked memory unavailable, the tools answer witho
 });
 
 // R3-remember-flag-before-refusal
-test("M17c a refused or failed qbit_remember keeps the settle continuation; a saved or empty one suppresses it", async () => {
+test("M17c a refused or failed qbit_close keeps the settle continuation; a saved or empty one suppresses it", async () => {
   const { ctx } = ctxOf();
   const arm = async (f: ReturnType<typeof wire>) => {
     await f.handlers.get("input")!({ source: "interactive" }, ctx);
     await f.handlers.get("tool_result")!({ toolName: "write", toolCallId: "w", isError: false, content: [], input: {} }, ctx);
   };
   const settle = (f: ReturnType<typeof wire>) => f.handlers.get("agent_before_settle")!({ entries: [], continue: false }, ctx);
-  const call = (f: ReturnType<typeof wire>, items: unknown) => f.tools.get("qbit_remember").execute("id", { items }, undefined, undefined, ctx);
+  const call = (f: ReturnType<typeof wire>, items: unknown) => f.tools.get("qbit_close").execute("id", { memory: items }, undefined, undefined, ctx);
 
   for (const bad of [
     [1, 2, 3].map((i) => ({ type: "preference", text: `p${i}` })),

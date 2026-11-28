@@ -13,6 +13,7 @@ import {
 } from "./task-state.ts";
 import type { GuardDef, GuardInput, TaskLevel } from "./types.ts";
 import { toolDeclaration } from "../core/declarations.ts";
+import { RISK_ITEM_COUNT } from "../core/l01.ts";
 
 /** The description of `qbit_declare`: rules/records/TOOL-qbit_declare.md. */
 export const DECLARE_DESCRIPTION = toolDeclaration("qbit_declare").description;
@@ -60,6 +61,8 @@ export function declare(
   const level = p.level as TaskLevel;
   const iface = p.interface as Interface;
   const rules = p.rulesAtStake;
+  // risk (L01 item numbers): optional, missing means none (docs/build/phase4/04-size-risk-close.md 3.1, 8.7)
+  const riskRaw = p.risk === undefined ? [] : p.risk;
   const understood = typeof p.understood === "string" ? p.understood.trim() : "";
   if (
     understood === "" ||
@@ -68,14 +71,17 @@ export function declare(
     !INTERFACES.includes(iface) ||
     !Array.isArray(rules) ||
     !rules.every((r) => typeof r === "string" && /^RN-\d+$/.test(r)) ||
-    typeof p.reason !== "string"
+    typeof p.reason !== "string" ||
+    !Array.isArray(riskRaw) ||
+    !riskRaw.every((n) => Number.isInteger(n) && n >= 1 && n <= RISK_ITEM_COUNT)
   ) {
     return refuse(
-      "A14 Refused: understood, assumed, level, rulesAtStake (RN-nn), interface and reason are all required, with their listed values.",
+      "A14 Refused: understood, assumed, level, rulesAtStake (RN-nn), interface and reason are all required, with their listed values; risk, when given, is L01 item numbers 1 to 6.",
       "invalid parameters",
     );
   }
   const declaredRules = [...new Set(rules as string[])];
+  const declaredRisk = [...new Set(riskRaw as number[])].sort((a, b) => a - b);
   const reason = p.reason.trim();
   if (declaredRules.length > 0 && level === "Routine") {
     return refuse(
@@ -97,17 +103,30 @@ export function declare(
     return refuse("A14 Refused: a Tracked or Sensitive task names its task file under odd/tasks/.", "no task file");
   }
 
-  // Never lower: the level kept is the higher of declared and header, the rules are the union.
+  // L01: an item makes the level Sensitive; Sensitive with no item is allowed only as "unclear" (D12.3).
+  if (declaredRisk.length > 0 && level !== "Sensitive") {
+    return refuse(`A14 Refused: L01 item(s) ${declaredRisk.join(", ")} make the level Sensitive.`, "risk without Sensitive");
+  }
+
+  // Never lower: the level kept is the higher of declared and header; the rules and the risk items are the union.
   let keptLevel: TaskLevel = level;
   let keptRules = declaredRules;
+  let keptRisk = declaredRisk;
   let fromHeader = "";
   const fileText = taskFile ? readTaskFile(projectRoot, taskFile) : undefined;
   if (taskFile && fileText !== undefined) {
     const h = parseHeader(fileText);
     if (h.level && LEVEL_RANK[h.level] > LEVEL_RANK[level]) keptLevel = h.level;
     keptRules = [...new Set([...declaredRules, ...h.rules])].sort();
-    const same = keptLevel === level && keptRules.length === declaredRules.length;
-    if (!same) fromHeader = `Level and rules at stake from ${taskFile}: ${keptLevel} | ${keptRules.join(", ") || "none"}.`;
+    keptRisk = [...new Set([...declaredRisk, ...h.risk])].sort((a, b) => a - b);
+    if (keptRisk.length > 0) keptLevel = "Sensitive";
+    const same = keptLevel === level && keptRules.length === declaredRules.length && keptRisk.length === declaredRisk.length;
+    if (!same) {
+      fromHeader = `Level and rules at stake from ${taskFile}: ${keptLevel} | ${keptRules.join(", ") || "none"}${keptRisk.length > declaredRisk.length ? ` | risk ${keptRisk.join(", ")}` : ""}.`;
+    }
+  }
+  if (level === "Sensitive" && keptRisk.length === 0 && !/^unclear:/i.test(reason)) {
+    return refuse('A14 Refused: Sensitive needs an L01 item, or a reason that starts with "unclear:".', "Sensitive without item");
   }
 
   const lines = [`Understood: ${understood}  Assumed: ${p.assumed}`];
@@ -115,15 +134,17 @@ export function declare(
   if (keptLevel !== "Routine") {
     lines.push(`Level ${keptLevel} | RN ${keptRules.join(", ") || "none"} | ${reason || "from the task file"}`);
   }
+  if (keptRisk.length > 0) lines.push(`Risk: L01 item ${keptRisk.join(", ")}`);
+  if (keptRisk.includes(1)) lines.push(`Item 1: put the Data change line (backup | dry run | rollback, see task.md) in ${taskFile ?? "the task file"} before the first write to stored data.`);
   if (fromHeader) lines.push(fromHeader);
 
-  const declaration = { taskFile, level: keptLevel, rulesAtStake: keptRules, interface: iface };
+  const declaration = { taskFile, level: keptLevel, rulesAtStake: keptRules, interface: iface, risk: keptRisk };
   const commit = () => record(state, { ...declaration, prompt: state.prompt });
   if (!opts.defer) commit();
   return {
     content: [{ type: "text", text: lines.join("\n") }],
     details: { declaration },
-    event: { outcome: "declared", detail: `${keptLevel} ${iface}` },
+    event: { outcome: "declared", detail: `${keptLevel} ${iface} risk=${keptRisk.join(",") || "none"}` },
     ...(opts.defer ? { commit } : {}),
   };
 }

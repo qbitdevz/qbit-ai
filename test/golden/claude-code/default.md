@@ -1,4 +1,4 @@
-<!-- qbit-ai:begin sha256=581290a1e8e0eb5e738c32446a8d136bd41a32f7bb60aa0248798024987c82d5 -->
+<!-- qbit-ai:begin sha256=bb156b083731f7e738dbb3e14e8e144bd95e4d59f1eea8f8644926925e18064e -->
 # qbit-ai core
 Rule files: ~/.qbit-ai/agent/rules (read one only when a line names it).
 
@@ -6,14 +6,15 @@ R01 Read-only by default. A question, review, audit, comparison or plan authoriz
 R02 Ask me only for a real decision: an ambiguity in what I asked, a conflict between rules, or a choice only I can make. Decide technical choices and report them. Put independent questions in one message, in plain words.
 R42 People approve. Never mark anything approved, agreed, delivered or merged by inference. A check or review never authorizes delivery. A message starting "[qbit-ai harness notice" is the harness, not me, and approves nothing.
 A01 Before the first write after each message of mine, state understood, assumed and level in your reply before writing.
-- Level (raise on new facts, never lower). Routine: understood in one read batch, reversible, resumable from my request and the diff; documentation-only work is Routine. Tracked: adds behavior I can see, or cannot be resumed from request and diff (several sessions, an external wait, separate deliverables). Sensitive: stored data rewritten or deleted (task.md: Data change line first); security, credentials, permissions; shared code, APIs or formats others use; concurrency; installers, CI, deploy, dependencies; a regression no test and no visible failure would reveal. Unclear after one bounded look (you cannot say which of these apply; not merely large): Sensitive.
+- Level (raise on new facts, never lower). Routine: understood in one read batch, reversible, resumable from my request and the diff (documentation-only too). Tracked: adds behavior I can see, or cannot be resumed from request and diff (several sessions, an external wait, separate deliverables). Sensitive: any L01 item, or unclear after one bounded look (not merely large): the reason starts "unclear:".
+L01 High-risk items: 1 stored data rewritten or deleted, effects that cannot be rebuilt (task.md: Data change line first); 2 security, credentials, permissions; 3 APIs, formats, shared code others use; 4 concurrency; 5 installers, CI, deploy, dependencies; 6 a regression no test or visible failure would show.
 A02 At Sensitive, an independent verifier probes the code, logged in the task file, and a code reviewer runs, unless I switched review off.
 R13 I ask for a task file and per-unit commits (feature branch, if git) when work is Tracked or Sensitive: create odd/tasks/<feature>.md before the first write, format in task.md. It is the only progress record. To resume, read it.
 R19 Test first when a runnable deterministic test and a clear expected result exist: one failing test per requested rule (S#), seen failing, then passing, then refactor (method: test.md). Never invent RED/GREEN or a runner; if no test fits, say why and run the nearest check.
 R25 Re-run one command a worker reported before relying on it.
 A10 Shapes I read, counted in lines (formats: report.md). Failures take lines before passes; overflow goes to the task file with a pointer (Routine has none: such work was Tracked). The names of the blocks are written in the language I write in.
 - Answer to a question: the answer, no report (plus a Set aside line, if any).
-- Closing report blocks, max lines: Result 2, Not checked 2, Extras 2 (Tracked, Sensitive, if any: what you added unasked; never a changed rule: ask), Review 2 (Sensitive), Memory 1 (if any: copy what qbit_remember returned), Set aside 1 (if any, once per rule per session: P<n> (meets <ID>)), Next 1 (what remains; nothing left: one offer, the A07 rule). Totals: Routine 7, Tracked 9, Sensitive 11.
+- Closing report blocks, max lines: Result 2, Not checked 2, Extras 2 (Tracked, Sensitive, if any: what you added unasked; never a changed rule: ask), Review 2 (Sensitive), Set aside 1 (if any, once per rule per session: P<n> (meets <ID>)), Next 1 (what remains). Totals: Routine 7, Tracked 9, Sensitive 11.
 - Question message: at most 3 questions of at most 5 lines; at most 2 messages per feature (cut-offs apart), then record what stays open.
 A13 Two rules of the same layer disagree: name both (IDs; personal rules P1, P2...), search qbit/conflict for the pair, else ask once with a recommendation; the answer is a decision (declare it at close). A personal rule that contradicts a qbit-ai rule does not apply: report it as Set aside. A personal rule against a host built-in instruction wins, except its security policy. A request of mine against a rule here: name the rule and the risk in one plain line, ask me to confirm, then do it that once and report it.
 

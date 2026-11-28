@@ -5,6 +5,8 @@ import { capReached, clip, monthFile, writeEvent } from "./events.ts";
 import { a03Notice, taskFileRel } from "./a03.ts";
 import { bcddDetail, resolveBcdd, type Bcdd } from "../core/modules.ts";
 import { declare as declareTask } from "./a14.ts";
+import { isDocumentation, rowsDetail, type CloseBridge, type CloseFacts, type CloseRecord } from "./a16.ts";
+import { floorMatches, packageRiskItems } from "../core/l01.ts";
 import { createTracker, type Tracker } from "./delegation.ts";
 import { resolveMode } from "../qbit-core-lib.ts";
 import { makeF0 } from "./f0.ts";
@@ -73,6 +75,16 @@ function gitTopLevel(cwd: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** The path relative to the project root with `/` separators, or undefined when it is not inside the project. Windows compares without case. */
+export function relativeInside(projectRoot: string, path: string, platform: NodeJS.Platform = process.platform): string | undefined {
+  const root = projectRoot.replace(/\/+$/, "");
+  const lower = (x: string) => (platform === "win32" ? x.toLowerCase() : x);
+  const p = path.replace(/\\/g, "/");
+  if (!lower(p).startsWith(lower(root) + "/")) return undefined;
+  const rel = p.slice(root.length + 1);
+  return rel === "" || rel.split("/").includes("..") ? undefined : rel;
 }
 
 /** A14 and A04 do not apply in a child process (section 6). */
@@ -158,6 +170,11 @@ export function createGuards(opts: RunnerOptions) {
   // R35 (wave 3): a file was written since the last user message; the keys already noticed this session.
   let wroteThisRequest = false;
   const r35Noticed = new Set<string>();
+  // A16 (docs/build/phase4/04-size-risk-close.md): floor notices once per item per session; what this request wrote, for the close.
+  const floorNoticed = new Set<number>();
+  let floorThisRequest: { n: number; path: string }[] = [];
+  let wroteCodeThisRequest = false;
+  let refusedInARow = 0;
   let taskState: TaskState = newTaskState();
   let tracker: Tracker = createTracker();
 
@@ -185,6 +202,10 @@ export function createGuards(opts: RunnerOptions) {
     tracker = createTracker();
     wroteThisRequest = false;
     r35Noticed.clear();
+    floorNoticed.clear();
+    floorThisRequest = [];
+    wroteCodeThisRequest = false;
+    refusedInARow = 0;
     const { settings: start } = settingsNow();
     bcdd = resolveBcdd({ homeSetting: start.modules?.bcdd, contractPath: start.contract?.path, projectRoot });
     rulesNoted = false;
@@ -337,7 +358,10 @@ export function createGuards(opts: RunnerOptions) {
   const toolResult = async (ev: ToolResultLike, ctx: GuardCtx): Promise<{ content: unknown[] } | undefined> => {
     const texts: string[] = [];
     const written = normaliseToolName(String(ev.toolName ?? ""));
-    if ((written === "write" || written === "edit") && !ev.isError) wroteThisRequest = true;
+    if ((written === "write" || written === "edit") && !ev.isError) {
+      wroteThisRequest = true;
+      noteWrite(ev);
+    }
     const pending = pendingNotices.get(ev.toolCallId);
     if (pending !== undefined) {
       pendingNotices.delete(ev.toolCallId);
@@ -346,8 +370,56 @@ export function createGuards(opts: RunnerOptions) {
     const a03 = taskFileNotice(ev, ctx);
     if (a03) texts.push(m(a03));
     texts.push(...delegationNotices(ev, ctx));
+    texts.push(...floorNotices(ev, ctx));
     if (texts.length === 0) return undefined;
     return { content: [...ev.content, { type: "text", text: texts.join("\n") }] };
+  };
+
+  /** L01 items the declaration that counts names: the declaration's own and those of its task file's header. */
+  const declaredRisk = (): number[] => {
+    const cur = taskState.current;
+    const items = new Set(cur?.risk ?? []);
+    const text = cur?.taskFile ? readTaskFile(projectRoot, cur.taskFile) : undefined;
+    if (text !== undefined) for (const n of parseHeader(text).risk) items.add(n);
+    return [...items].sort((a, b) => a - b);
+  };
+
+  /** What a successful write or edit adds to this request: a code file (not documentation) was written. */
+  const noteWrite = (ev: ToolResultLike) => {
+    try {
+      if (!loaded) return;
+      const extra = settingsNow().settings.close.docExtensions ?? [];
+      const paths = extractPaths(ev.input ?? {}, cwd, opts.userHome, platform);
+      if (paths.some((p) => !isDocumentation(p, extra))) wroteCodeThisRequest = true;
+    } catch {
+      // a note never changes a result
+    }
+  };
+
+  /** A16 floor signals: after a write or edit of a path that matches an L01 item's floor, once per item per session. Never blocks. */
+  const floorNotices = (ev: ToolResultLike, ctx: GuardCtx): string[] => {
+    try {
+      if (!loaded || ev.isError || envOf().QBIT_AI_CHILD === "1") return [];
+      const tool = normaliseToolName(String(ev.toolName ?? ""));
+      if (tool !== "write" && tool !== "edit") return [];
+      if (settingsNow().settings.guards.A16 === "off") return [];
+      const named = declaredRisk();
+      const out: string[] = [];
+      for (const path of extractPaths(ev.input ?? {}, cwd, opts.userHome, platform)) {
+        const rel = relativeInside(projectRoot, path, platform);
+        if (rel === undefined) continue;
+        for (const n of floorMatches(packageRiskItems(), rel)) {
+          if (named.includes(n) || floorNoticed.has(n)) continue;
+          floorNoticed.add(n);
+          floorThisRequest.push({ n, path: rel });
+          event(ctx, "A16", "notice", tool, `floor item ${n} ${rel}`, false);
+          out.push(m(`${rel} looks like L01 item ${n}. Declare it or say in the close why not.`));
+        }
+      }
+      return out;
+    } catch {
+      return [];
+    }
   };
 
   /** R08 and R12 (docs/build/delegation/02-wave2-guards.md sections 6 and 7). Never blocks. */
@@ -415,6 +487,9 @@ export function createGuards(opts: RunnerOptions) {
     if (ev?.source !== "extension") {
       tracker.newRequest();
       wroteThisRequest = false;
+      floorThisRequest = [];
+      wroteCodeThisRequest = false;
+      refusedInARow = 0;
     }
   };
 
@@ -501,5 +576,39 @@ No contract in this project: rules at stake ignored.` }];
     opts.appendEntry?.(DATA_CHANGE_ENTRY, { file });
   };
 
-  return { sessionStart, toolCall, toolResult, input, settle, declare, rebuildState, markDataChangeAsked, state: () => taskState };
+  /** The close tool's side (memory/register.ts reads it through the slot of guards/a16.ts): the facts a close is checked against, and its record. */
+  const closeBridge: CloseBridge = {
+    facts(ctx): CloseFacts {
+      if (!loaded) init(ctx as GuardCtx);
+      const { settings } = settingsNow();
+      const cur = taskState.current;
+      let level = cur?.level;
+      const text = cur?.taskFile ? readTaskFile(projectRoot, cur.taskFile) : undefined;
+      const header = text === undefined ? undefined : parseHeader(text).level;
+      if (header && (level === undefined || LEVEL_RANK[header] > LEVEL_RANK[level])) level = header;
+      return {
+        guardOn: settings.guards.A16 !== "off" && envOf().QBIT_AI_CHILD !== "1",
+        level,
+        declared: declaredRisk(),
+        rules: bcdd.on ? cur?.rulesAtStake ?? [] : undefined,
+        wrote: wroteThisRequest,
+        wroteCode: wroteCodeThisRequest,
+        floor: [...floorThisRequest],
+        refusedInARow,
+      };
+    },
+    record(ctx, r: CloseRecord) {
+      const g = ctx as GuardCtx;
+      if (!r.accepted) {
+        refusedInARow++;
+        event(g, "A16", "denied", "qbit_close", rowsDetail(r.rows), false);
+        return;
+      }
+      refusedInARow = 0;
+      const base = `${r.level ?? "none"} risk=${r.items && r.items.length > 0 ? r.items.join(",") : "none"} checks=${r.checks} memory=${r.memory}`;
+      event(g, "A16", "closed", "qbit_close", r.partial ? `${base} partial; ${rowsDetail(r.rows)}` : base, false);
+    },
+  };
+
+  return { sessionStart, toolCall, toolResult, input, settle, declare, rebuildState, markDataChangeAsked, closeBridge, state: () => taskState };
 }

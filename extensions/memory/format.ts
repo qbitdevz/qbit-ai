@@ -33,7 +33,7 @@ export function buildKey(item: KeyItem): { key: string } | { refusal: string } {
   const text = item.text.trim();
   if (item.type === "correction") {
     const m = /^([A-Z]\d{1,3})\b/.exec(text);
-    if (!m) return { refusal: "a correction's text starts with the rule ID or table row it concerns (R19, A07, P1)." };
+    if (!m) return { refusal: "a correction's text starts with its rule ID, the qbit-ai rule it concerns, such as R19, A07 or P1 (never an RN): \"R19 test names state the rule they cover\"." };
     return { key: `qbit/learn/${m[1]}` };
   }
   if (item.type === "decision") {

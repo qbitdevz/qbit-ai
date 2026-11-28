@@ -4,7 +4,7 @@ kind: text
 layer: detail
 order: 10
 file: task.md
-max: 1650
+max: 1750
 ---
 ## detail
 ```
@@ -29,4 +29,4 @@ L3 <date> verified: RN-nn met|unmet|out of scope|not checked ...; reviewed: <res
 L4 <date> start T<k>        L5 <date> cut off at T<k>: touched <files>; state unknown
 ```
 
-S# are the owner's or the client's words and are never edited; the only change allowed is the `superseded` marker. An extra is never an S#: it goes under Assumptions (D12.1). Hand-off is by reference: `{{snippet:spec-example}}` (R15). The file is the only record: no mirror, no todo copy (R16, R18 dropped). Resume: read the task file, then the recall of A07 (R17). The agent writes the `start T<k>` line before it launches a writer.
+S# are the owner's or the client's words and are never edited; the only change allowed is the `superseded` marker. An extra is never an S#: it goes under Assumptions (D12.1). Hand-off is by reference: `{{snippet:spec-example}}` (R15). The file is the only record: no mirror, no todo copy (R16, R18 dropped). Resume: read the task file, then the recall of A07 (R17). The agent writes the `start T<k>` line before it launches a writer. An optional header line `Risk items: <n>, ... | none` names the L01 items; a declaration adds to it and never lowers it.

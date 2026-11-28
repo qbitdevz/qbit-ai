@@ -11,6 +11,8 @@ export type Declaration = {
   level: TaskLevel;
   rulesAtStake: string[];
   interface: Interface;
+  /** L01 item numbers (1 to 6) the declaration names, with those of the task file's header (docs/build/phase4/04-size-risk-close.md 3.1). */
+  risk: number[];
   /** Prompt counter when it was made; -1 for one rebuilt from a resumed session. */
   prompt: number;
 };
@@ -18,7 +20,7 @@ export type Declaration = {
 export type TaskState = {
   declaredAtPrompt: number | null;
   prompt: number;
-  current?: { taskFile?: string; level: TaskLevel; rulesAtStake: string[]; interface: Interface };
+  current?: { taskFile?: string; level: TaskLevel; rulesAtStake: string[]; interface: Interface; risk: number[] };
   /** Every declaration of this session, oldest first. */
   declarations: Declaration[];
   dataChangeAsked: string[];
@@ -42,13 +44,13 @@ export function onInput(state: TaskState, source: unknown): void {
 export function record(state: TaskState, d: Declaration): void {
   state.declarations.push(d);
   state.declaredAtPrompt = d.prompt < 0 ? null : d.prompt;
-  state.current = { taskFile: d.taskFile, level: d.level, rulesAtStake: d.rulesAtStake, interface: d.interface };
+  state.current = { taskFile: d.taskFile, level: d.level, rulesAtStake: d.rulesAtStake, interface: d.interface, risk: d.risk };
 }
 
 /** Text before the first `## ` heading. */
 const headerOf = (text: string) => text.split(/\r?\n## /)[0];
 
-export type Header = { level?: TaskLevel; rules: string[]; hasRulesLine: boolean };
+export type Header = { level?: TaskLevel; rules: string[]; hasRulesLine: boolean; /** L01 items of the `Risk items:` line. */ risk: number[] };
 
 /** The level and rules of a task file header. A template placeholder (`Tracked | Sensitive`) is not a level. */
 export function parseHeader(text: string): Header {
@@ -56,7 +58,9 @@ export function parseHeader(text: string): Header {
   const lvl = /Level:\s*(Routine|Tracked|Sensitive)\b(?!\s*\|)/.exec(head);
   const rulesLine = /Rules at stake:[ \t]*([^\r\n]*)/.exec(head);
   const rules = rulesLine ? [...new Set(rulesLine[1].match(/RN-\d+/g) ?? [])] : [];
-  return { level: lvl ? (lvl[1] as TaskLevel) : undefined, rules, hasRulesLine: rulesLine !== null };
+  const riskLine = /Risk items:[ \t]*([^\r\n]*)/.exec(head);
+  const risk = riskLine && !riskLine[1].includes("<") ? [...new Set((riskLine[1].match(/\b[1-6]\b/g) ?? []).map(Number))].sort() : [];
+  return { level: lvl ? (lvl[1] as TaskLevel) : undefined, rules, hasRulesLine: rulesLine !== null, risk };
 }
 
 /** Closed: at least one `T` line in `## Tasks`, and every one contains the whole word done or dropped. */
@@ -110,7 +114,8 @@ export function rebuild(entries: readonly unknown[]): TaskState {
     if (e?.type === "message" && e.message?.role === "toolResult" && e.message.toolName === "qbit_declare") {
       const d = (e.message.details as { declaration?: Partial<Declaration> } | undefined)?.declaration;
       if (d && d.level && d.interface && Array.isArray(d.rulesAtStake)) {
-        record(state, { taskFile: d.taskFile, level: d.level, rulesAtStake: d.rulesAtStake, interface: d.interface, prompt: -1 });
+        const risk = Array.isArray(d.risk) ? d.risk.filter((n): n is number => Number.isInteger(n)) : [];
+        record(state, { taskFile: d.taskFile, level: d.level, rulesAtStake: d.rulesAtStake, interface: d.interface, risk, prompt: -1 });
       }
     } else if (e?.type === "custom" && e.customType === DATA_CHANGE_ENTRY) {
       const file = (e.data as { file?: unknown } | undefined)?.file;

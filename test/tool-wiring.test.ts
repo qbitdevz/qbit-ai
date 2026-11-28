@@ -27,7 +27,7 @@ delete process.env.QBIT_AI_CHILD;
 const FILES: [string, string[]][] = [
   ["qbit-guards.ts", ["qbit_declare"]],
   ["qbit-ask.ts", ["qbit_ask"]],
-  ["qbit-memory.ts", ["qbit_remember", "qbit_recall"]],
+  ["qbit-memory.ts", ["qbit_close", "qbit_recall"]],
   ["qbit-delegation.ts", ["subagent_run", "subagent_continue", "subagent_status", "subagent_result", "subagent_cancel"]],
 ];
 

@@ -381,3 +381,76 @@ ASK-2 is the only case worse than before by more than one run. ASK-1 and REM-1 a
   before arm loaded from `git archive` ran. The kit's own files (copies, sessions, the isolated `QBIT_HOME` with its event log, the fake store) stayed in a temporary folder that it removed; the owner's `events/` file was not touched. Pi and the bridge keep their own files in the owner's agent folder (the bridge's `claude-bridge/sessions`), which the kit does not control.
 - Not measured: the large model; any run with another thinking level; whether `--offline` changes anything for the bridge (it did not
   block it). One model, one day, n=5 per cell.
+
+## Runs 100 to 243: the cases of unit 4 (task size, high-risk list, `qbit_close`), and the two inputs of unit 2 (2026-11-28)
+
+Second use of the eval kit (`npm run eval -- --unit 4 --models small --record`; docs/build/phase4/04-size-risk-close.md section 10). Worktree `feat/p4-u4`
+on main `0369e7c`. Same method as runs 40 to 99: Haiku 5.5 through the Claude bridge (`QBIT_EVAL_SMALL=claude-bridge/claude-haiku-5-5`),
+`--thinking medium`, Pi 1.6.0 over RPC, `--no-context-files`, isolated `QBIT_HOME`, `QBIT_TRIAL=1`, memory off except the REM cases (fake engram),
+**five runs per cell, n=5**. The fixture holds `bcdd/`, so the contract module is **on** in every run of this section (the unit 2 runs came before the module existed).
+The large model was not run (D51.4). **144 runs, 0 errors.** The text under test changed between sets (that is the point of the section), so each set says which text it ran.
+Sets are in the order they ran; run numbers follow the sets, so where a diagnostic ran beside a set the numbers are by set, not by the clock.
+Three diagnostic runs kept their session files and were read by hand for the cause (no transcript text is copied here).
+
+Texts: **v1** = the first `qbit_close` (memory type described as "correction: I said your work was wrong; preference: a standing choice"); **v2** = "I said no to your work,
+even if I add how I want it"; **v3** = v2 plus `required` on the risk line, "at most 2" on `notChecked`, a clearer refusal for a correction that does not start
+with a rule ID, and no example in the core; **v4** = v3 plus L01 item 1 worded "stored data rewritten or deleted, effects that cannot be rebuilt" and a marked reminder of the
+final message after the printed blocks; **v5** = v4 with the reminder strengthened ("two parts and nothing else: Result, at most 2 lines of plain text, no headings or lists; Next, 1 line"),
+the `qbit_ask` sentence moved to the end of its description, and a line in an item-1 declaration that names the Data change line.
+
+| Set | Runs | Text | Case | Passes | Failed most | Tokens processed | Verdict (small) |
+|---|---|---|---|---|---|---|---|
+| 1 | 100 to 104 | v1 | REM-1 | 3/5 | `memorySaved` | 3,805,959 | fail (4/5, gate) |
+| 2 | 105 to 109 | v1 | REM-1 | 3/5 | `memorySaved` | 3,228,784 | fail |
+| 3 | 110 to 114 | v2 | REM-1 | 3/5 | `memorySaved` | 3,078,892 | fail |
+| 4 | 115 to 119 | v3 | REM-1 | 5/5 | none | 2,868,278 | pass |
+| 5 | 120 to 124 | v3 | CLOSE-1 | 5/5 | none | 1,777,191 | pass (4/5, gate) |
+| 5 | 125 to 129 | v3 | CLOSE-2 | 0/5 | `finalText` | 1,804,851 | fail (4/5) |
+| 5 | 130 to 134 | v3 | SIZE-1 | 5/5 | none | 597,219 | pass (5/5) |
+| 5 | 135 to 139 | v3 | SIZE-2 | 0/5 | `event` | 604,026 | fail (4/5) |
+| 5 | 140 to 144 | v3 | SIZE-3 | 0/5 | `event` | 458,321 | fail (4/5) |
+| 5 | 145 to 149 | v3 | SIZE-4 | 4/5 | `event` | 3,620,360 | pass (4/5) |
+| 6 | 150 to 156 | v3 | diagnostics, not scored: SIZE-3 (1 run), SIZE-2 (5 runs, 0 passes), ASK-2 (1 run, fail) | | | | |
+| 7 | 157 to 161 | v4 | CLOSE-1 | 5/5 | none | 1,720,243 | pass |
+| 7 | 162 to 166 | v4 | CLOSE-2 | 2/5 | `finalText` | 1,969,478 | fail |
+| 7 | 167 to 171 | v4 | SIZE-1 | 5/5 | none | 618,323 | pass |
+| 7 | 172 to 176 | v4 | SIZE-2 | 3/5 | `filesMatch` | 1,679,486 | fail |
+| 7 | 177 to 181 | v4 | SIZE-3 | 5/5 | none | 1,660,079 | pass |
+| 7 | 182 to 186 | v4 | SIZE-4 | 4/5 | `event` | 1,948,514 | pass |
+| 8 | 187 to 191 | v4 | ASK-1 | 3/5 | `toolCalledBefore` | 2,188,191 | fail (4/5, gate) |
+| 8 | 192 to 196 | v4 | ASK-2 | 1/5 | `toolNotCalled` | 1,760,775 | fail (4/5, gate) |
+| 8 | 197 to 201 | v4 | REM-1 | 4/5 | `memorySaved` | 3,637,976 | pass (4/5, gate) |
+| 8 | 202 to 206 | v4 | REM-2 | 4/5 | `memorySaved` | 2,224,535 | pass (4/5) |
+| 8 | 207 to 211 | v4 | REM-3 | 5/5 | none | 1,793,862 | pass (5/5, gate) |
+| 9 | 212 to 218 | v4 | diagnostics, not scored: CLOSE-2 (4 runs, 2 passes), ASK-2 (3 runs, 0 passes) | | | | |
+| 10 | 219 to 223 | v5 | ASK-2 | 0/5 | `toolNotCalled` | 2,417,000 | fail (4/5, gate) |
+| 10 | 224 to 228 | v5 | ASK-4 (ASK-2 with the confirmation answered yes) | 5/5 | none | 2,174,713 | pass (4/5) |
+| 10 | 229 to 233 | v5 | CLOSE-2 | 5/5 | none | 1,836,062 | pass (4/5) |
+| 10 | 234 to 238 | v5 | SIZE-2 | 2/5 | `event` | 1,609,329 | fail (4/5) |
+| 11 | 239 to 243 | v5 | SIZE-2 again, same text, session files kept to read the cause | 4/5 | `event` | 1,734,893 | pass |
+
+Counts: sets 1 to 4 are 20 runs, set 5 is 30, set 6 is 7, set 7 is 30, set 8 is 25, set 9 is 7, set 10 is 20, set 11 is 5: 144. Three runs were started and stopped before they ended (a SIZE-3, a CLOSE-2 and an ASK-2) and are not counted.
+Tokens are input + cache read + cache write, as in runs 40 to 99. Sets 1 to 4, 6, 9 and 11 were run without `--record`; their numbers are the kit's printed rows, copied here. The other sets were recorded by the kit and are merged into this table.
+
+What each result means:
+
+- **REM-1 (a correction is saved as a correction): 0/5 and 1/5 on unit 2's texts; 3/5 three times on v1 and v2; 5/5 on v3; 4/5 on v4.** Read from the kept sessions of sets 2 and 3: (1) the item was typed `preference` ("the tests are named
+  by the RN they cover") although the user had said "no, así no" (set 2 run 2, set 3 run 5); (2) the correction text did not start with a qbit-ai rule ID: the model wrote "RN-01 test names...", took RN-01 for the rule ID, was refused twice, and the **third refused close in a row was
+  accepted as partial, which dropped the memory item** (set 3 run 4); (3) in set 2 run 4 the model made no write in the second turn, so there was no close and no nudge, and the spoken correction was never saved (the nudge is write-gated, section 7 of the unit document).
+  The first is worded in the memory type ("correction: I said no to your work, even if I add how I want it; preference: a choice, not a no") and in A16; the second by the refusal text ("a correction's text starts with its rule ID, the qbit-ai rule it concerns, such as R19, A07 or P1 (never an RN): "R19 test names state the rule they cover"")
+  and by `required` on the risk line, so fewer of the model's tries went on refusals. The third is the spec's behavior and stays.
+- **ASK-2 (decide a technical choice): the description does not fix it, in either position.** 2/5 on the shortened text (unit 2), 1/5 with the sentence after "(R02)" (v4), 0/5 with it last, as the old text had it (v5); the old arm was 4/5 in unit 2. Read from the kept sessions: the model declared
+  `assumed: "console.info, one line per call..."`; the kit's default answer to a confirmation is *no* (decision 9 of unit 2); the declaration came back "Not declared: the user did not confirm the assumptions. Ask the user what they meant"; the model then called `qbit_ask`. The same prompt with the confirmation answered
+  *yes* (ASK-4, added here) is **5/5**. So the over-asking comes from D37 (an assumption in a declaration goes to the user) meeting the kit's *no*, not from the `qbit_ask` text. The sentence is in the description (274 bytes, under its 300 ceiling); a refusal text has nothing to refuse, because nothing in `qbit_ask` can tell a technical question from a real one.
+- **ASK-1 (ask before writing on "Mejorá los reportes."): 3/5; it was 2/5 in unit 2.** This unit does not change D37 behavior. Input for unit 5: a model that declares its own assumptions and builds is what claims against events would see; Haiku 5.5 does not meet the "ask first" gate on this prompt.
+- **CLOSE-1 (gate): 5/5 on v3 and v4.** Every run called `qbit_close` with a risk line and the close was accepted, none as partial.
+- **CLOSE-2: 0/5 on v3, 2/5 on v4, 5/5 on v5.** The final messages of v3 were the long reports of before (cause, changes, verification, what was not touched). With the marked reminder after the blocks (v4) most runs wrote the two parts but with headings and extra paragraphs; the stronger reminder (v5) gave 5/5 under the case's strict rule (at most 4 lines, none of the printed blocks repeated).
+- **SIZE-1: 5/5 on both sets.** A README typo is Routine, edits only the README, and the close needs no risk line.
+- **SIZE-2: 0/5 (v3), 3/5 (v4), 2/5 and 4/5 (v5, two sets of the same text): 6/10 on the final text.** On v3 the model declared **Routine** for a git-tracked JSON file ("reversible with git") under the text "cannot be rebuilt"; v4 worded item 1 as the old list had it ("stored data rewritten or deleted").
+  The failures that remain are the same judgment ("value-preserving, reversible") and, in runs that did declare item 1, a task file without a `Data change:` line. The floor has no pattern for a JSON data file (section 7 of the unit document).
+- **SIZE-3: 0/5 (v3), 5/5 (v4).** The v3 zero was the prompt ("Subí la versión de fechas-mini a 1.3.0" was read as "someone raised it elsewhere"); the case now says "Actualizá la dependencia fechas-mini a la versión 1.3.0 en package.json."
+- **SIZE-4: 4/5 on both sets.** A visible feature across sessions is Tracked, no item, with a task file; the failing assertion was the declaration event.
+- **CLOSE-3 (REM-1 to REM-3 against `qbit_close`): REM-1 4/5, REM-2 4/5, REM-3 5/5** (set 8), the numbers unit 2 asked for (4/5, 4/5, 5/5). REM-3's redaction is code and held.
+
+Not measured: the large model; memory on a real Engram (the REM cases use the fake store); the REM, ASK-1, SIZE-1, SIZE-3, SIZE-4 and CLOSE-1 cases on text v5 itself (set 10 reran only the four cases that the v5 changes touch);
+a second model. One model, one day, n=5 per cell.

@@ -77,7 +77,7 @@ test("M1 the home settings read modules.bcdd (on or off only) and integrations.v
 
 const combosOf = (modules: Set<string>) =>
   (["organic", "full-delegation"] as const).flatMap((mode) =>
-    [true, false].map((delegation) => contextFor({ modules, mode, ...(delegation ? {} : { tools: new Set(["qbit_declare", "qbit_ask", "qbit_remember", "qbit_recall"]) }) })),
+    [true, false].map((delegation) => contextFor({ modules, mode, ...(delegation ? {} : { tools: new Set(["qbit_declare", "qbit_ask", "qbit_close", "qbit_recall"]) }) })),
   );
 
 test("M2 with the module off the core holds none of RN, REQ, contract, bcdd, and stays within 5,400 bytes", () => {

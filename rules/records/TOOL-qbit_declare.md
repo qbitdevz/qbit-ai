@@ -6,7 +6,7 @@ order: 10
 guard: A14
 ---
 ## description
-Declare what you understood before the first write of a task: what you understood, what you assume, the level, the rules at stake, whether it touches an interface, and the task file. Writes are refused until this is called. The user sees it. If you assume anything, the user is asked to confirm it before the declaration counts; when unsure, ask the user instead.
+Declare before the first write of a task: what you understood and assume, the level, risk (L01 items), rules at stake, the interface and the task file. Writes are refused until then. The user sees it and confirms any assumption before it counts; when unsure, ask.
 ## parameters
 ```json
 {
@@ -35,6 +35,13 @@ Declare what you understood before the first write of a task: what you understoo
         "Tracked",
         "Sensitive"
       ]
+    },
+    "risk": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "L01 numbers; [] or omit for none"
     },
     "rulesAtStake": {
       "type": "array",
