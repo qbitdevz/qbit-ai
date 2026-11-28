@@ -230,28 +230,20 @@ export function repoSkills(root = repoRoot) {
 }
 
 /**
- * The description of every tool qbit-ai registers, read from the extension code without Pi or typebox installed.
- * Four of the five delegation tools are described inline, so the registration is run against a recording stand-in.
+ * The declaration (description and parameters) of every tool qbit-ai registers, read from the tool records
+ * (rules/records/TOOL-<name>.md) without Pi or typebox installed. Map of tool name to { description, parameters }.
  */
-export async function toolDescriptions(root = repoRoot) {
+export async function toolDeclarations(root = repoRoot) {
   const url = (p) => pathToFileURL(join(root, p)).href;
-  const out = new Map();
-  const { DECLARE_DESCRIPTION } = await import(url("extensions/guards/a14.ts"));
-  out.set("qbit_declare", DECLARE_DESCRIPTION);
-  const { ASK_DESCRIPTION } = await import(url("extensions/guards/a06.ts"));
-  out.set("qbit_ask", ASK_DESCRIPTION);
-  const { REMEMBER_DESCRIPTION, RECALL_DESCRIPTION } = await import(url("extensions/memory/register.ts"));
-  out.set("qbit_remember", REMEMBER_DESCRIPTION);
-  out.set("qbit_recall", RECALL_DESCRIPTION);
-  const { registerDelegation } = await import(url("extensions/delegation/register.ts"));
-  const { tmpdir } = await import("node:os");
-  const { mkdtempSync } = await import("node:fs");
-  const home = mkdtempSync(join(tmpdir(), "qbit-measure-"));
-  registerDelegation(
-    { registerTool: (t) => out.set(t.name, t.description), on: () => {} },
-    { env: { QBIT_HOME: home }, home, packageRoot: root, spawn: () => { throw new Error("measure: no worker is started"); } },
-  );
-  return out;
+  const { loadRecordSet } = await import(url("extensions/core/records.ts"));
+  const { renderTool, toolRecordNames } = await import(url("extensions/core/render.ts"));
+  const set = loadRecordSet(join(root, "rules"));
+  return new Map(toolRecordNames(set).map((name) => [name, renderTool(set, name)]));
+}
+
+/** The description of every tool qbit-ai registers (from the tool records). Map of tool name to text. */
+export async function toolDescriptions(root = repoRoot) {
+  return new Map([...(await toolDeclarations(root))].map(([name, d]) => [name, d.description]));
 }
 
 /** Names registered with `registerTool` in the extension sources: the completeness check for `toolDescriptions`. */
@@ -279,9 +271,12 @@ export async function staticLayers(root = repoRoot) {
   const { loadRecordSet } = await import(pathToFileURL(join(root, "extensions/core/records.ts")).href);
   const { contextFor, detailFiles, renderCoreParts } = await import(pathToFileURL(join(root, "extensions/core/render.ts")).href);
   const set = loadRecordSet(join(root, "rules"));
-  add("core", "core", "rules/core.md, rendered from rules/records (Pi, every tool, organic)", renderCoreParts(set, contextFor({ mode: "organic" })).core);
+  add("core", "core", "core, rendered from rules/records (Pi, every tool, organic)", renderCoreParts(set, contextFor({ mode: "organic" })).core);
   for (const mode of ["organic", "full-delegation"]) add(`mode:${mode}`, "mode", `mode paragraph ${mode} (rendered)`, renderCoreParts(set, contextFor({ mode })).mode);
-  for (const [name, text] of [...(await toolDescriptions(root))].sort(([a], [b]) => a.localeCompare(b))) add(`tool:${name}`, "tool", `${name} description`, text);
+  const declarations = [...(await toolDeclarations(root))].sort(([a], [b]) => a.localeCompare(b));
+  for (const [name, d] of declarations) add(`tool:${name}`, "tool", `${name} description`, d.description);
+  // What the provider receives for a tool: name, description and parameters as JSON (the same measure as a session's `tools-qbit` layer).
+  for (const [name, d] of declarations) add(`decl:${name}`, "decl", `${name} declaration`, JSON.stringify({ name, description: d.description, parameters: d.parameters }));
   for (const s of repoSkills(root)) add(`skill:${s.name}`, "skill", `${s.path} frontmatter description`, s.description);
   for (const f of detailFiles(set)) add(`rule:${f}`, "rule", `rules/${f}`, read(join(root, "rules", f)));
   return rows;

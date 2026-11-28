@@ -99,7 +99,7 @@ function allowedForMainAgent(g: GuardInput, path: string): boolean {
   return fold(root, real) === fold(root, contractReal);
 }
 
-export const PATH_GUARD_REASON = "Blocked: full delegation: give this to a writer (edit surfaces plus a Spec line).";
+export const PATH_GUARD_REASON = "R09 Blocked: full delegation: give this to a writer (edit surfaces plus a Spec line).";
 
 // ---------------------------------------------------------------- shell writes (section 3.3)
 
@@ -159,7 +159,7 @@ function childSurfaces(g: GuardInput): GuardResult {
     const realRoot = realish(g.projectRoot);
     const real = realish(p);
     if (!g.surfaces.some((s) => matchSurface(g.projectRoot, s, p) && matchSurface(realRoot, s, real))) {
-      return deny("R09", `Blocked: ${p} is outside this worker's allowed edit surfaces (${g.surfaces.join(", ")}).`, "outside surfaces");
+      return deny("R09", `R09 Blocked: ${p} is outside this worker's allowed edit surfaces (${g.surfaces.join(", ")}).`, "outside surfaces");
     }
   }
   return ALLOW;
@@ -180,11 +180,11 @@ function disjoint(root: string, a: string[], b: string[]): boolean {
 function admitLaunch(g: GuardInput): GuardResult {
   const agent = str(g.input.agent);
   if (agent === undefined || (!KNOWN_AGENTS.includes(agent) && !g.settings.writerAgents.includes(agent))) {
-    return deny("R09", `Refused: unknown agent "${String(g.input.agent)}"; use explore, worker, verify or review.`, "unknown agent");
+    return deny("R09", `R09 Refused: unknown agent "${String(g.input.agent)}"; use explore, worker, verify or review.`, "unknown agent");
   }
   const loose = [g.input.agent, g.input.spec, ...(Array.isArray(g.input.skills) ? g.input.skills : []), ...(Array.isArray(g.input.surfaces) ? g.input.surfaces : [])];
   if (loose.some((v) => typeof v === "string" && hasControl(v))) {
-    return deny("R09", "Refused: a control character (newline, carriage return or NUL) is not allowed in agent, spec, skills or surfaces.", "control character");
+    return deny("R09", "R09 Refused: a control character (newline, carriage return or NUL) is not allowed in agent, spec, skills or surfaces.", "control character");
   }
   const spec = (str(g.input.spec) ?? "").trim();
   const task = str(g.input.task) ?? "";
@@ -194,7 +194,7 @@ function admitLaunch(g: GuardInput): GuardResult {
 
   if (isWriterAgent(g, agent)) {
     const surfaces = surfacesOf(g.input.surfaces);
-    const refuseSurface = (why: string) => deny("R09", `Refused: a writer needs narrow edit surfaces: ${why}.`, "surfaces");
+    const refuseSurface = (why: string) => deny("R09", `R09 Refused: a writer needs narrow edit surfaces: ${why}.`, "surfaces");
     if (surfaces.length === 0) return refuseSurface("none were given");
     if (surfaces.length > MAX_SURFACES) return refuseSurface(`more than ${MAX_SURFACES} entries`);
     const parsed = surfaces.map((s) => ({ raw: s, p: parseSurface(s, g.projectRoot) }));
@@ -205,16 +205,16 @@ function admitLaunch(g: GuardInput): GuardResult {
           const po = parseSurface(o, g.projectRoot);
           return po.ok && overlaps(g.projectRoot, s.p.prefix, po.prefix);
         })) {
-          return deny("R09", `Refused: edit surfaces overlap writer ${r.id} (${s.raw}); run them one after the other.`, "overlap");
+          return deny("R09", `R09 Refused: edit surfaces overlap writer ${r.id} (${s.raw}); run them one after the other.`, "overlap");
         }
       }
     }
     if (spec === "") {
       if (level !== "Routine") {
-        return deny("R09", "Refused: Tracked and Sensitive work is handed over by reference: give Spec: odd/tasks/<feature>.md, T<k>, S<n>.", "spec required");
+        return deny("R09", "R09 Refused: Tracked and Sensitive work is handed over by reference: give Spec: odd/tasks/<feature>.md, T<k>, S<n>.", "spec required");
       }
       if (Buffer.byteLength(task) > ROUTINE_TASK_CAP) {
-        return deny("R09", "Refused: a Routine writer gets a self-contained task of at most 2,000 bytes; put a longer one in a task file.", "routine too long");
+        return deny("R09", "R09 Refused: a Routine writer gets a self-contained task of at most 2,000 bytes; put a longer one in a task file.", "routine too long");
       }
       if (mode === "organic" && !g.delegation?.backstop) {
         const others: { surfaces: string[] }[] = [...(g.delegation?.running ?? [])];
@@ -230,7 +230,7 @@ function admitLaunch(g: GuardInput): GuardResult {
         if (!pair) {
           return deny(
             "R09",
-            "Refused: in organic mode do understood work yourself; a writer without a task file is for a full context or for two parallel writers.",
+            "R09 Refused: in organic mode do understood work yourself; a writer without a task file is for a full context or for two parallel writers.",
             "organic admission",
           );
         }
@@ -242,14 +242,14 @@ function admitLaunch(g: GuardInput): GuardResult {
   if (agent === "verify") {
     const due = level === "Sensitive" || (cur?.rulesAtStake.length ?? 0) > 0;
     if (!due || spec === "") {
-      return deny("R09", "Refused: a verifier runs at Sensitive or with a rule at stake, and reads the task file: give Spec.", "verifier admission");
+      return deny("R09", "R09 Refused: a verifier runs at Sensitive or with a rule at stake, and reads the task file: give Spec.", "verifier admission");
     }
   }
   if (agent === "review") {
     if (level !== "Sensitive" && g.input.requested !== true) {
-      return deny("R09", "Refused: a reviewer runs at Sensitive, or when the user asked for one (requested: true).", "reviewer admission");
+      return deny("R09", "R09 Refused: a reviewer runs at Sensitive, or when the user asked for one (requested: true).", "reviewer admission");
     }
-    if (spec === "") return deny("R09", "Refused: a reviewer reads the task file: give Spec.", "reviewer admission");
+    if (spec === "") return deny("R09", "R09 Refused: a reviewer reads the task file: give Spec.", "reviewer admission");
   }
   return ALLOW;
 }
@@ -297,7 +297,7 @@ function run15(g: GuardInput): GuardResult {
     const real = realish(abs);
     const realRoot = realish(g.projectRoot);
     if (first === "" || insideRoot(g.projectRoot, abs) === undefined || insideRoot(realRoot, real) === undefined || !isFile(abs)) {
-      return deny("R15", `Refused: Spec must name an existing task file (odd/tasks/<feature>.md); "${first}" is not a file.`, "spec not a file");
+      return deny("R15", `R15 Refused: Spec must name an existing task file (odd/tasks/<feature>.md); "${first}" is not a file.`, "spec not a file");
     }
   }
   if (isWriterAgent(g, agent)) {
@@ -306,7 +306,7 @@ function run15(g: GuardInput): GuardResult {
     if (iface !== undefined && iface !== "none" && !(task.includes("design/system.md") && task.includes("interface-design"))) {
       return deny(
         "R15",
-        "Refused: this task has an interface; the brief names design/system.md and the interface-design skill path.",
+        "R15 Refused: this task has an interface; the brief names design/system.md and the interface-design skill path.",
         "interface brief",
       );
     }
@@ -326,7 +326,7 @@ function run08(g: GuardInput): GuardResult {
   if (!hit) return ALLOW;
   return deny(
     "A08",
-    `Refused: this unit was cut off (run ${hit.id}, ${hit.status}). Ask the user, then continue it with subagent_continue ${hit.id}; do not relaunch it.`,
+    `A08 Refused: this unit was cut off (run ${hit.id}, ${hit.status}). Ask the user, then continue it with subagent_continue ${hit.id}; do not relaunch it.`,
     hit.status,
   );
 }

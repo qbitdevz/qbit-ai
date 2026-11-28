@@ -79,7 +79,7 @@ test("2 a confirm verdict: yes allows and writes confirmed, no blocks and writes
   assert.equal(yes.events()[0].outcome, "confirmed");
   const no = fixture([stub("R44", confirm)], { confirm: false });
   await no.g.sessionStart({}, no.ctx);
-  assert.deepEqual(await call(no, "bash", { command: "x" }), { block: true, reason: "The user declined: Run it?" });
+  assert.deepEqual(await call(no, "bash", { command: "x" }), { block: true, reason: "R44 The user declined: Run it?" });
   assert.equal(no.events()[0].outcome, "declined");
 });
 
@@ -180,7 +180,7 @@ test("8 a guard that throws blocks with the failure reason and writes error", as
   await f.g.sessionStart({}, f.ctx);
   assert.deepEqual(await call(f, "read", { path: "x" }), {
     block: true,
-    reason: "qbit guard A12 failed: boom. The call was not run.",
+    reason: "A12 qbit guard failed: boom. The call was not run.",
   });
   const ev = f.events();
   assert.equal(ev.length, 1);

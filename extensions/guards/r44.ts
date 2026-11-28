@@ -195,7 +195,7 @@ export function scrub(text: string): string {
 
 const detailOf = (rule: string, text: string) => `${rule} ${scrub(text).slice(0, 80)}`;
 const hardReason = (text: string) =>
-  `Blocked: "${text}" can destroy work and is never run by the agent. If it is really needed, the user runs it themselves.`;
+  `R44 Blocked: "${text}" can destroy work and is never run by the agent. If it is really needed, the user runs it themselves.`;
 
 // ----- git (real implementations; tests inject fakes) -------------------------------------------
 
@@ -321,7 +321,7 @@ function makeGuard(hardOnly: boolean, deps: R44Deps): GuardDef {
     for (const m of matches) {
       if (m.level === "confirm") confirms.push(confirm(m, m.title, ask(m), m.rule));
       else if (m.level === "data") {
-        const rewrite = `Blocked: "${m.text}" rewrites stored data.`;
+        const rewrite = `R44 Blocked: "${m.text}" rewrites stored data.`;
         const how = `Add to the task file a "Data change:" line with a backup or export path, a dry run and a rollback, then run it again.`;
         if (!dataLine) {
           denies.push(deny(m, `${rewrite} ${how}`, "data-change missing line"));
@@ -338,7 +338,7 @@ function makeGuard(hardOnly: boolean, deps: R44Deps): GuardDef {
         const backup = dataLine.backup!;
         const path = backup.startsWith("~") ? resolve(homedir(), backup.slice(2)) : resolve(input.projectRoot, backup);
         if (!existsSync(path)) {
-          denies.push(deny(m, `Blocked: the backup "${backup}" named in "Data change:" does not exist.`, "data-change backup not found"));
+          denies.push(deny(m, `R44 Blocked: the backup "${backup}" named in "Data change:" does not exist.`, "data-change backup not found"));
           continue;
         }
         confirms.push(confirm(m, "Data change", `Run "${m.text}" in ${input.cwd}? It rewrites stored data. ${dataLine.line}`, "data-change"));

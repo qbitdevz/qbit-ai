@@ -65,7 +65,7 @@ test("1 read of credential files is denied with the exact no-vault text", async 
   }
   assert.equal(
     NO_VAULT_MESSAGE(".env*"),
-    'Blocked: this path matches ".env*", a credential file. The agent never reads or writes credential files. Ask the user how they want to provide what you need; never ask them to paste a secret into the conversation.',
+    'A12 Blocked: this path matches ".env*", a credential file. The agent never reads or writes credential files. Ask the user how they want to provide what you need; never ask them to paste a secret into the conversation.',
   );
 });
 
@@ -104,7 +104,7 @@ test("6 vault text when present (PATH probe or home setting), ask-the-user text 
   assert.equal(reasonOf(await none.call("read", { path: ".env" })), NO_VAULT_MESSAGE(".env*"));
   assert.equal(
     VAULT_MESSAGE(".ssh"),
-    'Blocked: this path matches ".ssh", a credential file. The agent never reads or writes credential files. Use qbit-vault to use the credential without seeing it.',
+    'A12 Blocked: this path matches ".ssh", a credential file. The agent never reads or writes credential files. Use qbit-vault to use the credential without seeing it.',
   );
   const other = fixture({ homeSettings: { vault: "other" } });
   assert.equal(reasonOf(await other.call("read", { path: ".env" })), NO_VAULT_MESSAGE(".env*"));

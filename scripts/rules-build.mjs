@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Writes what the rule records generate: the on-demand files under rules/ and the golden files of every host shape.
-//   node scripts/rules-build.mjs            write them
-//   node scripts/rules-build.mjs --check    exit 1 when a committed file differs from its render
+//   npm run rules:build                     write them (node scripts/rules-build.mjs)
+//   npm run rules:build -- --check          exit 1 when a committed file differs from its render (CI runs this)
 // Docs: docs/build/phase4/01-rule-records.md sections 3.3 and 3.4. Tests: test/rule-records.test.ts (RR-6).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -33,7 +33,7 @@ export function buildOutputs(root = here) {
   for (const [host, name, overrides] of GOLDEN) {
     const ctx = contextFor({ host, rulesDir: REFERENCE_RULES_DIR, ...overrides });
     const text = host === "pi" ? renderCore(set, ctx) : renderHostBlock(set, loadHostProfile(rulesDir, host), ctx);
-    out.set(`scripts/golden/${host}/${name}.md`, text);
+    out.set(`test/golden/${host}/${name}.md`, text);
   }
   return out;
 }

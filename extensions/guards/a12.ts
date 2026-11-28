@@ -138,9 +138,9 @@ function rawPaths(tool: string, input: Record<string, unknown>): string[] {
 const PATH_TOOLS = new Set(["read", "write", "edit", "grep", "find", "ls"]);
 
 export const VAULT_MESSAGE = (pattern: string) =>
-  `Blocked: this path matches "${pattern}", a credential file. The agent never reads or writes credential files. Use qbit-vault to use the credential without seeing it.`;
+  `A12 Blocked: this path matches "${pattern}", a credential file. The agent never reads or writes credential files. Use qbit-vault to use the credential without seeing it.`;
 export const NO_VAULT_MESSAGE = (pattern: string) =>
-  `Blocked: this path matches "${pattern}", a credential file. The agent never reads or writes credential files. Ask the user how they want to provide what you need; never ask them to paste a secret into the conversation.`;
+  `A12 Blocked: this path matches "${pattern}", a credential file. The agent never reads or writes credential files. Ask the user how they want to provide what you need; never ask them to paste a secret into the conversation.`;
 
 /** True when an executable `qbit-vault` is on PATH. */
 export function vaultOnPath(env: Record<string, string | undefined> = process.env, platform: NodeJS.Platform = process.platform): boolean {

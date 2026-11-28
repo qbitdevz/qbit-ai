@@ -20,7 +20,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "rules:build": "node scripts/rules-build.mjs"
   },
   "pi": {
     "extensions": [

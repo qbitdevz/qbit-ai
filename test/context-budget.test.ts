@@ -14,6 +14,10 @@ const budget = JSON.parse(readFileSync(join(import.meta.dirname, "context-budget
   tools: Record<string, number>;
   skills: Record<string, number>;
   rules: Record<string, number>;
+  declarations: Record<string, number>;
+  declarationsTotal: number;
+  descriptionTarget: number;
+  descriptionAbove: Record<string, string>;
   alwaysLoaded: number;
 };
 const rows = await staticLayers(root);
@@ -76,4 +80,29 @@ test("B8 the margin stays small: a ceiling more than 15% (plus 10 bytes) above i
       assert.ok(max <= Math.ceil(n * 1.15) + 10, `${group}:${key} is ${n} bytes with a ceiling of ${max}`);
     }
   }
+});
+
+// ---- spec test 10 (docs/build/phase4/01-rule-records.md): tool declarations are measured whole, from the tool records
+
+test("B9 each tool's whole declaration (name, description, parameters as JSON) is at most its ceiling, and so is the total", () => {
+  check("decl", budget.declarations, (k) => `the declaration of ${k}`);
+  assert.deepEqual(rows.filter((r: any) => r.group === "decl").map((r: any) => r.id.slice("decl:".length)).sort(), Object.keys(budget.declarations).sort());
+  assert.deepEqual(Object.keys(budget.declarations).sort(), Object.keys(budget.tools).sort(), "a tool has a description ceiling and no declaration ceiling (or the reverse)");
+  const total = rows.filter((r: any) => r.group === "decl").reduce((n: number, r: any) => n + r.bytes, 0);
+  assert.ok(total <= budget.declarationsTotal, `the declarations are ${total} bytes, over ${budget.declarationsTotal}`);
+});
+
+test("B10 a tool description is at most the product target; a longer one is named with the unit that shortens it", () => {
+  for (const r of rows.filter((x: any) => x.group === "tool")) {
+    const name = r.id.slice("tool:".length);
+    if (name in budget.descriptionAbove) assert.ok(r.bytes > budget.descriptionTarget, `${name} is within the target now: remove it from descriptionAbove`);
+    else assert.ok(r.bytes <= budget.descriptionTarget, `${name} is ${r.bytes} bytes, over the target of ${budget.descriptionTarget}`);
+  }
+  for (const reason of Object.values(budget.descriptionAbove)) assert.match(reason, /^unit \d+/);
+});
+
+test("B11 the declaration of a tool is its record: the bytes measured are those of name, description and parameters", () => {
+  const decl = rows.find((r: any) => r.id === "decl:qbit_recall")!;
+  const tool = rows.find((r: any) => r.id === "tool:qbit_recall")!;
+  assert.ok(decl.bytes > tool.bytes + 100, "a declaration holds the parameters too");
 });
