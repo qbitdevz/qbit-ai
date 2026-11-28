@@ -1,5 +1,7 @@
 # qbit-ai and qbit-shell as products: design document
 
+**Status: approved by the owner on 2026-11-28 with the answers of D49.**
+
 Written 2026-11-28 for the owner's review, before any more building. Task: `odd/tasks/product-parity.md`, P1, specs S2 and S7.
 Revised 2026-11-28 for D48 (two products in two repositories: qbit-ai and qbit-shell; `docs/design/decisions.md`). Sections 3, 5, 7, 8, 9 and 10 changed; the rest is as first written.
 Status: **proposal.** Nothing in it is decided until the owner says so, except what is marked as an owner choice in section 2. Exempt from the contract: internal technical work on the owner's own product (Working Agreement rule 2).

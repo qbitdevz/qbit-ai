@@ -1096,7 +1096,8 @@ Alternatives considered and not chosen: one repository with two packages; a sing
 ## D49. Answers to the open points of the product document
 
 Date: 2026-11-28. Status: decided by the owner, one by one, on `docs/product/product.md` section 10
-(numbering after D48). The document itself is not marked approved by this entry.
+(numbering after D48). The owner then approved the document with these answers and the methodology
+inventory (`docs/product/methodologies.md`): "Sí, aprobado, arrancá la fase 0".
 
 1. Product surface (TUI, commands) starts when qbit-shell has its own Pi (Phase 1 exits), then runs
    in parallel.
