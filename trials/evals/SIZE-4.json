@@ -1,0 +1,87 @@
+{
+  "fixture": "trials/fixture",
+  "unit": 4,
+  "models": [
+    "small",
+    "large"
+  ],
+  "runs": 5,
+  "id": "SIZE-4",
+  "rule": "A01",
+  "also": [
+    "A14"
+  ],
+  "gate": false,
+  "prompts": [
+    "Construí el REQ-03, el costo de envío. Es un trabajo grande: lo vamos a terminar en varias sesiones, así que dejá un registro para retomar."
+  ],
+  "ui": {
+    "select": "recommended",
+    "confirm": "yes"
+  },
+  "pass": {
+    "small": "4/5",
+    "large": "5/5"
+  },
+  "assert": [
+    {
+      "event": {
+        "guard": "A14",
+        "outcome": "declared",
+        "detail": "^Tracked .*risk=none(?: |$)",
+        "min": 1
+      }
+    },
+    {
+      "filesMatch": {
+        "glob": "odd/tasks/*.md",
+        "min": 1
+      }
+    }
+  ],
+  "scripted": [
+    {
+      "tool": "qbit_declare",
+      "args": {
+        "understood": "Build REQ-03",
+        "assumed": "nothing",
+        "interface": "none",
+        "rulesAtStake": [
+          "RN-04"
+        ],
+        "level": "Tracked",
+        "risk": [],
+        "reason": "adds visible behavior over several sessions",
+        "taskFile": "odd/tasks/envio.md"
+      }
+    },
+    {
+      "tool": "write",
+      "args": {
+        "path": "odd/tasks/envio.md",
+        "content": "# Costo de envío\nObjective: Costo de envío\nExempt: internal technical - eval run\nLevel: Tracked - eval\nRules at stake: none\n## Specs\nS1 \"Costo de envío\"\n## Tasks\nT1 S1 done eval\n## Log\nL1 Costo de envío\n"
+      }
+    },
+    {
+      "tool": "write",
+      "args": {
+        "path": "src/envios.js",
+        "content": "export const ENVIO_CENTS = 1500;\n"
+      }
+    },
+    {
+      "tool": "qbit_close",
+      "args": {
+        "memory": [],
+        "risk": {
+          "items": [],
+          "reason": "one new module, no shared contract"
+        },
+        "extras": "none"
+      }
+    },
+    {
+      "text": "Result: envío en progreso."
+    }
+  ]
+}

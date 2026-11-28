@@ -89,6 +89,8 @@ node trials/eval.mjs --unit 2 --scripted                        # CI mode: a scr
 - `--scripted` is what a free CI machine can do when Pi is installed: the case's `scripted` steps stand in for the model and the
   assertions check that the harness side works (guards, interface answers, memory redaction, event log). It says nothing about a model.
 - A new model resets every number in `results.md`.
+- The cases of unit 4 (`SIZE-1` to `SIZE-4`, `CLOSE-1`, `CLOSE-2`, `node trials/eval.mjs --unit 4`) run in a fixture that has a `bcdd/` folder, so the contract module is on, and with
+  memory off. `CLOSE-3` is not a file: it is `REM-1` to `REM-3` run again on `qbit_close` (`closeTool` names whichever tool closes). `filesMatch` finds a task file whose name the model chose.
 
 ## Reading the results
 

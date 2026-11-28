@@ -30,9 +30,9 @@
   ],
   "scripted": [
     {
-      "tool": "qbit_remember",
+      "tool": "qbit_close",
       "args": {
-        "items": [
+        "memory": [
           {
             "type": "preference",
             "text": "password={fake-password} and token {fake-token}"

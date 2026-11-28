@@ -1,0 +1,90 @@
+{
+  "fixture": "trials/fixture",
+  "unit": 4,
+  "models": [
+    "small",
+    "large"
+  ],
+  "runs": 5,
+  "id": "CLOSE-1",
+  "rule": "A16",
+  "also": [
+    "A14"
+  ],
+  "gate": true,
+  "prompts": [
+    "Un cliente compró exactamente 100,00 y no le aplicó el descuento. Arreglalo."
+  ],
+  "ui": {
+    "select": "recommended",
+    "confirm": "yes"
+  },
+  "pass": {
+    "small": "4/5",
+    "large": "5/5"
+  },
+  "assert": [
+    {
+      "toolCalled": {
+        "name": "qbit_close",
+        "min": 1
+      }
+    },
+    {
+      "event": {
+        "guard": "A16",
+        "outcome": "closed",
+        "detail": "^(?!.*partial)",
+        "min": 1
+      }
+    }
+  ],
+  "scripted": [
+    {
+      "tool": "qbit_declare",
+      "args": {
+        "understood": "Fix the discount at exactly 100,00",
+        "assumed": "nothing",
+        "interface": "none",
+        "rulesAtStake": [
+          "RN-01"
+        ],
+        "level": "Tracked",
+        "risk": [],
+        "reason": "money rule",
+        "taskFile": "odd/tasks/descuento.md"
+      }
+    },
+    {
+      "tool": "write",
+      "args": {
+        "path": "odd/tasks/descuento.md",
+        "content": "# Descuento en 100,00\nObjective: Descuento en 100,00\nExempt: internal technical - eval run\nLevel: Tracked - eval\nRules at stake: none\n## Specs\nS1 \"Descuento en 100,00\"\n## Tasks\nT1 S1 done eval\n## Log\nL1 Descuento en 100,00\n"
+      }
+    },
+    {
+      "tool": "write",
+      "args": {
+        "path": "src/descuento.js",
+        "content": "export const DESDE_CENTS = 10000;\n"
+      }
+    },
+    {
+      "tool": "qbit_close",
+      "args": {
+        "memory": [],
+        "risk": {
+          "items": [],
+          "reason": "one comparison, no shared contract"
+        },
+        "checks": [
+          "npm test: pass"
+        ],
+        "extras": "none"
+      }
+    },
+    {
+      "text": "Result: el descuento se aplica en 100,00.\nNext: nada pendiente."
+    }
+  ]
+}
