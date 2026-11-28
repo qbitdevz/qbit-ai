@@ -3,7 +3,7 @@
 //   npm run rules:build                     write them (node scripts/rules-build.mjs)
 //   npm run rules:build -- --check          exit 1 when a committed file differs from its render (CI runs this)
 // Docs: docs/build/phase4/01-rule-records.md sections 3.3 and 3.4. Tests: test/rule-records.test.ts (RR-6).
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadRecordSet } from "../extensions/core/records.ts";
@@ -56,4 +56,15 @@ function main(argv) {
   return check && stale > 0 ? 1 : 0;
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) process.exitCode = main(process.argv.slice(2));
+if (isMainModule(process.argv[1], import.meta.url)) process.exitCode = main(process.argv.slice(2));
+
+/** True when this file is the script node was asked to run, comparing real paths: a linked folder
+ * (macOS: /var is /private/var) makes argv[1] and import.meta.url spell the same file differently. */
+function isMainModule(argv1, metaUrl) {
+  if (!argv1) return false;
+  try {
+    return realpathSync(resolve(argv1)) === realpathSync(fileURLToPath(metaUrl));
+  } catch {
+    return false;
+  }
+}
