@@ -257,10 +257,10 @@ test("10 full delegation: a shell write gets one notice", async () => {
     assert.equal(v, undefined);
     return noticeText(await f.g.toolResult({ toolCallId: id, toolName: "bash", input: { command }, content: [{ type: "text", text: "ok" }], isError: false }, f.ctx));
   };
-  for (const c of ["echo x > f.txt", "cat a >> b", "echo x | tee f", "sed -i s/a/b/ f", 'echo "a > b" > f.txt', 'echo x > "f.txt"']) {
+  for (const c of ["echo x > f.txt", "cat a >> b", "echo x | tee f", "sed -i s/a/b/ f", 'bash -c "echo x > f"', "sh -c 'echo x > f'", 'pwsh -Command "echo x > f"', 'bash -lc "cat a | tee f"', 'echo "a > b" > f.txt', 'echo x > "f.txt"']) {
     assert.match((await sh(c)) ?? "", new RegExp(`${NOTICE.replace(/[[\]]/g, "\\$&")} .*full delegation: this command writes files; code goes to a writer\\.`), c);
   }
-  for (const c of ["ls", "echo x 2>&1", "ls > /dev/null", "git status", 'echo "a > b"', "grep '>' f.txt", "echo 'x >> y'", 'echo "tee" "sed -i"']) assert.doesNotMatch((await sh(c)) ?? "", /writes files/, c);
+  for (const c of ["ls", "echo x 2>&1", "ls > /dev/null", "git status", 'echo "a > b"', "grep '>' f.txt", "echo 'x >> y'", 'echo "tee" "sed -i"', 'bash -c "echo hi"', "sh -c 'ls > /dev/null'", 'echo "bash -c" "x > y"']) assert.doesNotMatch((await sh(c)) ?? "", /writes files/, c);
   assert.ok(f.events().some((e) => e.guard === "R09" && e.outcome === "notice"));
   const org = fx();
   await org.g.sessionStart({}, org.ctx);
