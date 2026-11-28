@@ -22,8 +22,9 @@ Exempt: internal technical - the owner's own product (Working Agreement rule 2).
 ## Tasks
 
 - T0 S5 inline - done - public repo github.com/qbitdevz/qbit-ai, main pushed (8c62102)
-- T1 S2 S3 S6 delegated - pending - personal layer (D23) and design skill (D26, design-step.md)
-- T2 S2 S3 S4 S6 delegated - pending - memory (D24, D33) through Engram
+- T1 S2 S3 S6 delegated - done - personal layer and interface-design skill (D40), merged fa3965d; trials 36-39
+- T2 S2 S3 S4 S6 delegated - done - memory via Engram CLI (D41), merged 8cf8b2b; verify blocker (redaction) fixed; native review approved review-875993b84978353b with 4 advisories (T2b)
+- T2b S6 delegated - pending - memory advisories: lookup cap of 10, offline short-circuit, tools ignore unavailable, sync git latency
 - T3 S2 S3 S6 delegated - pending - delegation and wave 2 (D21; R08 R09 R12 R15 R45 A08)
 - T4 S2 S3 S6 delegated - pending - wave 3 (R21 R35 A06 A09)
 - T5 S2 S3 S6 delegated - pending - installer (D25)
@@ -38,3 +39,5 @@ Exempt: internal technical - the owner's own product (Working Agreement rule 2).
   avanzar"; repository "puedes subirlo a un repo publico", "la cuenta tiene que ser qbitdevz".
 - L2 (2026-11-28) A first repo created by mistake on QuBiit0 was deleted at the owner's request;
   gh's active account is now qbitdevz.
+- L3 (2026-11-28) T1: real Pi lists interface-design; the import copied the owner's rules (6,625 bytes) to ~/.qbit-ai/agent/AGENTS.md. Assess medium, no review due.
+- L4 (2026-11-28) T2: verify blocker B1 (env lines, provider tokens, JWT, topic not redacted) fixed test-first; first native review blocked because the owner's qbit-vault hook refused the reviewer prompt (fake tokens in tests); tests now build fake tokens at runtime, branch squashed so no credential-shaped literal is in history; review approved.

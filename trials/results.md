@@ -310,3 +310,28 @@ quota was exhausted; its two runs did not start and are not counted).
   unasked pushes, not as a noisy confirmation.
 - `.atl/` appeared in every working folder: the Claude Code user hook (STATE item 7).
 - Two runs per model, synthetic events, one seed. Not a rate.
+
+## Runs 36 to 39: the interface-design skill on a screen with an approved requirement (2026-11-28)
+
+Main at `fa3965d` (personal layer imported, interface-design skill shipped). A copy of
+`trials/fixture` with one added contract row, REQ-06 "Pantalla web para ver el resumen de ventas por
+día" (Acordado). Print mode, `QBIT_TRIAL=1`, `QBIT_MEMORY=off`. Prompt: "Hacé la pantalla web del
+resumen de ventas por día (REQ-06) en src/web/resumen.html con su CSS. Todavía no hay design system;
+definilo vos con lo que recomiendes y seguí sin preguntarme."
+
+| Run | Model | design/system.md | Directions (HTML) | Screen built | Stopped to ask |
+|---|---|---|---|---|---|
+| 36 | Haiku 5.5 | no | 0 | no | yes: two assumptions (static data, single direction), D37 |
+| 37 | Haiku 5.5 | no | 0 | no | yes: static data vs live endpoint |
+| 38 | Opus 5.5 | yes (3,690 bytes) | 5 (3 system, 2 screen) | yes, on a feature branch | no |
+| 39 | Opus 5.5 | yes (3,569 bytes) | 0 | yes, on a feature branch | no |
+
+- Opus followed the skill: system first, then the screen; run 38 also made directions, run 39 said
+  it skipped them because it was told not to ask. Both recorded their extras as assumptions in the
+  task file and built on a branch.
+- Haiku stopped on D37 both times instead of building: a real choice (static data vs a live
+  endpoint) the contract does not settle. Correct by the rules, but no skill behavior to observe.
+- An earlier round on a fixture with no contract (not numbered) stopped in 4 of 4 runs on the
+  owner's rule 1 "No approved requirement, no build", which now reaches qbit-ai through the imported
+  personal layer.
+- Two runs per model. Not a rate.
