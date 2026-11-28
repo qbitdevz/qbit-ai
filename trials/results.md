@@ -454,3 +454,21 @@ What each result means:
 
 Not measured: the large model; memory on a real Engram (the REM cases use the fake store); the REM, ASK-1, SIZE-1, SIZE-3, SIZE-4 and CLOSE-1 cases on text v5 itself (set 10 reran only the four cases that the v5 changes touch);
 a second model. One model, one day, n=5 per cell.
+
+## Runs 244 to 258: D52, the refusal of a declined assumption (2026-11-28)
+
+Text v6: the refusal after a declined assumption (`DECLINED_ASSUMPTION` in `extensions/guards/a14.ts`) now says: technical assumption (how to do it) means pick another reasonable option, record it and go on without asking; business or scope (what to do) means ask the user one question. Nothing else changed. Haiku 5.5, n=5 per cell, 0 errors. The kit's table, recorded by `--record`:
+
+| Date | Case | Model | Arm | Runs (n) | Passes | Errors | Failed most | Tokens processed | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-28 | ASK-1 | claude-bridge/claude-haiku-5-5 | current | 5 | 2 | 0 | toolCalledBefore | 2,624,075 | fail |
+| 2026-11-28 | ASK-2 | claude-bridge/claude-haiku-5-5 | current | 5 | 5 | 0 | none | 2,241,279 | pass |
+| 2026-11-28 | ASK-4 | claude-bridge/claude-haiku-5-5 | current | 5 | 5 | 0 | none | 2,152,106 | pass |
+
+| Case | Passes | Before (v5) | Verdict |
+|---|---|---|---|
+| ASK-2 (gate, 4/5) | 5/5 | 0/5 | pass |
+| ASK-4 (confirmation answered yes) | 5/5 | 5/5 | pass (the refusal is not reached) |
+| ASK-1 (gate, 4/5) | 2/5 | 3/5 (v4) | fail, `toolCalledBefore` in 3 runs; D37 behavior is not changed by D52 |
+
+ASK-2 goes from 0/5 to 5/5 with the refusal text as the only change. ASK-1 is still the "claim against events" case of unit 5, now 2/5 (n=5, so 3/5 and 2/5 are within noise).

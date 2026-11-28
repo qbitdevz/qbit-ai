@@ -348,3 +348,19 @@ REM-1 went from 0/5 and 1/5 (unit 2) to 3/5 three times (the first wordings), 5/
 - **A host session with no `qbit_close` tool** (Claude Code, Codex, OpenCode shapes) gets the old closing-block list, without the Memory line (`blocks-fallback`).
 - **README and design documents still name `qbit_remember`** (`README.md`, `docs/design/*`, `docs/product/*`, `docs/build/*`, `odd/tasks/build-all.md`): they are outside this unit's edit surface; the controller updates them.
 - **The first-call tokens were not re-measured**; only bytes are. The ledger's tokens (about 510 saved) do not hold, because the bytes do not fall.
+
+### 10.6 D52
+
+Owner decisions of 2026-11-28 (`docs/design/decisions.md` D52), built on `feat/d52-assumptions` from main `e8a44ee`. Not committed.
+
+**Point 1, a declined assumption.** The refusal text moved from a literal in `runner.ts` to the exported constant `DECLINED_ASSUMPTION` in `extensions/guards/a14.ts`; the runner imports it (D37 is unchanged: an assumption still waits for the user's confirmation). Text: "Not declared: the user did not confirm the assumptions. If the assumption was technical (how to do it: library, structure, naming, implementation detail), pick another reasonable option, record it, and go on without asking, declaring again with it. If it was about the business or the scope (what to do: rules, behavior a person sees, what is in or out), ask the user one question, then declare again with their answer."
+Test 16 of `test/guards-a14.test.ts` was written first and failed (the constant did not exist); it now asserts the constant and its five parts. The no-interface refusal (test 17) is unchanged.
+Evals (Haiku 5.5, n=5, text v6; `trials/results.md`, "Runs 244 to 258"):
+
+| Case | Result | Before | Verdict |
+|---|---|---|---|
+| ASK-2 (gate 4/5) | 5/5 | 0/5 (v5) | pass |
+| ASK-4 | 5/5 | 5/5 | pass |
+| ASK-1 (gate 4/5) | 2/5 | 3/5 (v4) | fail, unchanged in kind (10.4) |
+
+**Point 2, the core size.** "Aceptar el tamaño de hoy y fijar el tope ahí." The ceilings in `test/context-budget.json` stay as they are (core 5,250 module off and 5,850 module on against 5,161 and 5,738 measured; `qbit_close` 1,080 against 977; declarations total 6,000 against 5,917; `report.md` 640 against 574). The 4,300-byte core of the ledger (`00-plan.md` rows 4 and 5, and section 6 above) is unreachable without cutting other units' rule text and is **not a target any test expects**: no test or script asserts 4,300 (searched `test/` and `scripts/`). The ceilings are today's size plus a small margin and the 6,000-byte core ceiling of S3 holds; the target is revisited with the behavior evals, not by blind cuts. The ledger rows in `00-plan.md` are outside this unit's edit surface and still print 4,300.

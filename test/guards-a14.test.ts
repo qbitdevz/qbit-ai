@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createGuards } from "../extensions/guards/runner.ts";
-import { A14 } from "../extensions/guards/a14.ts";
+import { A14, DECLINED_ASSUMPTION } from "../extensions/guards/a14.ts";
 
 const BLOCK_NO_DECL = "A14 Blocked: call qbit_declare before the first write of this task.";
 
@@ -280,7 +280,12 @@ test("16. declined assumptions record nothing and the write stays blocked", asyn
   f.user();
   const r: any = await f.declare({ assumed: "reports means the daily sales report" });
   assert.equal(r.isError, true);
-  assert.equal(r.content[0].text, "Not declared: the user did not confirm the assumptions. Ask the user what they meant, then declare again with their answer.");
+  assert.equal(r.content[0].text, DECLINED_ASSUMPTION);
+  assert.match(r.content[0].text, /technical/);
+  assert.match(r.content[0].text, /another reasonable option, record it/);
+  assert.match(r.content[0].text, /without asking/);
+  assert.match(r.content[0].text, /business or the scope/);
+  assert.match(r.content[0].text, /one question/);
   assert.deepEqual(await f.write("src/a.ts"), { block: true, reason: BLOCK_NO_DECL });
   assert.equal(f.events()[0].outcome, "declined");
 });
