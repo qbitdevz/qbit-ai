@@ -12,25 +12,38 @@ missing, nothing is appended, so deleting the file removes it with no code chang
 Also shipped: the tool-call guards, the review, memory, the personal-layer import and the design skill. Not built yet: the subagent runner, the contract reader. The core text
 names some tools that do not exist yet.
 
-## Try it
+## Install and first run
 
-Requires Node 26 and a globally installed `pi`.
+Requires Node 22 or newer, git, and Pi (`pi`) installed globally. qbit-ai runs on top of your Pi and does not
+ship its own copy.
 
 ```sh
-node bin/qbit.mjs            # starts pi with this package loaded for this run only
-node bin/qbit.mjs -p "hi"    # arguments go to pi
+npm install -g github:qbitdevz/qbit-ai    # exposes the `qbit` command
+# or, from a clone:  npm link
+qbit                                       # starts pi with qbit-ai loaded
+qbit -p "hi"                               # arguments go to pi
 ```
 
-The launcher sets `PI_CODING_AGENT_DIR` to qbit-ai's own home, `~/.qbit-ai/agent` (override with
-`QBIT_HOME`), and creates it if missing. It never writes into `~/.pi/agent`. Sign in to your provider
-inside that home.
+Nothing needs `node_modules` at runtime: the launcher uses only Node, and the extensions load through Pi.
+
+**First run (setup, D25).** The first `qbit` prepares qbit-ai's own home, `~/.qbit-ai/agent` (override with
+`QBIT_HOME`; never `~/.pi/agent`): it checks the prerequisites (Pi on PATH and its version against the tested
+list, Node, git), reports the optional tools as present or missing with what each enables (`engram` for memory,
+`qbit-vault` for credentials; qbit-ai never installs them), imports your personal rules (below), records that setup
+ran in `<home>/qbit-setup.json`, and prints a short summary. A missing requirement is reported and never blocks the
+launch. Later runs are silent. Sign in to your provider inside that home; setup never reads or writes credentials.
+
+`qbit setup` (or `qbit --setup`, as the only argument) runs the checks again on demand and prints the report; it
+starts no model and exits 1 when Pi or git is missing.
+
+From a source checkout you can also run `node bin/qbit.mjs`.
 
 ## Personal rules
 
 Your own rules live in `AGENTS.md` inside that home (`~/.qbit-ai/agent/AGENTS.md`). Pi loads it as a user
 context file; qbit-ai never rewrites it. The core names its path as `{P}`.
 
-On the first launch, when that file does not exist yet, the launcher copies your existing rules into it
+On the first launch (part of setup), when that file does not exist yet, the launcher copies your existing rules into it
 (`bin/personal.mjs`): from `~/.pi/agent/AGENTS.md`, or from the file named by `QBIT_PERSONAL_SOURCE`. Blocks that
 other tools manage (`<!-- tool:name -->` ... `<!-- /tool:name -->`) are left out, the rest is copied as written, and
 one line says what was imported. An existing file is never overwritten; edit the copy by hand. When a personal rule

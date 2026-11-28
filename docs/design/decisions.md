@@ -908,6 +908,32 @@ Alternatives considered and not chosen: the HTTP API, the MCP server and the SQL
 transports; a project name `qbit-ai` for every entry; one entry per project and key; saving
 trial runs under a separate project; a corrections-only offer at every repeat.
 
+## D43. Installer: setup on the first run, open points of its build specification
+
+Date: 2026-11-28. Status: decided by Opus, pending owner review. Under D39, each point takes the
+recommended option. Specification: `docs/build/installer/01-setup.md`.
+
+1. **Record.** `<home>/qbit-setup.json` with `version`, `node`, `pi`, `at`. A missing or unreadable
+   file means first run. Setup does not re-run on a version change; only `qbit setup` repeats it.
+2. **Explicit command.** `qbit setup` or `qbit --setup`, only as the sole argument; always runs,
+   prints to stdout, starts no model, exits 1 when a required check is missing. No `doctor` (D25
+   postpones diagnosing).
+3. **Required, never blocking.** Pi, Node and git are required and reported; a missing one never
+   stops the launcher (the spawn error already says Pi is missing). The record is written only when
+   Pi was found, so setup repeats until then.
+4. **Versions.** Tested Pi versions: `["1.6.0"]`; another version is a warning, not a block (D4).
+   Node: major 22 or higher (`engines`).
+5. **Output.** At most 12 lines; first run on stderr, then the launch goes on; the second run is silent.
+6. **Optional tools.** Engram (`QBIT_ENGRAM_BIN` or PATH) and qbit-vault (PATH) are reported present
+   or missing with what each enables; never installed, never a failure.
+7. **Packaging.** `files` is `bin`, `extensions`, `rules`, `skills`; the Pi peer dependency is
+   optional so `npm install -g github:qbitdevz/qbit-ai` does not install a second Pi; no runtime
+   `node_modules`.
+
+Alternatives considered and not chosen: re-running setup on every version change; a `doctor`
+command now; blocking the launch when a check fails; a marker inside `AGENTS.md`; bundling the
+optional tools.
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.
