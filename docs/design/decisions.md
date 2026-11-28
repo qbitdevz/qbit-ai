@@ -986,6 +986,55 @@ Alternatives considered and not chosen: re-running setup on every version change
 command now; blocking the launch when a check fails; a marker inside `AGENTS.md`; bundling the
 optional tools.
 
+## D44. Wave 3: open points of its build specification
+
+Date: 2026-11-28. Status: decided by Opus, pending owner review. Under D39, each point takes the
+recommended option; D19 fixed the wave (R21, R35, A06, A09) and the design rows fixed what each does.
+Specification: `docs/build/wave3/01-wave3.md`.
+
+1. **What a test file is (R21).** A path segment `test`, `tests`, `__tests__`, `e2e` or `spec`, or a name with
+   `.test.`, `.spec.`, ending `_test.<ext>` or starting `test_`. The lint reads only the text being written
+   (`content`, `newText`, `new_string`, `edits[].newText`).
+2. **Literal commit id.** A `git` line with a history subcommand and a 7 to 40 hex token that has a digit and a letter
+   (or is 40 long). Refs (`HEAD~1`, branch, tag) are allowed.
+3. **TMPDIR in the worktree.** Only `TMPDIR`; the value counts as inside when it is `.`, relative, `$PWD`, `process.cwd()`,
+   `__dirname`, a root variable or an absolute path under the project root. `os.tmpdir()`, `mkdtemp`, `/tmp`, `../` and
+   a bare JS variable are allowed.
+4. **R21 scope and order.** Workers too (they write tests). Registered after A14 and before A04, so a missing
+   declaration is reported first and the wave 2 order test (A04 fourth from the end) still holds.
+5. **R35 reads the Log.** A review result is a Log line with `reviewed:` and text other than `not run`, `none`, `n/a`,
+   `pending`, `skipped`; it covers the S# and RN written after `reviewed:` (none written: everything). A client-change
+   line touches what follows `touches` (none: everything). A result is void when a client-change line after it in the Log
+   touches what it covers: position, not date, because the Log is append-only and a date has no time. Level is the higher
+   of the declaration and the task file header. It fires at the first `agent_before_settle` of a run that wrote files, not
+   only at the final close, once per task file and client-change count in a session (an unconditional
+   `continue: true` would loop). `review: "on" | "off"` is read from the home `settings.json`, `on` by default
+   (D12.6); no code read that key before.
+6. **Same continuation as memory.** R35's entry is appended to `event.entries`; `qbit-memory.ts` now loads before
+   `qbit-guards.ts` in `package.json`, so A07's notice comes first and R35's second, in one continuation, as the
+   design proposed. The notice goes to the agent (`display: false`), which folds it into the Review block.
+7. **The A06 shape.** `qbit_ask` takes `question`, 2 or 3 `options` (`label`, `consequence`), `recommendation` (a label),
+   `reason`, optional `cutoff`. Every field is one line with a length cap, so a question fits the 5 lines of A10.
+8. **Ask: UI and caps.** `ctx.ui.select` for the choices plus an `Other` choice that opens `ctx.ui.input`; no
+   `ctx.ui.confirm`, since a select is already an explicit choice. A dismissed dialog tells the model not to assume an
+   answer. A10 caps are enforced: 3 questions per assistant message, 2 question messages per feature (the declared task
+   file, else the request); `cutoff: true` is exempt. Without an interface the tool refuses and tells the model to
+   ask in text in the same shape.
+9. **Switches.** `guards.R21` and `guards.R35` exist (every code rule with a check has one). A06 and A09 have none:
+   switching off the marking of notices would remove what tells the user's words from the harness's (R42), and
+   a switch for the question tool has nothing to protect.
+10. **Marking (A09).** One prefix constant, `[qbit-ai harness notice - not from the user]`. The runner marks every text it
+    appends to a result when `markNotices` is on (`qbit-guards.ts` turns it on); it is off by default so the wave 1 and
+    2 tests keep their texts. Memory's notices keep their head `[qbit-ai harness notice: memory]` (R42 recognises it);
+    aligning them needs a change in the memory files, left for the owner's review.
+11. **Status paragraph.** `rules/status.md` is emptied: the question tool was the last piece it named, and an empty
+    file appends nothing by design.
+
+Alternatives considered and not chosen: marking inside every guard (rewrites wave 1 and 2 tests and texts); a `context`
+event rewrite of every message (changes the request on each call, risks the cache prefix); a confirm after every
+answer; R35 only when every T line is done (the model may never mark them); a date comparison for R35 (a date has no
+time); a git-history lint on `bash` content (not seen, as the design says).
+
 ## Process
 
 The owner asked to go slowly and define every part of the ecosystem before designing any of them.

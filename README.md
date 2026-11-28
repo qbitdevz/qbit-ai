@@ -5,11 +5,10 @@ core rules (`rules/core.md`), one working-mode paragraph (`rules/mode-*.md`) and
 (`rules/status.md`). The core points to on-demand files in `rules/` (`task.md`, `test.md`) that the model reads
 when needed.
 
-The status paragraph says which pieces the core names are not built yet (the question tool) and how to skip them. It is temporary: when `rules/status.md` is empty or
-missing, nothing is appended, so deleting the file removes it with no code change.
+The status paragraph says which pieces the core names are not built yet and how to skip them. It is temporary: when `rules/status.md` is empty or
+missing, nothing is appended, so deleting the file removes it with no code change. Every piece the core names is built now, so the shipped file is empty.
 
-Also shipped: the tool-call guards, the review, memory, the personal-layer import and the design skill. Delegation and the wave 2 guards (below) are built. Not built yet: the question tool (A06), wave 3 (R21, R35, A09). The core text
-names the question tool, which does not exist yet.
+Also shipped: the tool-call guards, the review, memory, the personal-layer import and the design skill. Delegation, the wave 2 guards and wave 3 (form and comfort: R21, R35, A06, A09; below) are built.
 
 ## Install and first run
 
@@ -101,6 +100,27 @@ the main agent writes only `odd/` and `bcdd/` documents), R12 (a notice when the
 most 150,000 tokens), R15 (the `Spec:` must name an existing task file; an interface task's brief names `design/system.md`
 and the `interface-design` skill), R45 (no core in a worker), A08 (a cut-off unit is continued, not relaunched).
 Specifications: `docs/build/delegation/`; decisions D21 and D42. Not measured yet: the cost and wall time of full delegation.
+
+## Wave 3: form and comfort
+
+- **The question tool (A06).** `qbit_ask` asks the user one real decision in a fixed shape: one line for the question, 2 or
+  3 options each with what happens if chosen, and a recommendation with its reason. The user picks an option or
+  types their own answer. At most 3 questions in one message and 2 question messages per feature (a worker that is
+  cut off is asked about with `cutoff: true`, apart); past that the agent records what stays open in the task file.
+  Without an interface (print mode, workers) nothing is asked and the agent is told to ask in text in the same shape.
+- **Scratch outside the worktree (R21).** A test that `write` or `edit` would create is refused when it reads git
+  history at a literal commit id (`git show a1b2c3d`) or sets `TMPDIR` inside the worktree. Refs such as `HEAD~1` and
+  `os.tmpdir()` are fine. A file written by `bash` is not seen.
+- **Review notice (R35).** When a Sensitive task wrote files and its Log has no `reviewed:` result after the last
+  client-change line that touches its S# or RN, the agent gets one notice, in the same continuation as the memory
+  notice, to run one reviewer or say the review did not run. The review switch is `"review": "off"` in
+  `<home>/settings.json` (on by default); `guards.R35: "off"` switches the notice off.
+- **Marked notices (A09).** Every notice the guards append starts with `[qbit-ai harness notice - not from the user]`,
+  so the model never takes one for the user's words (R42). Memory's notices keep their own head,
+  `[qbit-ai harness notice: memory]`.
+
+`guards.R21` and `guards.R35` exist in the home settings; A06 and A09 have no switch. Specification:
+`docs/build/wave3/01-wave3.md`; decision D44 (decided by Opus, pending owner review).
 
 ## Modes
 

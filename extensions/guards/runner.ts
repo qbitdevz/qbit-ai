@@ -7,6 +7,8 @@ import { declare as declareTask } from "./a14.ts";
 import { createTracker, type Tracker } from "./delegation.ts";
 import { resolveMode } from "../qbit-core-lib.ts";
 import { makeF0 } from "./f0.ts";
+import { mark } from "./a09.ts";
+import { r35Text, readReviewSwitch, reviewState } from "./r35.ts";
 import { GUARDS } from "./registry.ts";
 import {
   fileStamp,
@@ -17,7 +19,7 @@ import {
   type Env,
   type LoadedSettings,
 } from "./settings.ts";
-import { DATA_CHANGE_ENTRY, newTaskState, onInput, openTask, rebuild, readTaskFile, type TaskState } from "./task-state.ts";
+import { DATA_CHANGE_ENTRY, LEVEL_RANK, newTaskState, onInput, openTask, parseHeader, rebuild, readTaskFile, type TaskState } from "./task-state.ts";
 import { extractPaths, normalisePath, normaliseToolName } from "./tools.ts";
 import type { DelegationSource, DelegationView, EventOutcome, GuardDef, GuardInput, GuardResult } from "./types.ts";
 
@@ -51,6 +53,8 @@ export type RunnerOptions = {
   appendEntry?: (customType: string, data: unknown) => void;
   /** The runner of workers, for the delegation guards (R09, A08); missing means no run is known. */
   delegation?: () => DelegationSource | undefined;
+  /** A09: every text the runner appends to a result starts with the harness prefix. Off by default; qbit-guards.ts turns it on. */
+  markNotices?: boolean;
 };
 
 export const noUiReason = (question: string) =>
@@ -146,6 +150,10 @@ export function createGuards(opts: RunnerOptions) {
   let eventFailurePrinted = false;
   let guardFailurePrinted = false;
   const pendingNotices = new Map<string, string>();
+  const m = (text: string) => (opts.markNotices ? mark(text) : text);
+  // R35 (wave 3): a file was written since the last user message; the keys already noticed this session.
+  let wroteThisRequest = false;
+  const r35Noticed = new Set<string>();
   let taskState: TaskState = newTaskState();
   let tracker: Tracker = createTracker();
 
@@ -171,6 +179,8 @@ export function createGuards(opts: RunnerOptions) {
     eventFailurePrinted = false;
     guardFailurePrinted = false;
     tracker = createTracker();
+    wroteThisRequest = false;
+    r35Noticed.clear();
     rebuildState(ctx);
   };
 
@@ -277,7 +287,7 @@ export function createGuards(opts: RunnerOptions) {
         if (result.kind === "notice") {
           event(ctx, result.id, result.outcome ?? "notice", tool, result.detail ?? result.text, isChild);
           const prior = pendingNotices.get(ev.toolCallId);
-          pendingNotices.set(ev.toolCallId, prior ? `${prior}\n${result.text}` : result.text);
+          pendingNotices.set(ev.toolCallId, prior ? `${prior}\n${m(result.text)}` : m(result.text));
           continue;
         }
         if (result.kind === "deny") {
@@ -317,13 +327,15 @@ export function createGuards(opts: RunnerOptions) {
   /** Appends a guard notice to the result of the call that produced it. */
   const toolResult = async (ev: ToolResultLike, ctx: GuardCtx): Promise<{ content: unknown[] } | undefined> => {
     const texts: string[] = [];
+    const written = normaliseToolName(String(ev.toolName ?? ""));
+    if ((written === "write" || written === "edit") && !ev.isError) wroteThisRequest = true;
     const pending = pendingNotices.get(ev.toolCallId);
     if (pending !== undefined) {
       pendingNotices.delete(ev.toolCallId);
       texts.push(pending);
     }
     const a03 = taskFileNotice(ev, ctx);
-    if (a03) texts.push(a03);
+    if (a03) texts.push(m(a03));
     texts.push(...delegationNotices(ev, ctx));
     if (texts.length === 0) return undefined;
     return { content: [...ev.content, { type: "text", text: texts.join("\n") }] };
@@ -359,7 +371,7 @@ export function createGuards(opts: RunnerOptions) {
         usage,
       });
       for (const c of found) event(ctx, c.id, "notice", tool, c.detail, false);
-      return found.map((c) => c.text);
+      return found.map((c) => m(c.text));
     } catch {
       return [];
     }
@@ -391,7 +403,41 @@ export function createGuards(opts: RunnerOptions) {
   /** An `input` event: a source other than `extension` is a new user message. */
   const input = (ev: { source?: unknown }) => {
     onInput(taskState, ev?.source);
-    if (ev?.source !== "extension") tracker.newRequest();
+    if (ev?.source !== "extension") {
+      tracker.newRequest();
+      wroteThisRequest = false;
+    }
+  };
+
+  /**
+   * R35 (docs/build/wave3/01-wave3.md section 3): `agent_before_settle`. One notice, in the same continuation as any entry
+   * proposed before it, when a Sensitive task whose run wrote files has no valid review result in its Log. Never throws.
+   */
+  const settle = async (ev: { entries?: unknown[] }, ctx: GuardCtx): Promise<{ entries: unknown[]; continue: true } | undefined> => {
+    try {
+      if (envOf().QBIT_AI_CHILD === "1" || !loaded || !wroteThisRequest) return undefined;
+      const { settings } = settingsNow();
+      if (settings.guards.R35 === "off" || readReviewSwitch(homeFile) === "off") return undefined;
+      const cur = taskState.current;
+      if (!cur) return undefined;
+      const text = cur.taskFile ? readTaskFile(projectRoot, cur.taskFile) : undefined;
+      const header = text === undefined ? undefined : parseHeader(text).level;
+      const level = header && LEVEL_RANK[header] > LEVEL_RANK[cur.level] ? header : cur.level;
+      if (level !== "Sensitive") return undefined;
+      const state = text === undefined ? { reviewed: false, changes: 0 } : reviewState(text);
+      if (state.reviewed) return undefined;
+      const file = cur.taskFile ?? "(no task file)";
+      const key = `${file}|${state.changes}`;
+      if (r35Noticed.has(key)) return undefined;
+      r35Noticed.add(key);
+      event(ctx, "R35", "notice", "agent_before_settle", `${file} unreviewed`, false);
+      return {
+        entries: [...(ev?.entries ?? []), { type: "custom_message", customType: "qbit-guards", content: r35Text(file), display: false }],
+        continue: true,
+      };
+    } catch {
+      return undefined; // a notice never breaks a run
+    }
   };
 
   const notDeclared = (text: string) => ({
@@ -438,5 +484,5 @@ export function createGuards(opts: RunnerOptions) {
     opts.appendEntry?.(DATA_CHANGE_ENTRY, { file });
   };
 
-  return { sessionStart, toolCall, toolResult, input, declare, rebuildState, markDataChangeAsked, state: () => taskState };
+  return { sessionStart, toolCall, toolResult, input, settle, declare, rebuildState, markDataChangeAsked, state: () => taskState };
 }
