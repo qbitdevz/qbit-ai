@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Runs one headless trial and prints its measures. Spends provider quota: the owner decides when.
 # usage: trials/run.sh <arm: qbit|current> <task id> <prompt>
-# env:   QBIT_TRIAL_MODEL (default claude-bridge/claude-fable-5-2), QBIT_TRIAL_THINKING (default medium)
+# env:   QBIT_TRIAL_MODEL (required: provider/id; there is no default model), QBIT_TRIAL_THINKING (default medium)
 set -u
 ARM="$1"; TASK="$2"; PROMPT="$3"
 REPO="$(cd "$(dirname "$0")/.." && (pwd -W 2>/dev/null || pwd))"
-MODEL="${QBIT_TRIAL_MODEL:-claude-bridge/claude-fable-5-2}"
+MODEL="${QBIT_TRIAL_MODEL:-}"
+if [ -z "$MODEL" ]; then echo "QBIT_TRIAL_MODEL is not set: give the model as provider/id (for example claude-bridge/claude-haiku-5-5)" >&2; exit 2; fi
 THINKING="${QBIT_TRIAL_THINKING:-medium}"
 cd "$REPO" || exit 2
 COPY=$(node trials/setup.mjs | tail -1 | tr -d '\r')

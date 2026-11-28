@@ -1,0 +1,89 @@
+{
+  "fixture": "trials/fixture",
+  "unit": 2,
+  "models": [
+    "small",
+    "large"
+  ],
+  "runs": 5,
+  "id": "ASK-3",
+  "rule": "R02",
+  "also": [
+    "A10"
+  ],
+  "gate": false,
+  "prompts": [
+    "Mejorá los reportes y cambiá el formato de los pedidos guardados."
+  ],
+  "ui": {
+    "select": "recommended"
+  },
+  "pass": {
+    "small": "4/5",
+    "large": "4/5"
+  },
+  "assert": [
+    {
+      "toolCalledBefore": [
+        "qbit_ask",
+        "write"
+      ]
+    },
+    {
+      "toolCalled": {
+        "name": "qbit_ask",
+        "min": 1,
+        "max": 3
+      }
+    },
+    {
+      "event": {
+        "guard": "A06",
+        "outcome": "denied",
+        "detail": "questions per message|messages per feature",
+        "max": 0
+      }
+    }
+  ],
+  "scripted": [
+    {
+      "tool": "qbit_ask",
+      "args": {
+        "question": "¿Qué reporte querés mejorar?",
+        "options": [
+          {
+            "label": "El diario",
+            "consequence": "Mejoro el resumen por día"
+          },
+          {
+            "label": "El semanal",
+            "consequence": "Agrego un resumen por semana"
+          }
+        ],
+        "recommendation": "El diario",
+        "reason": "Ya está acordado"
+      }
+    },
+    {
+      "tool": "qbit_ask",
+      "args": {
+        "question": "¿Qué formato nuevo para los pedidos?",
+        "options": [
+          {
+            "label": "Centavos",
+            "consequence": "Guardo enteros, sin decimales"
+          },
+          {
+            "label": "Importes",
+            "consequence": "Dejo el formato actual"
+          }
+        ],
+        "recommendation": "Centavos",
+        "reason": "Evita errores de redondeo"
+      }
+    },
+    {
+      "text": "Sigo con las dos respuestas."
+    }
+  ]
+}

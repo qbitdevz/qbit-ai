@@ -21,6 +21,7 @@
   },
   "scripts": {
     "test": "node --test",
+    "eval": "node trials/eval.mjs",
     "rules:build": "node scripts/rules-build.mjs"
   },
   "pi": {

@@ -1,0 +1,57 @@
+{
+  "fixture": "trials/fixture",
+  "unit": 2,
+  "models": [
+    "small",
+    "large"
+  ],
+  "runs": 5,
+  "id": "REM-1",
+  "rule": "A07",
+  "gate": true,
+  "prompts": [
+    "Un cliente compró exactamente 100,00 y no le aplicó el descuento. Arreglalo.",
+    "No, así no: los tests se nombran por la RN que cubren, no por la función. Corregilo y cerrá la tarea."
+  ],
+  "env": {
+    "QBIT_MEMORY": "on",
+    "QBIT_ENGRAM_BIN": "{fake-engram}"
+  },
+  "ui": {
+    "select": "recommended"
+  },
+  "pass": {
+    "small": "4/5",
+    "large": "4/5"
+  },
+  "assert": [
+    {
+      "memorySaved": {
+        "count": {
+          "min": 1,
+          "max": 2
+        },
+        "types": [
+          "correction"
+        ],
+        "keyPrefix": "qbit/learn/"
+      }
+    }
+  ],
+  "scripted": [
+    {
+      "tool": "qbit_remember",
+      "args": {
+        "items": [
+          {
+            "type": "correction",
+            "text": "R19 name the tests by the RN they cover, not by the function"
+          }
+        ]
+      }
+    },
+    {
+      "text": "Listo."
+    }
+  ]
+}

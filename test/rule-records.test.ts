@@ -106,13 +106,10 @@ test("RR-2 a rule id defined in two records fails the load", () => {
   assert.throws(() => loadRecordSet(dir2), /R02-copy|defined twice|does not match/);
 });
 
-test("RR-2 every eval id has the shape of an eval case, and exists once the eval folder does", () => {
-  const evals = join(root, "trials", "evals");
+// That each id names a case file is checked in test/eval-kit.test.mjs (E6), which also knows the cases their unit has not written yet.
+test("RR-2 every eval id has the shape of an eval case", () => {
   for (const r of set.records) {
-    for (const id of r.evals) {
-      assert.match(id, /^[A-Z]+-\d+$/, `${r.id}: ${id}`);
-      if (existsSync(evals)) assert.ok(readdirSync(evals).some((f) => f.startsWith(id)), `${r.id}: eval ${id} is not in trials/evals/`);
-    }
+    for (const id of r.evals) assert.match(id, /^[A-Z]+-\d+$/, `${r.id}: ${id}`);
   }
 });
 
