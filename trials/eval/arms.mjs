@@ -1,6 +1,6 @@
 // Arms of the eval kit (docs/build/phase4/02-eval-kit.md 3.3): `current` is the checkout the runner lives in; `before:<ref>`
 // is the text of a git ref, extracted beside it, so "the old text" is a real older text and not a reconstruction.
-import { mkdirSync, existsSync } from "node:fs";
+import { cpSync, mkdirSync, existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -23,9 +23,21 @@ export function checkArm(arm, { repoRoot }) {
   if (r.status !== 0) throw new Error(`git ref ${arm.ref} does not exist in this repository`);
 }
 
-/** The package root to load with `-e`: the repository for `current`, else the ref extracted under baseDir (git archive: no worktree, no change to .git). */
+/** The package parts a Pi session loads with `-e`; nothing else of the checkout is copied. */
+const PACKAGE_PARTS = ["package.json", "bin", "extensions", "rules", "skills"];
+
+/**
+ * The package root to load with `-e`, always outside the repository so a model run cannot write into the checkout:
+ * `current` is a copy of the package parts of the working tree, `before` the ref extracted under baseDir (git archive).
+ */
 export function prepareArm(arm, { repoRoot, baseDir }) {
-  if (arm.name === "current") return repoRoot;
+  if (arm.name === "current") {
+    const dest = join(baseDir, "arm-current");
+    if (existsSync(join(dest, "package.json"))) return dest;
+    mkdirSync(dest, { recursive: true });
+    for (const part of PACKAGE_PARTS) if (existsSync(join(repoRoot, part))) cpSync(join(repoRoot, part), join(dest, part), { recursive: true });
+    return dest;
+  }
   checkArm(arm, { repoRoot });
   const dest = join(baseDir, `arm-before-${arm.ref.replace(/[^A-Za-z0-9._-]/g, "_")}`);
   if (existsSync(join(dest, "package.json"))) return dest;

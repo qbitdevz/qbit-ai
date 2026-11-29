@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve, dirname } from "node:path";
+import { join, resolve, dirname, relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { evaluate, assertionName, diffTrees, memoryEntries, ASSERTION_NAMES } from "../trials/eval/assertions.mjs";
@@ -514,4 +514,26 @@ test("the kit is not shipped, and the package manifest keeps its files list", ()
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   assert.deepEqual(pkg.files, ["bin", "extensions", "rules", "skills"]);
   assert.equal(readdirSync(join(root, "trials")).includes("eval.mjs"), true);
+});
+
+test("E12 the current arm is a copy outside the repository, so a model run cannot write into the checkout", () => {
+  const dir = tmp();
+  const pkg = prepareArm({ name: "current" }, { repoRoot: root, baseDir: dir });
+  assert.notEqual(resolve(pkg), resolve(root));
+  assert.ok(resolve(pkg).startsWith(resolve(dir)), "the copy lives under the run's base folder");
+  for (const f of ["package.json", join("rules", "report.md"), join("extensions", "qbit-guards.ts")]) assert.ok(existsSync(join(pkg, f)), f);
+  assert.equal(existsSync(join(pkg, ".git")), false, "no repository metadata in the copy");
+  assert.equal(existsSync(join(pkg, "odd")), false, "no task files in the copy");
+});
+
+test("E12 a scripted run against a real Pi has its package root and its cwd outside the repository", { skip: !piOnPath && "pi is not installed here" }, async () => {
+  const out = await main(["CLAIM-1", "--scripted", "--timeout", "120000"], { env: { QBIT_EVAL_OWNER_HOME: tmp("qbit-owner-") }, repoRoot: root });
+  assert.equal(out.code, 0, out.message + "\n" + out.table);
+  const outside = (p) => {
+    const r = relative(resolve(root), resolve(p));
+    return r.startsWith("..") || isAbsolute(r);
+  };
+  const pkg = out.piArgs[out.piArgs.indexOf("-e") + 1];
+  assert.ok(outside(pkg), `package root ${pkg} is inside the repository`);
+  assert.ok(outside(out.lastCwd), `cwd ${out.lastCwd} is inside the repository`);
 });
