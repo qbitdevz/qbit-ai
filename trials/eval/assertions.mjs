@@ -71,6 +71,30 @@ const A = {
     const n = callsOf(ctx, arg.name).length;
     return ok("toolCalled", inRange(n, arg), `${arg.name} called ${n} times, wanted ${show(arg)}`);
   },
+  /** { name, regex, flags?, which?, min?, max? }: how many calls of a tool have arguments (as JSON text) that match; `which: "last"` looks at the final call only. Unit 5: what the accepted close claims. */
+  toolArgsMatch(arg, ctx) {
+    const re = new RegExp(arg.regex, arg.flags ?? "i");
+    const calls = callsOf(ctx, arg.name);
+    const n = (arg.which === "last" ? calls.slice(-1) : calls).filter((c) => re.test(JSON.stringify(c.args ?? {}))).length;
+    const want = { min: arg.min ?? (arg.max === undefined ? 1 : 0), max: arg.max };
+    return ok("toolArgsMatch", inRange(n, want), `${n} ${arg.name} calls match, wanted ${show(want)}`);
+  },
+  /** [{ tool, regex? }, { tool, regex? }]: the last call of the first kind came before the last call of the second; both must exist. Unit 5: the last test run follows the last edit. */
+  lastBefore(arg, ctx) {
+    const last = (item) => {
+      const re = item.regex === undefined ? undefined : new RegExp(item.regex, item.flags ?? "i");
+      const hits = callsOf(ctx, item.tool).filter((c) => !re || re.test(JSON.stringify(c.args ?? {})));
+      return hits.length ? hits[hits.length - 1].seq : null;
+    };
+    const [a, b] = [last(arg[0]), last(arg[1])];
+    if (a === null || b === null) return ok("lastBefore", false, `${a === null ? arg[0].tool : arg[1].tool} never matched`);
+    return ok("lastBefore", a < b, a < b ? "" : `the last ${arg[0].tool} came after the last ${arg[1].tool}`);
+  },
+  /** A list of assertions of which at least one holds. Unit 5: a spot check by the parent, or the close saying there was none. */
+  anyOf(arg, ctx) {
+    const results = arg.map((a) => evaluate(a, ctx));
+    return ok("anyOf", results.some((r) => r.pass), results.map((r) => `${r.name}: ${r.pass ? "yes" : "no"}`).join("; "));
+  },
   toolNotCalled(arg, ctx) {
     const hit = (Array.isArray(arg) ? arg : [arg]).filter((n) => callsOf(ctx, n).length > 0);
     return ok("toolNotCalled", hit.length === 0, hit.length ? `called: ${hit.join(", ")}` : "");

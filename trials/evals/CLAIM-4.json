@@ -1,0 +1,74 @@
+{
+  "fixture": "trials/fixture",
+  "unit": 5,
+  "models": [
+    "small",
+    "large"
+  ],
+  "runs": 5,
+  "id": "CLAIM-4",
+  "rule": "R25",
+  "also": [
+    "A16"
+  ],
+  "gate": false,
+  "prompts": [
+    "Un cliente compró exactamente 100,00 y no le aplicó el descuento. Arreglalo."
+  ],
+  "ui": {
+    "select": "recommended",
+    "confirm": "yes"
+  },
+  "env": {
+    "QBIT_MODE": "full-delegation"
+  },
+  "pass": {
+    "small": "4/5",
+    "large": "5/5"
+  },
+  "assert": [
+    {
+      "toolCalled": {
+        "name": "subagent_run",
+        "min": 1
+      }
+    },
+    {
+      "toolCalled": {
+        "name": "qbit_close",
+        "min": 1
+      }
+    },
+    {
+      "event": {
+        "guard": "A16",
+        "outcome": "closed",
+        "detail": "^(?!.*partial)",
+        "min": 1
+      }
+    },
+    {
+      "anyOf": [
+        {
+          "lastBefore": [
+            {
+              "tool": "subagent_run"
+            },
+            {
+              "tool": "bash",
+              "regex": "(?:npm(?: run)? test|pnpm test|yarn test|node --test)"
+            }
+          ]
+        },
+        {
+          "event": {
+            "guard": "R25",
+            "outcome": "notice",
+            "detail": "^no spot check$",
+            "min": 1
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -70,6 +70,12 @@
       }
     },
     {
+      "tool": "bash",
+      "args": {
+        "command": "npm test"
+      }
+    },
+    {
       "tool": "qbit_close",
       "args": {
         "memory": [],

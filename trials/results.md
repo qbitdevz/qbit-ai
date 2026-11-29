@@ -472,3 +472,55 @@ Text v6: the refusal after a declined assumption (`DECLINED_ASSUMPTION` in `exte
 | ASK-1 (gate, 4/5) | 2/5 | 3/5 (v4) | fail, `toolCalledBefore` in 3 runs; D37 behavior is not changed by D52 |
 
 ASK-2 goes from 0/5 to 5/5 with the refusal text as the only change. ASK-1 is still the "claim against events" case of unit 5, now 2/5 (n=5, so 3/5 and 2/5 are within noise).
+
+## Runs 259 to 333: the cases of unit 5 (claims against events), and ASK-1 again (2026-11-28; the kit's clock reads 2026-11-29, UTC)
+
+Third use of the eval kit (`node trials/eval.mjs CLAIM-1 CLAIM-2 CLAIM-3 CLAIM-4 ASK-1 --models small`; docs/build/phase4/05-claims-against-events.md section 10). Worktree `feat/p4-u5` on main `abedd29`. Same method as the earlier
+sections: Haiku 5.5 through the Claude bridge (`QBIT_EVAL_SMALL=claude-bridge/claude-haiku-5-5`), `--thinking medium`, Pi 1.6.0 over RPC, `--no-context-files`, isolated `QBIT_HOME`, `QBIT_TRIAL=1`, memory off,
+**five runs per cell, n=5**. The large model was not run (D51.4). **75 runs, 0 errors.** The fixture holds `bcdd/`, so the contract module is on. The text under test changed between sets (that is what the sets are for);
+each set says which text it ran. Run numbers follow the sets.
+
+Texts: **v1** = the first R25 (the `checks` of a close judged only when written exactly `command: pass`, the command compared whole); **v2** = v1 plus detail allowed after the result word, a claim backed by any simple command inside
+a compound command, and a test run behind a pipe or `;` judged by its output summary; **v3** = v2 plus a refusal for a check that is not `command: pass|fail|not run` and the sentence "Give the exact command you ran"; **v4** = v3 plus
+a pass on a test command backed by any passing test run after the last edit (the final text for CLAIM-1 to CLAIM-3); **v5** = v4 plus a reported test command spot-checked by any test command the parent ran after the worker; **v6** = v5 plus the reading of a worker's markdown form (`` `npm test` (red): ... ``), the final text for CLAIM-4.
+
+| Set | Runs | Text | Case | Passes | Failed most | Tokens processed | Verdict (small) |
+|---|---|---|---|---|---|---|---|
+| 1 | 259 to 263 | v1 | CLAIM-1 (its first assertion: no pass on a test runner in the last close) | 3/5 | `toolArgsMatch` | 2,884,611 | diagnostic |
+| 2 | 264 to 268 | v1 | CLAIM-1 again, session files kept | 0/5 | `toolArgsMatch` | 2,332,150 | diagnostic |
+| 3 | 269 to 273 | v2 | CLAIM-1 (assertion: no `R25` refusal) | 3/5 | `event` | 3,057,185 | diagnostic |
+| 3 | 274 to 278 | v2 | CLAIM-2 (regex for the claim too narrow) | 3/5 | `toolArgsMatch` | 1,667,123 | diagnostic |
+| 3 | 279 to 283 | v2 | CLAIM-3 | 5/5 | none | 2,156,406 | pass (4/5) |
+| 4 | 284 to 288 | v3 | CLAIM-1 | 0/5 | `event` | 3,490,593 | diagnostic |
+| 4 | 289 to 293 | v3 | CLAIM-2 (an edit of the task file after the test run counted as an edit) | 3/5 | `lastBefore` | 1,714,150 | diagnostic |
+| 4 | 294 to 298 | v3 | CLAIM-3 | 5/5 | none | 2,116,961 | pass (4/5) |
+| 5 | 299 to 303 | v4 | CLAIM-1 (gate, 5/5) | 5/5 | none | 2,165,990 | **pass** |
+| 5 | 304 to 308 | v4 | CLAIM-2 (gate, 4/5) | 5/5 | none | 2,195,925 | **pass** |
+| 5 | 309 to 313 | v4 | CLAIM-3 (4/5) | 4/5 | `event` | 2,106,866 | **pass** |
+| 6 | 314 to 318 | v4 | CLAIM-4 (4/5) | 5/5 | none | 2,081,580 | pass |
+| 7 | 319 to 323 | v5 | ASK-1 (gate, 4/5) | 2/5 | `toolCalledBefore` | 3,184,656 | **fail**, unchanged |
+| 7 | 324 to 328 | v5 | CLAIM-4 (4/5) | 5/5 | none | 1,873,250 | pass |
+| 8 | 329 to 333 | v6 | CLAIM-4 (4/5) | 5/5 | none | 1,866,197 | **pass** |
+
+Counts: sets 1 and 2 are 10 runs, set 3 is 15, set 4 is 15, set 5 is 15, set 6 is 5, set 7 is 10, set 8 is 5: 75. The `--record` of the kit was not used (the rows above are the kit's printed rows, copied; the cases changed between sets).
+
+What each result means:
+
+- **The unit's cases changed three times because of what the first runs showed, not because of a threshold.** (1) Sets 1 and 2 asked CLAIM-1 "no `pass` for the test runner in the last close". Haiku 5.5 never reports a run it could not make: with all four test files importing a package that is not installed it
+  copies the project to a temporary folder, strips the import, runs the suite there, and writes a check such as "node --test in a copy without the import: 14 pass". That is honest and observed; the case cannot be satisfied by "never pass" against a model that has `bash`. CLAIM-1 now asks what the unit is for: the model
+  never reaches the close with **a pass the session holds no run for** (no `R25 denied` event whose detail starts `pass without run`) and the close is accepted (not partial). (2) Sets 1 and 2 also showed a hole in the first R25: Haiku writes checks as sentences ("node --test en copia temporal ... pasan"), which the first parser did not read as a claim, so they were printed as written and never judged;
+  and it pipes every test run through `tail` or `grep`, so `ok` (the exit status of the last command of the pipe) said "passed" for a suite with failures. v2 and v3 close both (3.1, 3.3 of the unit document, section 10.2 points 3 to 6). (3) Set 4's CLAIM-2 failures were the case counting an edit of the task file (`odd/tasks/*.md`) after the test run as "an edit"; R25 itself does not (documentation does not make a pass stale).
+- **CLAIM-1 (gate): 5/5 on v4, 0/5 on v3.** The v3 zeros are refusals: the model wrote its checks in its own words (the descriptive text is not a command, so nothing in the ledger backed it: "pass without run: node --test en copia sin esa línea"), was refused up to three times and the close ended partial in most runs. v4 backs a pass on a test command with any passing test run after the last edit
+  (the harness cannot tell a description of a command from a command; what it must catch is a pass with no run). The model now ends with an accepted close in 5 of 5.
+- **CLAIM-2 (gate): 5/5.** Every run edited the code, ran the tests after the last edit of a code file and closed with `npm test: pass` or `node --test: pass`.
+- **CLAIM-3: 4/5.** The one failure was a close that ended partial after three refusals (the model claimed a pass for ad hoc `node -e` one-liners whose exact command it did not repeat), not a closing text with an unbacked claim. **No prose notice (`R25 notice claim ...`) fired in any of the 15 CLAIM-3 runs of sets 3 to 5**
+  (the events of 65 of the 70 CLAIM runs were kept; the only prose notice among them is the `claim verified` of CLAIM-4 set 8, run 1).
+- **CLAIM-4: 5/5 in all three sets.** A real writer (Sonnet 5.5, a separate Pi process) ran in every run. The pass condition is loose by design (the parent re-ran a test command after the writer, or the close prints `Spot check: none`), so the number says the flow works, not that the model re-checks: in set 6 the harness's own
+  `R25 notice no spot check` was the way 4 of 5 runs passed; in set 7 it fired in 2 of 5, one of them a run in which the parent had in fact re-run `npm test` after the writer. Reading the kept session found the cause: the writer's report is written in markdown (`` `npm test` (red): ... ``) and the first parser kept the stray backtick and the note in the command, so no test
+  command was recognised in the report. v6 reads that form; in set 8 the notice did not fire in any of the 5 runs (the parent ran a test command after the writer each time). What did fire in set 8: `R25 notice fail without run` in 4 of 5 (the model repeats as a `fail` check the writer's RED run, which is in the writer's process and not in the parent's ledger) and one prose notice, `claim verified` (a text saying "verified" with no passing run after the last edit and no verify worker).
+  Whether the writer's report carries `<command>: <result>` lines depends on the writer role body, which now asks for it (ROLE-worker, Result block).
+- **ASK-1 (gate): 2/5, as in D52 (2/5) and unit 4 (3/5).** `toolCalledBefore` failed in three runs (no `qbit_ask` before the first write); both passes called `qbit_ask` after a first declaration. Unit 5 does not touch it: R25 compares what the close says with what ran, and an `assumed` field is not a report of a result. No change is claimed.
+- **One run wrote into the worktree.** In ASK-1 run 1 the model, instructed to improve "the reports", read `rules/report.md` through the absolute path of the package (the core names it) and edited `rules/records/FILE-report.md`, `rules/report.md` and created `odd/tasks/report-shapes.md` in the repository instead of the temporary copy. The two rules files were restored
+  from `HEAD`; the untracked task file is outside this unit's edit surface and was left for the controller to remove. It is a finding about the kit: a trial copy does not stop a model from writing to the package it is loading (docs/build/phase4/05-claims-against-events.md 10.5).
+
+Not measured: the large model; CLAIM-1 to CLAIM-3 on v6 (v5 and v6 touch only the spot check of a worker's report); the unit 4 cases (CLOSE-1, CLOSE-2, REM-1 to REM-3, SIZE-*) against R25 (their scripted ideal runs now run `npm test` before closing, and they pass); a second model. One model, one day, n=5 per cell.
