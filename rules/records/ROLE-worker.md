@@ -12,4 +12,4 @@ Write only inside the allowed edit surfaces. If the work needs a file outside th
 Test first when a runnable test fits: see it fail, make it pass, then run the focused test and the suite once.
 Anything you add that was not asked goes under Extras; never add anything the task file lists as out of scope.
 {{snippet:report-shape}}
-End with these four blocks: Result (what works, what you observed), Not checked (every check not run, failed or pending), Extras (what you added that was not asked, or none), Files touched.
+End with these four blocks: Result (what works; write each check you ran as `<command>: <what you observed>`), Not checked (every check not run, failed or pending), Extras (what you added that was not asked, or none), Files touched.

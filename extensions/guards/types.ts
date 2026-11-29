@@ -1,8 +1,8 @@
 import type { TaskState } from "./task-state.ts";
 // Shared types of the wave 1 guards (docs/build/wave1/00-foundation.md section 2). No Pi imports.
 
-export type GuardId = "A03" | "A04" | "A08" | "A12" | "A14" | "A15" | "A16" | "R08" | "R09" | "R12" | "R15" | "R21" | "R35" | "R44" | "R45" | "F0";
-export const GUARD_IDS: readonly GuardId[] = ["A03", "A04", "A08", "A12", "A14", "A15", "A16", "R08", "R09", "R12", "R15", "R21", "R35", "R44", "R45", "F0"];
+export type GuardId = "A03" | "A04" | "A08" | "A12" | "A14" | "A15" | "A16" | "R08" | "R09" | "R12" | "R15" | "R21" | "R25" | "R35" | "R44" | "R45" | "F0";
+export const GUARD_IDS: readonly GuardId[] = ["A03", "A04", "A08", "A12", "A14", "A15", "A16", "R08", "R09", "R12", "R15", "R21", "R25", "R35", "R44", "R45", "F0"];
 
 export type Settings = {
   /** `guards.<ID>`: only values from the home file count. Missing means on. */
@@ -16,6 +16,8 @@ export type Settings = {
   integrations: { vault?: string };
   /** `close.docExtensions`: home file only; extensions that need no risk line at close, added to the built-in list (docs/build/phase4/04-size-risk-close.md 3.3). */
   close: { docExtensions?: string[] };
+  /** `testRunners`: home file only; commands (one or more words) that count as test commands for the evidence ledger, added to the known runners (docs/build/phase4/05-claims-against-events.md 3.2). */
+  testRunners: string[];
 };
 
 export const DEFAULT_WRITER_AGENTS: readonly string[] = ["worker", "gentle-ai-worker", "jd-fix-agent"];

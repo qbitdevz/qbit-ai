@@ -113,6 +113,8 @@ export function registerMemory(pi: PiLike, opts: RegisterOptions): void {
         }
 
         const lines = [...ev.blocks, ...(partial ? partialBlocks(rows) : [])];
+        // R25 notices are for the model (a marked line each); the blocks above are for the user
+        for (const n of ev.notices) lines.push(`${NOTICE} ${n.text}`);
         if (factsLine) lines.push(factsLine);
         let saved = 0;
         if (items.length > 0) {
@@ -126,7 +128,7 @@ export function registerMemory(pi: PiLike, opts: RegisterOptions): void {
         }
         // Accepted: a close with a failed or refused memory step is still the close (the risk line was recorded); the nudge stops.
         closed = true;
-        const recordLine = recordOf(bridge, ctx, { accepted: true, partial, rows: partial ? rows : [], level: facts.level, items: ev.risk?.items, checks: ev.checks, memory: saved, factsError });
+        const recordLine = recordOf(bridge, ctx, { accepted: true, partial, rows: partial ? rows : [], level: facts.level, items: ev.risk?.items, checks: ev.checks, memory: saved, factsError, notices: ev.notices.map((n) => n.detail) });
         if (recordLine) lines.push(recordLine);
         // The blocks are for the user; the reminder is the last thing the model reads before its final message (recency, no always-loaded bytes).
         const out = text(lines.join("\n") || "Closed.", { details: { saved } });

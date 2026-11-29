@@ -92,6 +92,9 @@ node trials/eval.mjs --unit 2 --scripted                        # CI mode: a scr
 - The cases of unit 4 (`SIZE-1` to `SIZE-4`, `CLOSE-1`, `CLOSE-2`, `node trials/eval.mjs --unit 4`) run in a fixture that has a `bcdd/` folder, so the contract module is on, and with
   memory off. `CLOSE-3` is not a file: it is `REM-1` to `REM-3` run again on `qbit_close` (`closeTool` names whichever tool closes). `filesMatch` finds a task file whose name the model chose.
 
+- The cases of unit 5 (`CLAIM-1` to `CLAIM-4`, `node trials/eval.mjs --unit 5`; `--scripted` runs `CLAIM-1` to `CLAIM-3`, `CLAIM-4` needs a real writer) measure claims against events: the close, the closing text and a worker's report against the evidence ledger.
+  `CLAIM-1` seeds test files that import a missing package; `toolArgsMatch`, `lastBefore` and `anyOf` are the assertions added for them. A model can write to the package it loads (it did once, in `ASK-1`): look at `git status` of the repository after a run.
+
 ## Reading the results
 
 - Model output varies. **Each arm and task needs five runs** (the eval kit's gate; the older runs in `results.md` have two or three) before a

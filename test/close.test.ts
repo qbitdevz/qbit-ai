@@ -81,11 +81,14 @@ function setup(opts: { env?: Record<string, string>; bcdd?: boolean; settings?: 
     await g.toolResult(res, ctx);
     await handlers.get("tool_result")!(res, ctx);
   };
+  // a command the model ran (R25 judges a `pass` against it); written like the runner sees it, through the guards' tool_result step
+  const ran = async (command: string, ok = true) =>
+    g.toolResult({ toolName: "bash", toolCallId: `r${Math.random()}`, input: { command }, content: [{ type: "text", text: "output" }], isError: !ok }, ctx);
   const close = async (params: Record<string, unknown>) => tools.get("qbit_close").execute("id", params, undefined, undefined, ctx);
   const settle = () => handlers.get("agent_before_settle")!({ entries: [], continue: false }, ctx);
   // the printed blocks: the first item; the second is the reminder (tested apart)
   const out = (r: any) => r.content[0].text;
-  return { g, store: store as FakeStore, handlers, tools, ctx, events, put, user, declare, write, close, settle, out, project, home };
+  return { g, store: store as FakeStore, handlers, tools, ctx, events, put, user, declare, write, ran, close, settle, out, project, home };
 }
 
 const tracked = { level: "Tracked", reason: "adds behavior", taskFile: "odd/tasks/x.md" };
@@ -220,6 +223,7 @@ test("CL-6 the printed blocks of a Routine, a Tracked and a Sensitive close matc
   await routine.user();
   await routine.declare();
   await routine.write("src/a.ts");
+  await routine.ran("npm test");
   const a = await routine.close({ memory: [], risk: RISK_NONE, extras: "none", checks: ["npm test: pass"] });
   assert.equal(routine.out(a), "Risk: none (one function, no shared contract)\nChecks: npm test pass");
 
@@ -229,6 +233,7 @@ test("CL-6 the printed blocks of a Routine, a Tracked and a Sensitive close matc
   await tr.user();
   await tr.declare(tracked);
   await tr.write("src/a.ts");
+  await tr.ran("npm test");
   const b = await tr.close({
     memory: [{ type: "preference", text: "reports in Spanish" }],
     risk: RISK_NONE,
@@ -283,9 +288,9 @@ test("CL-6 every cap is enforced", async () => {
   await refused({ notChecked: ["a", "b", "c"] }, /^A16 Refused: notChecked allows 2 lines\.$/m);
   await refused({ notChecked: ["a\nb", "c"] }, /^A16 Refused: notChecked allows 2 lines\.$/m);
   await refused({ extras: "a\nb\nc" }, /^A16 Refused: extras allows 2 lines\.$/m);
-  await refused({ checks: Array.from({ length: 9 }, (_, i) => `c${i}: pass`) }, /^A16 Refused: checks allows 8 lines\.$/m);
+  await refused({ checks: Array.from({ length: 9 }, (_, i) => `c${i}: not run`) }, /^A16 Refused: checks allows 8 lines\.$/m);
   await refused({ memory: [1, 2, 3].map((i) => ({ type: "preference", text: `p${i}` })) }, /^Refused: at most 2 items per close\.$/m);
-  const two = await t.close({ ...base, notChecked: ["a", "b"], extras: "x\ny", checks: Array.from({ length: 8 }, (_, i) => `c${i}: pass`) });
+  const two = await t.close({ ...base, notChecked: ["a", "b"], extras: "x\ny", checks: Array.from({ length: 8 }, (_, i) => `c${i}: not run`) });
   assert.notEqual(two.isError, true, "the caps themselves are allowed");
 });
 
@@ -295,6 +300,7 @@ test("CL-6 a close with guards.A16 off still prints the blocks and refuses nothi
   await t.user();
   await t.declare();
   await t.write("src/a.ts");
+  await t.ran("npm test");
   const r = await t.close({ memory: [], checks: ["npm test: pass"] });
   assert.notEqual(r.isError, true);
   assert.equal(t.out(r), "Checks: npm test pass");
@@ -307,6 +313,7 @@ test("CL-6 the event of an accepted close names the level, the items, the checks
   await t.user();
   await t.declare(sensitive);
   await t.write("src/a.ts");
+  await t.ran("npm test");
   await t.close({ memory: [{ type: "preference", text: "tabs" }], risk: { items: [1, 5], reason: "r" }, checks: ["npm test: pass"], extras: "none" });
   const ev = t.events().at(-1);
   assert.equal(ev.guard, "A16");
@@ -578,6 +585,6 @@ test("CL-10 the record of a clean close carries the level, the risk items, the c
   const f = fake({});
   const r = await f.close({ memory: [pref], risk: { items: [5, 1], reason: "r" }, checks: ["a: pass", "b: pass"], extras: "none" });
   assert.notEqual(r.isError, true);
-  assert.deepEqual(f.records, [{ accepted: true, partial: false, rows: [], level: "Routine", items: [1, 5], checks: 2, memory: 1, factsError: undefined }]);
+  assert.deepEqual(f.records, [{ accepted: true, partial: false, rows: [], level: "Routine", items: [1, 5], checks: 2, memory: 1, factsError: undefined, notices: [] }]);
   assert.equal(r.content.at(-1).text, FINAL_REMINDER);
 });
