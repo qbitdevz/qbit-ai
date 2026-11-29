@@ -8,6 +8,9 @@ import { declare as declareTask, DECLINED_ASSUMPTION } from "./a14.ts";
 import { isDocumentation, rowsDetail, type CloseBridge, type CloseFacts, type CloseRecord } from "./a16.ts";
 import { floorMatches, packageRiskItems } from "../core/l01.ts";
 import { createTracker, type Tracker } from "./delegation.ts";
+import { EVIDENCE_ENTRY, createLedger, entryFor, parseTestRunner } from "./ledger.ts";
+import { proseNotices, type EvidenceFacts } from "./r25.ts";
+import { packageClaimPatterns } from "../core/claims.ts";
 import { resolveMode } from "../qbit-core-lib.ts";
 import { makeF0 } from "./f0.ts";
 import { mark } from "./a09.ts";
@@ -42,6 +45,8 @@ export type ToolResultLike = {
   toolName?: string;
   input?: Record<string, unknown>;
   isError?: boolean;
+  /** `details` of the result: a worker's id, status and touched files. */
+  details?: unknown;
 };
 
 export type RunnerOptions = {
@@ -177,6 +182,12 @@ export function createGuards(opts: RunnerOptions) {
   let refusedInARow = 0;
   let taskState: TaskState = newTaskState();
   let tracker: Tracker = createTracker();
+  // The evidence ledger (docs/build/phase4/05-claims-against-events.md): what the session's tool calls did, as facts. A worker keeps none.
+  const ledger = createLedger(() => now().getTime());
+  let requestStart = 0;
+  // R25's prose scan: a close was accepted in this request; the closing text was already scanned (once per user message).
+  let closedThisRequest = false;
+  let proseScanned = false;
 
   const print = (ctx: GuardCtx, message: string) => {
     try {
@@ -206,6 +217,9 @@ export function createGuards(opts: RunnerOptions) {
     floorThisRequest = [];
     wroteCodeThisRequest = false;
     refusedInARow = 0;
+    requestStart = 0;
+    closedThisRequest = false;
+    proseScanned = false;
     const { settings: start } = settingsNow();
     bcdd = resolveBcdd({ homeSetting: start.modules?.bcdd, contractPath: start.contract?.path, projectRoot });
     rulesNoted = false;
@@ -221,6 +235,7 @@ export function createGuards(opts: RunnerOptions) {
       entries = [];
     }
     taskState = rebuild(entries);
+    ledger.restore(entries.filter((e) => (e as { type?: string; customType?: string })?.type === "custom" && (e as { customType?: string }).customType === EVIDENCE_ENTRY).map((e) => (e as { data?: unknown }).data));
   }
 
   /** Reads the files when either modification time changed since the last read. */
@@ -357,6 +372,7 @@ export function createGuards(opts: RunnerOptions) {
   /** Appends a guard notice to the result of the call that produced it. */
   const toolResult = async (ev: ToolResultLike, ctx: GuardCtx): Promise<{ content: unknown[] } | undefined> => {
     const texts: string[] = [];
+    record(ev);
     const written = normaliseToolName(String(ev.toolName ?? ""));
     if ((written === "write" || written === "edit") && !ev.isError) {
       wroteThisRequest = true;
@@ -373,6 +389,47 @@ export function createGuards(opts: RunnerOptions) {
     texts.push(...floorNotices(ev, ctx));
     if (texts.length === 0) return undefined;
     return { content: [...ev.content, { type: "text", text: texts.join("\n") }] };
+  };
+
+  /** The task file's `Test runner:` value, for the open task, or none. */
+  const headerRunner = (): { runner?: string; none: boolean } => {
+    const file = taskState.current?.taskFile;
+    const text = file ? readTaskFile(projectRoot, file) : undefined;
+    return text === undefined ? { none: false } : parseTestRunner(text);
+  };
+
+  /** What R25 compares a report with: the ledger and the task file's test runner. */
+  const evidenceFacts = (): EvidenceFacts => {
+    const { settings } = settingsNow();
+    const hdr = headerRunner();
+    const extra = settings.close.docExtensions ?? [];
+    return {
+      entries: ledger.all(),
+      sinceSeq: requestStart,
+      runner: hdr.runner,
+      noRunner: hdr.none,
+      isDoc: (p) => isDocumentation(p, extra),
+      r25On: settings.guards.R25 !== "off" && envOf().QBIT_AI_CHILD !== "1",
+    };
+  };
+
+  /** One ledger entry for a tool result, appended to the session so a resumed session has it. Never changes a result. */
+  const record = (ev: ToolResultLike) => {
+    try {
+      if (!loaded || envOf().QBIT_AI_CHILD === "1") return;
+      const tool = normaliseToolName(String(ev.toolName ?? ""));
+      const input = (ev.input ?? {}) as Record<string, unknown>;
+      const relPaths = extractPaths(input, cwd, opts.userHome, platform).map((p) => relativeInside(projectRoot, p, platform)).filter((p): p is string => p !== undefined);
+      const text = tool === "bash" || tool.startsWith("subagent_")
+        ? (ev.content ?? []).map((c) => (c && typeof c === "object" && typeof (c as any).text === "string" ? (c as any).text : "")).join("\n")
+        : undefined;
+      const entry = entryFor({ tool, input, isError: ev.isError === true, relPaths, details: ev.details, text }, { runner: headerRunner().runner, extra: settingsNow().settings.testRunners });
+      if (!entry) return;
+      const added = ledger.add(entry); // not inside the optional call: it must run when there is no appendEntry too
+      opts.appendEntry?.(EVIDENCE_ENTRY, added);
+    } catch {
+      // the ledger never changes a result
+    }
   };
 
   /** L01 items the declaration that counts names: the declaration's own and those of its task file's header. */
@@ -486,6 +543,9 @@ export function createGuards(opts: RunnerOptions) {
     onInput(taskState, ev?.source);
     if (ev?.source !== "extension") {
       tracker.newRequest();
+      requestStart = ledger.nextSeq();
+      closedThisRequest = false;
+      proseScanned = false;
       wroteThisRequest = false;
       floorThisRequest = [];
       wroteCodeThisRequest = false;
@@ -493,35 +553,99 @@ export function createGuards(opts: RunnerOptions) {
     }
   };
 
+  /** The text of the last assistant message of the run that is settling: the boundary's context first, the branch as a fallback. */
+  const lastAssistantText = (ev: unknown, ctx: GuardCtx): string => {
+    const textOf = (m: any): string => {
+      const c = m?.content;
+      if (typeof c === "string") return c;
+      return Array.isArray(c) ? c.filter((b: any) => b?.type === "text" && typeof b.text === "string").map((b: any) => b.text).join("\n") : "";
+    };
+    const pools: unknown[][] = [];
+    const preview = (ev as { context?: { contextMessages?: unknown[]; llmMessages?: unknown[] } } | undefined)?.context;
+    if (Array.isArray(preview?.contextMessages)) pools.push(preview!.contextMessages!);
+    if (Array.isArray(preview?.llmMessages)) pools.push(preview!.llmMessages!);
+    try {
+      const branch = ctx.sessionManager.getBranch?.() ?? [];
+      pools.push(branch.map((e) => (e as any)?.message ?? e));
+    } catch {
+      // the branch is a fallback only
+    }
+    for (const pool of pools) {
+      for (let i = pool.length - 1; i >= 0; i--) {
+        const m = pool[i] as any;
+        if (m?.role === "assistant") {
+          const t = textOf(m);
+          if (t.trim() !== "") return t;
+        }
+      }
+    }
+    return "";
+  };
+
   /**
-   * R35 (docs/build/wave3/01-wave3.md section 3): `agent_before_settle`. One notice, in the same continuation as any entry
-   * proposed before it, when a Sensitive task whose run wrote files has no valid review result in its Log. Never throws.
+   * R25's prose scan (docs/build/phase4/05-claims-against-events.md 3.4): after an accepted close, the last assistant text is read
+   * once per user message; a claim the ledger does not hold gives one notice. Notice only. Never throws.
+   */
+  const proseScan = (ev: unknown, ctx: GuardCtx): string | undefined => {
+    try {
+      if (!closedThisRequest || proseScanned || !loaded) return undefined;
+      proseScanned = true;
+      const facts = evidenceFacts();
+      if (!facts.r25On) return undefined;
+      const notices = proseNotices(lastAssistantText(ev, ctx), packageClaimPatterns(), facts);
+      if (notices.length === 0) return undefined;
+      for (const n of notices) event(ctx, "R25", "notice", "agent_before_settle", n.detail, false);
+      // one notice, at most two claims and at most 400 bytes (product.md 4.2): a second claim that would not fit is left out
+      let body = notices[0].text;
+      if (notices[1] && Buffer.byteLength(m(`${body} ${notices[1].text}`)) <= 400) body = `${body} ${notices[1].text}`;
+      return m(body);
+    } catch {
+      return undefined;
+    }
+  };
+
+  /**
+   * `agent_before_settle`. R35 (docs/build/wave3/01-wave3.md section 3): one notice when a Sensitive task whose run wrote files has no
+   * valid review result in its Log. R25: one notice when the closing text claims what the ledger does not hold. Both ride in the same
+   * continuation as any entry proposed before them. Never throws.
    */
   const settle = async (ev: { entries?: unknown[] }, ctx: GuardCtx): Promise<{ entries: unknown[]; continue: true } | undefined> => {
     try {
-      if (envOf().QBIT_AI_CHILD === "1" || !loaded || !wroteThisRequest) return undefined;
-      const { settings } = settingsNow();
-      if (settings.guards.R35 === "off" || readReviewSwitch(homeFile) === "off") return undefined;
-      const cur = taskState.current;
-      if (!cur) return undefined;
-      const text = cur.taskFile ? readTaskFile(projectRoot, cur.taskFile) : undefined;
-      const header = text === undefined ? undefined : parseHeader(text).level;
-      const level = header && LEVEL_RANK[header] > LEVEL_RANK[cur.level] ? header : cur.level;
-      if (level !== "Sensitive") return undefined;
-      const state = text === undefined ? { reviewed: false, changes: 0 } : reviewState(text);
-      if (state.reviewed) return undefined;
-      const file = cur.taskFile ?? "(no task file)";
-      const key = `${file}|${state.changes}`;
-      if (r35Noticed.has(key)) return undefined;
-      r35Noticed.add(key);
-      event(ctx, "R35", "notice", "agent_before_settle", `${file} unreviewed`, false);
+      if (envOf().QBIT_AI_CHILD === "1" || !loaded) return undefined;
+      const notes: string[] = [];
+      const r35 = reviewNotice(ctx);
+      if (r35) notes.push(r35);
+      const r25 = proseScan(ev, ctx);
+      if (r25) notes.push(r25);
+      if (notes.length === 0) return undefined;
       return {
-        entries: [...(ev?.entries ?? []), { type: "custom_message", customType: "qbit-guards", content: r35Text(file), display: false }],
+        entries: [...(ev?.entries ?? []), ...notes.map((content) => ({ type: "custom_message", customType: "qbit-guards", content, display: false }))],
         continue: true,
       };
     } catch {
       return undefined; // a notice never breaks a run
     }
+  };
+
+  /** R35: the text of its one notice, or undefined. */
+  const reviewNotice = (ctx: GuardCtx): string | undefined => {
+    if (!wroteThisRequest) return undefined;
+    const { settings } = settingsNow();
+    if (settings.guards.R35 === "off" || readReviewSwitch(homeFile) === "off") return undefined;
+    const cur = taskState.current;
+    if (!cur) return undefined;
+    const text = cur.taskFile ? readTaskFile(projectRoot, cur.taskFile) : undefined;
+    const header = text === undefined ? undefined : parseHeader(text).level;
+    const level = header && LEVEL_RANK[header] > LEVEL_RANK[cur.level] ? header : cur.level;
+    if (level !== "Sensitive") return undefined;
+    const state = text === undefined ? { reviewed: false, changes: 0 } : reviewState(text);
+    if (state.reviewed) return undefined;
+    const file = cur.taskFile ?? "(no task file)";
+    const key = `${file}|${state.changes}`;
+    if (r35Noticed.has(key)) return undefined;
+    r35Noticed.add(key);
+    event(ctx, "R35", "notice", "agent_before_settle", `${file} unreviewed`, false);
+    return r35Text(file);
   };
 
   const notDeclared = (text: string) => ({
@@ -574,6 +698,13 @@ No contract in this project: rules at stake ignored.` }];
     opts.appendEntry?.(DATA_CHANGE_ENTRY, { file });
   };
 
+  /** The event detail of an R25 refusal row: `pass without run: <command>` or `check not in form: <text>`, each cut to 80. */
+  const r25Detail = (row: string): string => {
+    const form = /^R25 Refused: check "(.*?)" is not "/.exec(row)?.[1];
+    if (form !== undefined) return `check not in form: ${form}`;
+    return `pass without run: ${/^R25 Refused: "(.*?)" is reported as pass/.exec(row)?.[1] ?? ""}`;
+  };
+
   /** The close tool's side (memory/register.ts reads it through the slot of guards/a16.ts): the facts a close is checked against, and its record. */
   const closeBridge: CloseBridge = {
     facts(ctx): CloseFacts {
@@ -593,21 +724,29 @@ No contract in this project: rules at stake ignored.` }];
         wroteCode: wroteCodeThisRequest,
         floor: [...floorThisRequest],
         refusedInARow,
+        evidence: evidenceFacts(),
       };
     },
     record(ctx, r: CloseRecord) {
       const g = ctx as GuardCtx;
       if (r.factsError !== undefined) event(g, "A16", "error", "qbit_close", `facts not read: ${r.factsError}`, false);
+      // an R25 row is its own event, `pass without run: <command>`; the A16 event keeps the other rows
+      const r25Rows = r.rows.filter((row) => row.startsWith("R25 "));
+      const a16Rows = r.rows.filter((row) => !row.startsWith("R25 "));
       if (!r.accepted) {
         refusedInARow++;
-        event(g, "A16", "denied", "qbit_close", rowsDetail(r.rows), false);
+        for (const row of r25Rows) event(g, "R25", "denied", "qbit_close", r25Detail(row), false);
+        if (a16Rows.length > 0) event(g, "A16", "denied", "qbit_close", rowsDetail(a16Rows), false);
         return;
       }
       refusedInARow = 0;
+      closedThisRequest = true;
+      for (const detail of r.notices ?? []) event(g, "R25", "notice", "qbit_close", detail, false);
+      for (const row of r25Rows) event(g, "R25", "denied", "qbit_close", `${r25Detail(row)} (partial)`, false);
       const base = `${r.level ?? "none"} risk=${r.items && r.items.length > 0 ? r.items.join(",") : "none"} checks=${r.checks} memory=${r.memory}`;
       event(g, "A16", "closed", "qbit_close", r.partial ? `${base} partial; ${rowsDetail(r.rows)}` : base, false);
     },
   };
 
-  return { sessionStart, toolCall, toolResult, input, settle, declare, rebuildState, markDataChangeAsked, closeBridge, state: () => taskState };
+  return { sessionStart, toolCall, toolResult, input, settle, declare, rebuildState, markDataChangeAsked, closeBridge, state: () => taskState, evidence: () => ledger.all() };
 }

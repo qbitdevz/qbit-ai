@@ -6,7 +6,7 @@ import { DEFAULT_WRITER_AGENTS, GUARD_IDS, type GuardId, type Settings } from ".
 export type Env = Record<string, string | undefined>;
 
 export function defaultSettings(): Settings {
-  return { guards: {}, interface: {}, writerAgents: [...DEFAULT_WRITER_AGENTS], contract: {}, modules: {}, integrations: {}, close: {} };
+  return { guards: {}, interface: {}, writerAgents: [...DEFAULT_WRITER_AGENTS], contract: {}, modules: {}, integrations: {}, close: {}, testRunners: [] };
 }
 
 /** qbit home: `QBIT_HOME`, else Pi's agent dir (the launcher sets it to the same place), else `~/.qbit-ai/agent`. */
@@ -67,6 +67,9 @@ export function loadSettings(homeFile: string, projectFile: string): LoadedSetti
       // extensions only: a few letters or digits, so the list cannot widen into a pattern
       if (ext) settings.close.docExtensions = ext.map((e) => e.replace(/^\./, "")).filter((e) => /^[A-Za-z0-9]{1,8}$/.test(e));
     }
+    const runners = stringList(home.json.testRunners);
+    // plain commands only: words of letters, digits and . / _ - : = @, at most 60 characters, at most 12 of them
+    if (runners) settings.testRunners = runners.map((r) => r.trim()).filter((r) => /^[\w@./:=-]+(?: [\w@./:=-]+)*$/.test(r) && r.length <= 60).slice(0, 12);
     const g = home.json.guards;
     if (g && typeof g === "object" && !Array.isArray(g)) {
       for (const id of GUARD_IDS) {

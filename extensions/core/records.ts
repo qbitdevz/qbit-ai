@@ -6,7 +6,7 @@ import { join } from "node:path";
 export const LAYERS = ["core", "core-row", "detail", "role", "tool", "skill-line", "mode", "module", "persona"] as const;
 export type Layer = (typeof LAYERS)[number];
 export const KINDS = ["text", "code", "both"] as const;
-const KEYS = ["id", "kind", "layer", "order", "needs", "max", "guard", "file", "evals", "items"] as const;
+const KEYS = ["id", "kind", "layer", "order", "needs", "max", "guard", "file", "evals", "items", "claims"] as const;
 const NEEDS = /^(tool|module|host|mode|persona):[A-Za-z0-9_*-]+$/;
 const SECTION = /^## (core|detail|description|parameters|role:[a-z-]+|host:[a-z-]+|module:[a-z-]+)\s*$/;
 
@@ -22,6 +22,8 @@ export interface RuleRecord {
   evals: string[];
   /** Data a record carries for code: `items:` in the front matter, one JSON object per `- ` line (L01 uses it). Empty when absent. */
   items?: unknown[];
+  /** Data for code in the same form as `items`: the claim patterns of R25 (docs/build/phase4/05-claims-against-events.md 3.4). Empty when absent. */
+  claims?: unknown[];
   /** Section name (`core`, `detail`, `description`, `parameters`, `role:verify`, `host:codex`, ...) to its text, trimmed of surrounding blank lines. */
   sections: Map<string, string>;
 }
@@ -123,21 +125,23 @@ export function parseRecord(text: string, fileName: string): RuleRecord {
     max = Number(fields.get("max"));
     if (!Number.isInteger(max) || max <= 0) throw new Error(`${fileName}: max must be a positive whole number`);
   }
-  let items: unknown[] | undefined;
-  if (fields.has("items")) {
-    items = fields
-      .get("items")!
+  const jsonLines = (key: "items" | "claims"): unknown[] | undefined => {
+    if (!fields.has(key)) return undefined;
+    return fields
+      .get(key)!
       .split(/\n/)
       .filter((l) => l.trim() !== "")
       .map((l) => {
-        if (!l.startsWith("- ")) throw new Error(`${fileName}: items must be lines like - { "n": 1 }`);
+        if (!l.startsWith("- ")) throw new Error(`${fileName}: ${key} must be lines like - { "n": 1 }`);
         try {
           return JSON.parse(l.slice(2));
         } catch (e) {
-          throw new Error(`${fileName}: an items line is not valid JSON (${(e as Error).message})`);
+          throw new Error(`${fileName}: a ${key} line is not valid JSON (${(e as Error).message})`);
         }
       });
-  }
+  };
+  const items = jsonLines("items");
+  const claims = jsonLines("claims");
   const sections = sectionsOf(body, fileName);
   if (sections.size === 0) throw new Error(`${fileName}: no section`);
   if (layer === "detail" && !fields.has("file")) throw new Error(`${fileName}: a detail record names its file`);
@@ -162,6 +166,7 @@ export function parseRecord(text: string, fileName: string): RuleRecord {
     file: fields.get("file"),
     evals,
     ...(items ? { items } : {}),
+    ...(claims ? { claims } : {}),
     sections,
   };
 }

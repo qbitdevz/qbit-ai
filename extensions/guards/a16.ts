@@ -2,6 +2,7 @@
 // `qbit_close` is registered by memory/register.ts (it keeps the memory step of A07); the rows it can be refused for and the blocks the
 // harness prints come from here, and the facts (level, risk items, paths written, floor notices) from the guards runner through a bridge.
 import { RISK_ITEM_COUNT } from "../core/l01.ts";
+import { judgeChecks, observedTest, parseCheck, spotCheck, spotNotice, type EvidenceFacts, type Notice } from "./r25.ts";
 import type { TaskLevel } from "./types.ts";
 
 /** A file with one of these extensions needs no risk line (gentle-ai: passive). `close.docExtensions` in the home settings adds to the list. */
@@ -40,6 +41,8 @@ export type CloseFacts = {
   floor: { n: number; path: string }[];
   /** Closes refused in a row since the last user message or accepted close. */
   refusedInARow: number;
+  /** The evidence ledger and what the task file says about the test runner (R25, docs/build/phase4/05-claims-against-events.md); missing means no ledger, so no claim is judged. */
+  evidence?: EvidenceFacts;
 };
 
 export const NO_FACTS: CloseFacts = { guardOn: false, declared: [], wrote: false, wroteCode: false, floor: [], refusedInARow: 0 };
@@ -57,6 +60,8 @@ export type CloseRecord = {
   memory: number;
   /** The facts of this close could not be read: the guard rows were not checked. */
   factsError?: string;
+  /** The event details of the R25 notices this close printed (`no spot check`, `fail without run: ...`). */
+  notices?: string[];
 };
 
 export type CloseBridge = {
@@ -89,16 +94,6 @@ export function parseRisk(raw: unknown): ParsedRisk | undefined {
 const linesOf = (text: string): string[] => text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== "");
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
-/** `checks` are strings `command: pass|fail|not run` (the schema holds the declaration under its size); one that does not parse is printed as written. */
-function checksOf(v: unknown): string[] {
-  return strings(v)
-    .map((c) => c.replace(/\s+/g, " ").trim())
-    .filter((c) => c !== "")
-    .map((c) => {
-      const m = /^(.+?)\s*[:=-]\s*(pass|fail|not run)$/i.exec(c);
-      return m ? `${m[1]} ${m[2].toLowerCase()}` : c;
-    });
-}
 
 export type CloseEval = {
   /** The refusals of the guard (not those of memory), each starting `A16 Refused: `. Empty when the guard is off. */
@@ -107,6 +102,8 @@ export type CloseEval = {
   blocks: string[];
   risk?: ParsedRisk;
   checks: number;
+  /** R25 notices for the model, printed as marked lines after the blocks; `detail` is the event detail. */
+  notices: Notice[];
 };
 
 export function evaluateClose(params: Record<string, unknown>, facts: CloseFacts): CloseEval {
@@ -114,8 +111,8 @@ export function evaluateClose(params: Record<string, unknown>, facts: CloseFacts
   const risk = parseRisk(params.risk);
   const notChecked = strings(params.notChecked).flatMap(linesOf);
   const extras = typeof params.extras === "string" ? linesOf(params.extras) : [];
-  const checks = checksOf(params.checks);
-  const rawChecks = strings(params.checks).length;
+  const claims = strings(params.checks).map(parseCheck).filter((c) => c.text !== "");
+  const rawChecks = claims.length;
 
   if (facts.wroteCode && !risk) rows.push("A16 Refused: add the risk line: L01 items, or none with a reason.");
   if (risk) {
@@ -138,14 +135,36 @@ export function evaluateClose(params: Record<string, unknown>, facts: CloseFacts
     const raised = risk.items.length > 0 && facts.level !== undefined && facts.level !== "Sensitive" ? `; declared ${facts.level}` : "";
     blocks.push(`Risk: ${what} (${risk.reason})${raised}`);
   }
-  if (checks.length > 0) blocks.push(`Checks: ${checks.join("; ")}`);
+  // R25: the Checks line is what the ledger supports, not what the model typed; a claim without an event is refused, never printed as a pass.
+  let printed = claims.map((c) => c.text);
+  const r25Rows: string[] = [];
+  const notices: Notice[] = [];
+  let noSpotCheck = false;
+  if (facts.evidence) {
+    const j = judgeChecks(claims, facts.evidence);
+    printed = j.printed;
+    r25Rows.push(...j.rows);
+    notices.push(...j.notices);
+    if (claims.length === 0 && facts.wroteCode) {
+      const seen = observedTest(facts.evidence);
+      if (seen) printed = [`${seen.command} ${seen.ok ? "pass" : "fail"} (observed)`];
+      else if (facts.evidence.runner) printed = ["none run"];
+    }
+    const spot = spotCheck(facts.evidence);
+    if (spot && spot.unchecked.length > 0) {
+      noSpotCheck = true;
+      if (facts.evidence.r25On) notices.push(spotNotice(spot.unchecked[0]));
+    }
+  }
+  if (printed.length > 0) blocks.push(`Checks: ${printed.join("; ")}`);
+  if (noSpotCheck) blocks.push("Spot check: none");
   for (const l of notChecked) blocks.push(`Not checked: ${l}`);
   if (!routine && extras.length > 0) blocks.push(`Extras: ${extras.join("\n")}`);
   if (facts.rules && facts.rules.length > 0) blocks.push(`Rules: ${facts.rules.join(", ")}`);
-  return { guardRows: facts.guardOn ? rows : [], blocks, risk, checks: checks.length };
+  return { guardRows: [...(facts.guardOn ? rows : []), ...r25Rows], blocks, risk, checks: claims.length, notices };
 }
 
-const stripRow = (row: string) => row.replace(/^(?:A16 )?Refused: /, "");
+const stripRow = (row: string) => row.replace(/^(?:[A-Z]\d+ )?Refused: /, "");
 
 /** The result of a refused close: every open row at once. */
 export const refusalText = (rows: string[]): string =>
